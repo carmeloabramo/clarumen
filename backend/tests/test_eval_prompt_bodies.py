@@ -10,7 +10,13 @@ from __future__ import annotations
 
 import pytest
 
-from tests.evals.prompt_bodies import PromptBodyError, latest_db_body, module_constants
+from tests.evals.prompt_bodies import (
+    PromptBodyError,
+    _seed_body,
+    body_before,
+    latest_db_body,
+    module_constants,
+)
 
 # Kinds the eval suites load today (conftest autouse fixture + direct imports).
 _EVAL_KINDS = {
@@ -54,3 +60,30 @@ def test_eval_kinds_resolve_to_full_prompts(kind: str) -> None:
 def test_unknown_kind_raises() -> None:
     with pytest.raises(PromptBodyError):
         latest_db_body("no_such_kind")
+
+
+# Kinds created by a seed migration (`_KIND_NEW` + `_<NAME>_V<n>`) that no
+# audit migration has edited yet: their body is the seed's.
+_SEED_KINDS = {
+    "coach_playback_addendum": ("0273_coach_playback_mode.py", "PLAYBACK MODE"),
+    "memory_review": ("0286_memory_review.py", "You review what an AI career coach remembers"),
+    "profile_consolidate": ("0228_profile_consolidate_prompt.py", "You maintain the long-term"),
+    "coach_session_wrapup": ("0229_coach_session_wrapup_prompt.py", "You wrap up a career"),
+}
+
+
+@pytest.mark.parametrize("kind", sorted(_SEED_KINDS))
+def test_seed_only_kinds_resolve_to_their_seed_body(kind: str) -> None:
+    migration, opening = _SEED_KINDS[kind]
+    body = latest_db_body(kind)
+    assert body.startswith(opening)
+    # The eval gate's "before" side of a future edit reads the same body.
+    assert body_before(kind, "0287_llm_usage_prompt_version.py") == body
+    with pytest.raises(PromptBodyError):
+        body_before(kind, migration)
+
+
+def test_seed_body_needs_exactly_one_versioned_constant() -> None:
+    assert _seed_body('_KIND_NEW = "x"\n_X_V1 = "body"\n') == "body"
+    assert _seed_body('_KIND_NEW = "x"\n_X_V1 = "a"\n_Y_V2 = "b"\n') is NotImplemented
+    assert _seed_body('_KIND_NEW = "x"\n_X_V1 = _BASE + "b"\n') is NotImplemented

@@ -20,9 +20,9 @@ the same way in both places.
                    prompt edit can be signed off.
 
 Prompt text comes from the migration files (tests/evals/prompt_bodies.py),
-not a database, so this tests what `alembic upgrade head` ships. Kinds with
-no audit migration (seed-era prompts) are skipped here: run those from
-Model lab, which reads the live DB.
+not a database, so this tests what `alembic upgrade head` ships. Kinds whose
+body no audit or seed migration holds as a plain literal are skipped here:
+run those from Model lab, which reads the live DB.
 """
 
 from __future__ import annotations
@@ -68,8 +68,10 @@ def _wanted(case: model_lab_suite.Case) -> bool:
             return True
         if not _KINDS:
             return False
-    case_id, kind = case.id, case.kind
-    if _KINDS and kind not in _KINDS:
+    case_id = case.id
+    # Any kind in the request counts: EVAL_KINDS=coach_playback_addendum runs
+    # the playback coach turns.
+    if _KINDS and not (_KINDS & model_lab_suite.kinds_exercised(case)):
         return False
     if not _CASE_FILTER:
         return True

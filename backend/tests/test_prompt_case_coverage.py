@@ -25,7 +25,6 @@ FLOOR = 5
 
 BELOW_FLOOR: dict[str, int] = {
     "achievements_extract": 2,
-    "career_brief_compose": 0,  # PR B: needs a case builder
     "coach_career_base_addendum": 1,
     "coach_commitment_extract": 2,
     "coach_extractor": 3,
@@ -34,7 +33,6 @@ BELOW_FLOOR: dict[str, int] = {
     "coach_negotiation_synthesis": 2,
     "coach_offer_decision_addendum": 4,
     "coach_offer_decision_synthesis": 2,
-    "coach_playback_addendum": 0,  # PR B: build_case does not add it yet
     "coach_promotion_addendum": 4,
     "coach_promotion_synthesis": 2,
     "coach_role_fit_addendum": 4,
@@ -49,9 +47,7 @@ BELOW_FLOOR: dict[str, int] = {
     "interview_mock_feedback": 4,
     "interview_mock_questions": 2,
     "interview_prep": 2,
-    "linkedin": 0,  # PR B: needs a case builder
     "linkedin_extract": 3,
-    "memory_review": 0,  # PR B: needs a case builder
     "normalize_ad": 4,
     "profile_consolidate": 2,
     "role_summary_restructurer": 2,

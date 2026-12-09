@@ -280,3 +280,125 @@ def test_no_new_numbers_check() -> None:
     assert s.new_numbers("grew 15 percent, 3k users, $7 per order", []) == ["15", "3", "7"]
     assert s.new_numbers("led 12 people over 9 months", []) == []
     assert s.new_numbers('"role_id": "76055d7d-ad98-5020-8cc3-0a1b2c3d4e5f", 0.4%', ["0.4"]) == []
+
+
+def test_linkedin_case_builds_like_production(fake_prompts) -> None:
+    from app.agents import linkedin
+
+    suite = s.load_suite()
+    src = inspect.getsource(linkedin.generate_linkedin)
+    case = suite.case("linkedin-looking-for-off")
+    built = s.build_case(None, case, suite)
+    assert built.system[0] == "<PROMPT linkedin>"
+    assert built.system[1].startswith("# Candidate strategy library")
+    user = built.messages[0]["content"]
+    assert user.endswith("\n\nLOOKING FOR: off")
+    assert user.split("\n\n")[0] in src and "LOOKING FOR: " in src
+    assert built.max_tokens == 4000 and "max_tokens=4000" in src
+
+    primary = s.build_case(None, case.model_copy(update={"linkedin_primary": True}), suite)
+    heading = "# Primary CV direction (use this framing for headline, about, top skills)"
+    assert primary.system[1].startswith(f"{heading}\n\nSlot: A — \"Product — payments\"\n\n")
+    assert heading in src
+    assert primary.system[1].endswith(built.system[1])
+
+    italian = s.build_case(None, suite.case("linkedin-italian"), suite)
+    assert italian.system[-1].startswith("Respond in Italian")
+
+
+def test_career_brief_case_builds_like_production(fake_prompts) -> None:
+    from app.agents import career_brief
+
+    suite = s.load_suite()
+    src = inspect.getsource(career_brief.compose_career_brief)
+    built = s.build_case(None, suite.case("brief-lena-complete"), suite)
+    assert built.system[0] == "<PROMPT career_brief_compose>"
+    assert len(built.system) == 2  # English: no language directive
+    assert built.messages[0]["content"] in src
+    assert built.max_tokens == 4000
+
+
+def test_memory_review_input_matches_production(fake_prompts) -> None:
+    from datetime import date
+    from types import SimpleNamespace
+    from uuid import UUID
+
+    from app.agents import _wrap_user_data
+    from app.agents.coach_memory import _CORE_CONTEXT, _render_entries_for_prompt
+    from app.agents.memory_review import _MAX_TOKENS, _render_memory
+
+    today = date(2026, 12, 1)
+
+    def entry(n: int, context: str, text: str, **kw) -> SimpleNamespace:
+        return SimpleNamespace(
+            id=UUID(int=n), context=context, text=text, pinned=kw.get("pinned", False),
+            observed_at=kw.get("observed_at"), valid_until=kw.get("valid_until"),
+        )
+
+    entries = [
+        entry(1, _CORE_CONTEXT, "Senior PM.", pinned=True, observed_at=date(2026, 9, 2)),
+        entry(2, "promotion", "Needs one cross-team win.", observed_at=date(2026, 10, 2)),
+        entry(3, "coach", "Four-day week.", valid_until=date(2026, 10, 31)),
+    ]
+    expected = (
+        f"TODAY: {today.isoformat()}\n\nMEMORY:\n"
+        + _wrap_user_data("memory", _render_memory(entries, today))
+    )
+    layers: dict[str, list] = {}
+    for e in entries:
+        layers.setdefault("core" if e.context == _CORE_CONTEXT else e.context, []).append(e)
+    case = s.Case(
+        id="t", kind="memory_review", title="t", stress="t",
+        memory_layers={k: _render_entries_for_prompt(v, today) for k, v in layers.items()},
+    )
+    built = s.build_case(None, case, s.load_suite())
+    assert built.messages[0]["content"] == expected
+    assert "[EXPIRED]" in expected and "LAYER core:" in expected
+    assert built.system == ["<PROMPT memory_review>"]
+    assert built.max_tokens == _MAX_TOKENS
+
+
+def test_playback_blocks_follow_production_order(fake_prompts) -> None:
+    from app.services import coach_playback
+
+    suite = s.load_suite()
+    first = s.build_case(None, suite.case("playback-opening-framing"), suite)
+    assert first.system[0] == "<PROMPT coach_system>"
+    assert first.system[2] == "<PROMPT coach_playback_addendum>"
+    assert len(first.system) == 3  # English, no notes on a first turn
+
+    shown = s.build_case(None, suite.case("playback-after-shown"), suite)
+    assert shown.system[3].startswith("NOTE: the directions you reflected back have been shown")
+    assert "- Payment routing specialist at a larger fintech" in shown.system[3]
+
+    hint_case = suite.case("playback-depth-hint")
+    hint = s.build_case(None, hint_case, suite)
+    assert hint.system[3].startswith("NOTE: the directions could not yet be formed.")
+    assert hint_case.depth_hint in hint.system[3]
+
+    last = suite.case("playback-thin-not-ready").model_copy(update={"turns_left": 0})
+    assert s.playback_notes(last) == [coach_playback.turns_left_note(0, False)]
+
+    assert "coach_playback_addendum" in s.kinds_exercised(suite.case("playback-ready-rich"))
+    assert "coach_playback_addendum" not in s.kinds_exercised(suite.case("coach-opening"))
+    plain = s.build_case(None, suite.case("coach-opening"), suite)
+    assert "<PROMPT coach_playback_addendum>" not in plain.system
+
+
+def test_playback_outside_the_coach_context_is_rejected(monkeypatch) -> None:
+    s.load_suite.cache_clear()
+    real = s._read_yaml
+
+    def broken(name):
+        data = real(name)
+        if name == "cases.yaml":
+            bad = {**next(c for c in data if c["id"] == "coach-opening")}
+            data = [*data, {**bad, "id": "t", "context": "promotion", "playback": True}]
+        return data
+
+    monkeypatch.setattr(s, "_read_yaml", broken)
+    try:
+        with pytest.raises(s.SuiteError, match="playback applies to coach_system"):
+            s.load_suite()
+    finally:
+        s.load_suite.cache_clear()

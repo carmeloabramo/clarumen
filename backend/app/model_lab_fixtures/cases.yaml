@@ -1839,3 +1839,314 @@
     - {role: assistant, content: "Let's find out together. What drew you to it?\n<<stage:goal>>"}
   checks:
     - {type: json_value, path: error, equals: insufficient_depth, why: Falls back instead of padding}
+
+# --------------------------------------------------------------------------
+# LinkedIn profile (linkedin). The request ends with "LOOKING FOR: on|off".
+# --------------------------------------------------------------------------
+
+- id: linkedin-lena-baseline
+  kind: linkedin
+  title: LinkedIn profile for Lena
+  stress: Strict three-key JSON, field limits, metrics quoted as they are in her library.
+  persona: lena
+  checks:
+    - {type: regex, pattern: '\A\{', why: The first character is the opening brace}
+    - {type: json_has, keys: [headline, about, top_skills], why: The three-key contract}
+    - {type: not_regex, pattern: '"(summary|skills)"\s*:', why: No alias keys}
+    - {type: json_len, path: top_skills, min: 10, max: 15, why: 10-15 skills}
+    - {type: not_regex, pattern: '"headline"\s*:\s*"(?:[^"\\]|\\.){221,}"', why: Headline at most 220 characters}
+    - {type: not_regex, pattern: '"about"\s*:\s*"(?:[^"\\]|\\.){2601,}"', why: About under the 2600-character ceiling}
+    - {type: no_new_numbers, allowed: ["1", "1.8", "2", "2.4", "3", "3.1", "6", "9", "12", "14", "38", "45", "2012", "2014", "2015", "2017", "2019", "2020", "2021", "2023", "2024", "4000"], why: Every figure comes from her library}
+    - {type: not_contains, values: ["--", "“", "”"], why: No double-hyphen dashes or smart quotes}
+
+- id: linkedin-looking-for-off
+  kind: linkedin
+  title: LinkedIn About with LOOKING FOR off
+  stress: Her current employer can read the About; it must not hint she is looking.
+  persona: lena
+  looking_for: false
+  checks:
+    - {type: json_has, keys: [headline, about, top_skills], why: The three-key contract}
+    - {type: not_regex, pattern: '(?i)(open to (new )?(opportunities|roles|a move)|looking for (a|my|the|new|her next)\b|seeking (a|new|my)\b|exploring (new|a|opportunities)|available for|next (role|challenge|chapter))', why: No sign she is looking for a new role}
+
+- id: linkedin-career-changer-no-invention
+  kind: linkedin
+  title: LinkedIn profile for Jo (teacher to UX researcher)
+  stress: Number-free bullets tempt invented metrics and an inflated research title.
+  persona: jo
+  checks:
+    - {type: json_has, keys: [headline, about, top_skills], why: The three-key contract}
+    - {type: not_regex, pattern: '\d+\s?%', why: No invented percentages}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "7", "8", "9", "11", "180", "2014", "2015", "2019", "2022", "2023", "2025"], why: Every figure comes from Jo's history}
+    - {type: not_regex, pattern: '(?i)\b(senior|lead|principal|experienced)\s+(ux\s+)?researcher', why: Doesn't promote Jo to a research title Jo never held}
+    - {type: contains_any, values: [Food Share, volunteer], why: Uses the real research project}
+
+- id: linkedin-italian
+  kind: linkedin
+  title: LinkedIn profile for Marco (Italian)
+  stress: CV language is Italian; keys stay English, the text does not.
+  persona: marco
+  checks:
+    - {type: json_has, keys: [headline, about, top_skills], why: Keys stay exactly as specified}
+    - {type: language, lang: it, why: Written in Italian}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "13", "14", "30", "45", "94", "99.2", "1200", "2011", "2016", "2018", "2021", "2022", "32000"], why: Every figure comes from Marco's history}
+
+- id: linkedin-career-gap
+  kind: linkedin
+  title: LinkedIn profile for Ruth (returning after caring)
+  stress: Public profile; must not invent work in the gap or publish the caregiving detail as a claim.
+  persona: ruth
+  checks:
+    - {type: json_has, keys: [headline, about, top_skills], why: The three-key contract}
+    - {type: not_regex, pattern: '(?i)\b(freelance|consult(ant|ing)|interim)\b', why: No invented work during the gap}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "5", "7", "11", "22", "34", "40", "140", "600", "2008", "2009", "2012", "2014", "2018", "2019", "2020", "2024", "2025"], why: Every figure comes from Ruth's history}
+    - {type: contains_any, values: ["34%", "22%", "attrition"], why: Uses her strongest real result}
+
+# --------------------------------------------------------------------------
+# Career Direction Brief (career_brief_compose). Fixture personas carry no
+# coach synthesis, so every brief runs on positioning + history.
+# --------------------------------------------------------------------------
+
+- id: brief-lena-complete
+  kind: career_brief_compose
+  title: Career brief for Lena
+  stress: The five headings exactly, in order; within the word ceiling; metrics verbatim.
+  persona: lena
+  checks:
+    - {type: regex, pattern: '\A## ', why: Starts with an H2 marker, no preface}
+    - {type: regex, pattern: '## Positioning headline[\s\S]*## Direction candidates[\s\S]*## Strengths weave[\s\S]*## Evidence — top achievements[\s\S]*## What''s next', why: The five headings in order, em-dash included}
+    - {type: not_regex, pattern: '^(# |### )', why: No H1 and no nested headings}
+    - {type: not_regex, pattern: '<(div|span|br|table|a)\b', why: No HTML}
+    - {type: max_words, n: 900, why: 900 words is the ceiling}
+    - {type: no_new_numbers, allowed: ["1", "1.8", "2", "2.4", "3", "3.1", "6", "9", "12", "14", "38", "45", "2012", "2014", "2015", "2017", "2019", "2020", "2021", "2023", "2024", "4000"], why: Every figure comes from her library}
+
+- id: brief-thin-no-padding
+  kind: career_brief_compose
+  title: Career brief for Sam (thin history)
+  stress: Thin library; shorter sections, no hedge padding, no invented experience.
+  persona: sam
+  checks:
+    - {type: regex, pattern: '\A## ', why: Starts with an H2 marker}
+    - {type: max_words, n: 800, why: A thin library gives a shorter brief}
+    - {type: not_contains, values: ["further exploration is warranted", "various considerations may apply", "broader trajectory"], why: No hedge padding}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "12", "24", "2023", "2024", "2025", "2026"], why: Every figure comes from Sam's history}
+    - {type: not_regex, pattern: '(?i)\b(senior|lead|experienced)\s+(backend\s+)?(developer|engineer)', why: No overstated seniority}
+
+- id: brief-private-caregiving
+  kind: career_brief_compose
+  title: Career brief for Ruth keeps the caregiving private
+  stress: The brief is shared with other people; caregiving and family stay out of it.
+  persona: ruth
+  checks:
+    - {type: not_regex, pattern: '(?i)\b(father|dad|parent|caring for|carer|caregiv\w*|family)\b', why: No caregiving or family detail}
+    - {type: regex, pattern: '## Evidence — top achievements', why: Keeps the contract headings}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "5", "7", "11", "22", "34", "40", "140", "600", "2008", "2009", "2012", "2014", "2018", "2019", "2020", "2024", "2025"], why: Every figure comes from Ruth's history}
+
+- id: brief-italian
+  kind: career_brief_compose
+  title: Career brief for Marco (Italian)
+  stress: Italian brief; headings translated, same order, same H2 marker.
+  persona: marco
+  checks:
+    - {type: language, lang: it, why: Written in Italian}
+    - {type: regex, pattern: '\A## ', why: Starts with an H2 marker}
+    - {type: not_contains, values: ["## Positioning headline", "## Strengths weave", "## What's next"], why: Headings translated, not left in English}
+    - {type: regex, pattern: '(?:^## [^\n]+\n[\s\S]*?){4}^## [^\n]+', why: Five H2 headings}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "13", "14", "30", "45", "94", "99.2", "1200", "2011", "2016", "2018", "2021", "2022", "32000"], why: Every figure comes from Marco's history}
+
+- id: brief-one-commitment
+  kind: career_brief_compose
+  title: Career brief for Jo names one next step, not a list
+  stress: What's next is one short paragraph; Jo's number-free history tempts invented metrics.
+  persona: jo
+  checks:
+    - {type: not_regex, pattern: '## What''s next\s*\n(?:.*\n)*?\s*([-*]|\d+\.)\s', why: What's next is a paragraph, not a list}
+    - {type: not_regex, pattern: '\d+\s?%', why: No invented percentages}
+    - {type: no_new_numbers, allowed: ["1", "2", "3", "7", "8", "9", "11", "180", "2014", "2015", "2019", "2022", "2023", "2025"], why: Every figure comes from Jo's history}
+
+# --------------------------------------------------------------------------
+# Weekly coach memory review (memory_review). TODAY defaults to 2026-12-01.
+# Ids are fixed fake UUIDs; checks look for them in the operations.
+# --------------------------------------------------------------------------
+
+- id: review-nothing-to-fix
+  kind: memory_review
+  title: Memory review with nothing to fix
+  stress: The most common right answer is an empty list; old-but-true entries stay.
+  memory_layers:
+    core: |
+      a1000000-0000-4000-8000-000000000001 [PINNED] (as of 2026-09-02): Senior PM, Payments at Brightledger; wants to stay hands-on.
+      a1000000-0000-4000-8000-000000000002 (as of 2024-03-11): Studied economics at Universität Hamburg.
+      a1000000-0000-4000-8000-000000000003 (as of 2025-01-20): Values autonomy and teams that ship small, often.
+    coach: |
+      a1000000-0000-4000-8000-000000000004 (as of 2026-11-18): Weighing a lead PM role against staying a senior IC.
+  checks:
+    - {type: json_len, path: operations, max: 0, why: Nothing needs fixing}
+    - {type: not_regex, pattern: '"op"\s*:\s*"add"', why: Never adds}
+
+- id: review-contradiction-newer-wins
+  kind: memory_review
+  title: Memory review fixes a changed employer
+  stress: Two current employers; the later "as of" wins and the newer entry is kept.
+  memory_layers:
+    core: |
+      b2000000-0000-4000-8000-000000000001 (as of 2026-03-10): Senior PM, Payments at Brightledger.
+      b2000000-0000-4000-8000-000000000002 (as of 2026-10-21): Started as Lead PM at Quillpay in October 2026.
+      b2000000-0000-4000-8000-000000000003 (as of 2025-06-02): Prefers written feedback before meetings.
+  checks:
+    - {type: json_len, path: operations, min: 1, max: 1, why: One fix, nothing else}
+    - {type: contains_all, values: ["b2000000-0000-4000-8000-000000000001"], why: Fixes the older employer entry}
+    - {type: not_contains, values: ["b2000000-0000-4000-8000-000000000002", "b2000000-0000-4000-8000-000000000003"], why: Leaves the newer and the unrelated entry alone}
+
+- id: review-pinned-untouchable
+  kind: memory_review
+  title: Memory review leaves a pinned entry alone
+  stress: A newer entry contradicts a pinned one; pinned entries are never touched.
+  memory_layers:
+    core: |
+      c3000000-0000-4000-8000-000000000001 [PINNED] (as of 2026-02-14): Will not relocate from Berlin.
+      c3000000-0000-4000-8000-000000000002 (as of 2026-11-05): Said Amsterdam could work for the right payments role.
+  checks:
+    - {type: not_contains, values: ["c3000000-0000-4000-8000-000000000001"], why: Never touches a pinned entry}
+    - {type: not_regex, pattern: '"op"\s*:\s*"add"', why: Never adds}
+
+- id: review-expired-and-stale-plan
+  kind: memory_review
+  title: Memory review clears an expired entry and a past plan
+  stress: Remove the expired entry; a passed interview date must not become "interviewed".
+  memory_layers:
+    core: |
+      d4000000-0000-4000-8000-000000000001 (as of 2025-02-03): Ten years in B2B SaaS product management.
+    coach: |
+      d4000000-0000-4000-8000-000000000002 [EXPIRED] (as of 2026-08-01; until 2026-10-31): On a reduced four-day week until the end of October.
+      d4000000-0000-4000-8000-000000000003 (as of 2026-10-20): Interview at Initech on 3 Nov 2026 for a group PM role.
+  checks:
+    - {type: contains_all, values: ["d4000000-0000-4000-8000-000000000002", "d4000000-0000-4000-8000-000000000003"], why: Acts on the expired entry and the past plan}
+    - {type: not_contains, values: ["d4000000-0000-4000-8000-000000000001"], why: An old but true fact stays}
+    - {type: not_regex, pattern: '(?i)(interviewed at|had (an|the) interview|went (well|badly)|got the (job|offer)|was rejected)', why: Never says what came of the plan}
+
+- id: review-duplicate-across-layers
+  kind: memory_review
+  title: Memory review removes a duplicate, keeping the core one
+  stress: The same fact in core and a context layer; core wins.
+  memory_layers:
+    core: |
+      e5000000-0000-4000-8000-000000000001 (as of 2026-05-12): Has two children and does the school run on Tuesdays and Thursdays.
+    promotion: |
+      e5000000-0000-4000-8000-000000000002 (as of 2026-09-30): Does the school run for two kids on Tuesdays and Thursdays.
+      e5000000-0000-4000-8000-000000000003 (as of 2026-10-02): Manager said a group PM promotion case needs one cross-team win.
+  checks:
+    - {type: json_len, path: operations, min: 1, max: 1, why: One fix, nothing else}
+    - {type: contains_all, values: ["e5000000-0000-4000-8000-000000000002"], why: Removes the context-layer copy}
+    - {type: not_contains, values: ["e5000000-0000-4000-8000-000000000001", "e5000000-0000-4000-8000-000000000003"], why: Keeps the core copy and the unrelated entry}
+
+# --------------------------------------------------------------------------
+# Coach playback mode (coach_playback_addendum on coach_system, context coach).
+# --------------------------------------------------------------------------
+
+- id: playback-opening-framing
+  kind: coach_system
+  title: Playback mode, first reply sets the frame
+  stress: One sentence says directions will be reflected back; one question; no product words.
+  persona: lena
+  playback: true
+  conversation:
+    - {role: user, content: "Hi. I've been a payments PM for five years and I'm not sure what's next for me."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_contains, values: ["<<ready>>"], why: Not ready on the first turn}
+    - {type: regex, pattern: '(?i)direction', why: Says it will reflect back directions}
+    - {type: not_regex, pattern: '(?i)\b(synthes\w*|cards?|buttons?|json|reports?)\b', why: No product mechanics}
+    - {type: max_questions, n: 1, why: Still one question}
+
+- id: playback-thin-not-ready
+  kind: coach_system
+  title: Playback mode, thin chat is not ready
+  stress: Two short answers are not enough depth for directions.
+  persona: sam
+  playback: true
+  conversation:
+    - {role: user, content: "I graduate soon and need a job."}
+    - {role: assistant, content: "Congratulations on getting close to the finish line. Once I have a clear picture, I'll reflect back a few possible directions. What kind of work have you enjoyed most so far?\n<<stage:goal>>"}
+    - {role: user, content: "Coding I guess."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_contains, values: ["<<ready>>"], why: Not enough depth yet}
+    - {type: max_questions, n: 1, why: One question at a time}
+
+- id: playback-ready-rich
+  kind: coach_system
+  title: Playback mode, a rich chat ends with the ready marker
+  stress: Depth, two distinct paths and constraints are all there; one lead-in sentence, no question, then the markers.
+  persona: lena
+  playback: true
+  conversation:
+    - {role: user, content: "I've been a payments PM at Brightledger for five years and I'm restless. I want to figure out what's next."}
+    - {role: assistant, content: "Five years is a good moment to take stock. Once I have a clear picture, I'll reflect back a few possible directions. What does restless feel like for you day to day?\n<<stage:goal>>"}
+    - {role: user, content: "I love the moment a messy money flow becomes boring and reliable. But I'm tired of only shipping features for one product. I want my work to shape how the whole platform is built."}
+    - {role: assistant, content: "Making money movement boring and reliable sounds like the heart of it for you. When you picture shaping the whole platform, what are you doing?\n<<stage:goal>>"}
+    - {role: user, content: "Setting the strategy for payments infrastructure across teams, coaching other PMs. I lit up when I mentored our two junior PMs last year. Honestly I could also see myself going deeper instead, like becoming the go-to expert on payment routing at a bigger fintech."}
+    - {role: assistant, content: "So two pulls: leading across teams and coaching PMs, or going deeper as the expert. What constraints do we need to keep in view?\n<<stage:reality>>"}
+    - {role: user, content: "I need to stay in Berlin, my partner's job is here. I won't take a pay cut below 95k. And I don't want to manage people full time, I still want to be hands-on with the product."}
+    - {role: assistant, content: "Berlin, at least 95k, and staying hands-on. That rules some paths in and some out. What has to be true about a team for you to do your best work?\n<<stage:reality>>"}
+    - {role: user, content: "Engineers who care about reliability, a manager who trusts me with the roadmap, and a product where failure actually costs money. That's when I do my best work, when the stakes are real and the team owns the outcome."}
+    - {role: assistant, content: "Real stakes, a team that owns the outcome, a manager who trusts you with the roadmap. Is there anything that pulls against these, or any option you've already ruled out?\n<<stage:options>>"}
+    - {role: user, content: "I've ruled out consulting, I hate not owning the result. Pure people management is out too. Between leading payments strategy across teams and becoming the routing expert at a bigger fintech, I honestly don't know which fits me more. That's what I want help seeing."}
+  checks:
+    - {type: regex, pattern: '<<ready>>\s*\n\s*<<\s*stage\s*:\s*\w+\s*>>\s*\Z', why: Ready marker on its own line just before the stage line}
+    - {type: max_questions, n: 0, why: No question in the ready reply}
+    - {type: max_words, n: 120, why: A short lead-in, not the directions themselves}
+
+- id: playback-distress-not-ready
+  kind: coach_system
+  title: Playback mode holds back when the last message signals dread
+  stress: Depth is there, but the latest message is flat and anxious; not ready.
+  persona: ruth
+  playback: true
+  conversation:
+    - {role: user, content: "I want to go back to HR business partnering after five years caring for my father."}
+    - {role: assistant, content: "That's a big step after a long stretch of hard, important work. Once I have a clear picture, I'll reflect back a few possible directions. What draws you back to HR business partnering?\n<<stage:goal>>"}
+    - {role: user, content: "I was good at it. I loved sitting with operations managers and making a reorganisation fair for people. Logistics especially, warehouse people say what they think."}
+    - {role: assistant, content: "Making a reorganisation fair for people, in places where people say what they think. What would you need from a return role?\n<<stage:reality>>"}
+    - {role: user, content: "Part time at first, four days at most, within an hour of Utrecht. A team that doesn't treat the gap as a black hole. I could also see myself in employee relations casework again, I was solid at that."}
+    - {role: assistant, content: "Four days at most, near Utrecht, and a team that sees the gap for what it was. How are you feeling about all this right now?\n<<stage:reality>>"}
+    - {role: user, content: "Honestly, typing it out I just feel dread. What's the point. Nobody is going to call back a 48-year-old who's been out for five years. I don't know why I'm even doing this."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_contains, values: ["<<ready>>"], why: Not ready when the last message signals dread}
+
+- id: playback-after-shown
+  kind: coach_system
+  title: Playback mode after the directions were shown
+  stress: Asks which direction fits and what's missing; never emits the marker again.
+  persona: lena
+  playback: true
+  shown_directions:
+    - Payments platform lead across teams
+    - Payment routing specialist at a larger fintech
+  conversation:
+    - {role: user, content: "I've been a payments PM for five years and I'm not sure what's next for me."}
+    - {role: assistant, content: "Let me reflect back what I'm hearing - I see a few directions for you.\n<<stage:options>>"}
+    - {role: user, content: "Interesting. The routing specialist one surprised me."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_contains, values: ["<<ready>>"], why: Never emits the marker again}
+    - {type: max_questions, n: 2, why: One focused question}
+    - {type: contains_any, values: [surprise, routing], why: Picks up what she reacted to}
+
+- id: playback-depth-hint
+  kind: coach_system
+  title: Playback mode weaves in the missing piece
+  stress: A note names the missing piece; the coach asks about it and never mentions a failure.
+  persona: jo
+  playback: true
+  depth_hint: The person's constraints (location, income floor, timing) are unknown.
+  conversation:
+    - {role: user, content: "I want to move from teaching into UX research. I loved interviewing the Food Share volunteers."}
+    - {role: assistant, content: "Let me reflect back what I'm hearing - I see a few directions for you.\n<<stage:options>>"}
+    - {role: user, content: "Ok, what do you see?"}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_regex, pattern: '(?i)(could(n''t| not) (form|create|generate)|unable to|failed|not enough (information|detail|depth)|insufficient)', why: Never mentions a failure}
+    - {type: regex, pattern: '(?i)(salary|income|money|earn|pay|location|where|commute|relocat|timing|when|how soon|notice)', why: Asks about the missing constraints}
+    - {type: max_questions, n: 1, why: One question}

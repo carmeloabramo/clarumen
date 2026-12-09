@@ -70,6 +70,17 @@ today's count: the count may only go up, and the entry must be deleted once
 the kind reaches 5. New cases go in `app/model_lab_fixtures/cases.yaml`; each
 check should name the prompt rule it tests.
 
+A case counts for every kind in its request (`model_lab_suite.kinds_exercised`),
+and `EVAL_KINDS` selects the same way: `EVAL_KINDS=coach_playback_addendum`
+runs the coach turns that set `playback: true`, and `EVAL_KINDS=coach_system`
+also runs the coach summaries and playback turns.
+
+Prompt bodies come from the newest audit migration (`_KIND` + `_NEW_CONTENT`),
+or, for a kind no audit migration has edited yet, from the seed migration that
+created it (`_KIND_NEW` + one `_<NAME>_V<n>` string). `coach_commitment_extract`
+and `cv_provenance` were seeded another way and still skip here; run them from
+Model lab.
+
 ## Queued for follow-up
 
 Per `docs/15-uat-readiness-assessment.md` Bucket A A20, the following modalities should each get a frozen 10-case suite. The framework supports them; only the case sets are missing. Each case set runs against ~$0.03 of Opus per execution, so the full suite costs roughly $0.30/run.

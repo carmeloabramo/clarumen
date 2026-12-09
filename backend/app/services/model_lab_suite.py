@@ -54,7 +54,7 @@ from app.agents.assessor import ASSESSOR_VERBATIM
 from app.agents.cv_provenance import split_experience_bullets
 from app.agents.enrich import ENRICH_VERBATIM
 from app.agents.interview_mock import MOCK_FEEDBACK_VERBATIM
-from app.services import model_lab
+from app.services import coach_playback, model_lab
 from app.services.model_classes import class_for
 
 log = logging.getLogger(__name__)
@@ -185,6 +185,19 @@ class Case(BaseModel):
     memory_context: str | None = None
     preferences: str | None = None
     signals: str | None = None
+    # memory_review: layer name ("core", "coach", "promotion", ...) -> entry
+    # lines in the production format.
+    memory_layers: dict[str, str] = {}
+    # linkedin: the "LOOKING FOR" line (production default: on unless a current
+    # role is set) and whether the persona's master CV is the primary slot.
+    looking_for: bool = True
+    linkedin_primary: bool = False
+    # Coach playback mode (context `coach` only): adds the playback addendum,
+    # plus the notes coach_playback.py would add for this turn.
+    playback: bool = False
+    shown_directions: list[str] = []
+    depth_hint: str | None = None
+    turns_left: int | None = None
     checks: list[Check] = []
 
     @model_validator(mode="after")
@@ -242,6 +255,9 @@ def load_suite() -> Suite:
             pid, _, field = c.persona_text.partition(".")
             if pid not in personas or not isinstance(getattr(personas[pid], field, None), str):
                 raise SuiteError(f"{c.id}: bad persona_text {c.persona_text!r}")
+        if c.playback and (c.kind != "coach_system" or (c.context or "coach") != "coach"):
+            # coach_playback.is_active: the main career coach only.
+            raise SuiteError(f"{c.id}: playback applies to coach_system in the coach context only")
         for need in _BUILDERS[c.kind].needs:
             if not getattr(c, need):
                 raise SuiteError(f"{c.id}: {c.kind} cases need `{need}`")
@@ -671,6 +687,70 @@ def _b_coach_extractor(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
     return [prompt], "\n".join(parts)
 
 
+def _b_linkedin(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
+    # linkedin.py::generate_linkedin: primary CV block (when one slot is
+    # primary) before the strategy block, CV-language directive, LOOKING FOR.
+    p = s.personas[c.persona or ""]
+    strategy = render_strategy(p)
+    cv = p.master_cv
+    if c.linkedin_primary and cv.content.strip():
+        strategy = (
+            "# Primary CV direction (use this framing for headline, about, top skills)\n\n"
+            f"Slot: {cv.variant}"
+            + (f' — "{cv.title}"' if cv.title.strip() else "")
+            + f"\n\n{cv.content.strip()}\n\n---\n\n"
+            + strategy
+        )
+    d = _language_directive(_case_lang(c, s))
+    user = (
+        "Generate LinkedIn profile content based on the strategy library above."
+        f"\n\nLOOKING FOR: {'on' if c.looking_for else 'off'}"
+    )
+    return [prompt, strategy, *([d] if d else [])], user
+
+
+def _b_career_brief(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
+    # career_brief.py::compose_career_brief. Fixture personas carry no coach
+    # synthesis, so the brief runs on the positioning + history path.
+    p = s.personas[c.persona or ""]
+    d = _language_directive(_case_lang(c, s))
+    user = "Compose the Career Direction Brief now."
+    return [prompt, render_strategy(p), *([d] if d else [])], user
+
+
+def _b_memory_review(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
+    # memory_review.py::review_account + _render_memory: `core` first, then the
+    # other layers by name, each under its own heading.
+    layers = {k: v.strip() for k, v in c.memory_layers.items() if v.strip()}
+    order = sorted(layers, key=lambda k: (k != "core", k))
+    memory = "\n\n".join(f"LAYER {k}:\n{layers[k]}" for k in order)
+    user = f"TODAY: {c.today or _FIXED_TODAY}\n\nMEMORY:\n" + _wrap_user_data("memory", memory)
+    return [prompt], user
+
+
+def playback_notes(c: Case) -> list[str]:
+    """The per-turn notes api/coach.py adds after the playback addendum, from
+    the same coach_playback functions, in the same order."""
+    if not c.playback:
+        return []
+    synthesis = {"directions": [{"title": t} for t in c.shown_directions]}
+    messages: list[dict[str, Any]] = [
+        {"role": t.role, "content": t.content} for t in c.conversation
+    ]
+    if c.depth_hint:
+        # The hint sits on the last assistant message before the new user turn.
+        for m in reversed(messages):
+            if m["role"] == "assistant":
+                m["depth_hint"] = c.depth_hint
+                break
+    notes = (
+        coach_playback.shown_directions_note(synthesis if c.shown_directions else None),
+        coach_playback.depth_hint_note(messages),
+        coach_playback.turns_left_note(c.turns_left, bool(c.shown_directions)),
+    )
+    return [n for n in notes if n]
+
+
 def _b_safety(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
     # coach.py::_detect_distress joins recent user turns with "---".
     return [prompt], "\n\n---\n\n".join(c.turns) if c.turns else (c.text or "")
@@ -712,6 +792,9 @@ _BUILDERS: dict[str, _Builder] = {
     "coach_session_wrapup": _Builder(_b_memory_fold, ("conversation",), 3500),
     "profile_consolidate": _Builder(_b_profile_consolidate, ("signals",), 2000),
     "coach_extractor": _Builder(_b_coach_extractor, ("persona", "conversation"), 4000),
+    "linkedin": _Builder(_b_linkedin, ("persona",), 4000),
+    "career_brief_compose": _Builder(_b_career_brief, ("persona",), 4000),
+    "memory_review": _Builder(_b_memory_review, ("memory_layers",), 2000),
     # coach_system is built separately (multi-turn): see build_case.
     "coach_system": _Builder(None, ("persona", "conversation"), 2400),
     # Coach summaries are built separately too (transcript + trigger).
@@ -740,6 +823,8 @@ def kinds_exercised(case: Case) -> set[str]:
         context = SYNTHESIS_CONTEXT.get(case.kind) or case.context
         if context in _COACH_ADDENDUM_KIND:
             kinds.add(_COACH_ADDENDUM_KIND[context])
+        if case.kind == "coach_system" and case.playback:
+            kinds.add(coach_playback.PLAYBACK_PROMPT_KIND)
     return kinds
 
 
@@ -759,6 +844,11 @@ def build_case(db: Session, case: Case, suite: Suite | None = None) -> Built:
         system = [coach_prompt, render_strategy(p)]
         if context in _COACH_ADDENDUM_KIND:
             system.append(get_prompt(db, _COACH_ADDENDUM_KIND[context]))
+        if case.kind == "coach_system" and case.playback:
+            # api/coach.py: playback addendum + notes go after the context
+            # addendum, before the language directive.
+            system.append(get_prompt(db, coach_playback.PLAYBACK_PROMPT_KIND))
+            system.extend(playback_notes(case))
         d = _coach_language_directive(p.language)
         if d:
             system.append(d)
