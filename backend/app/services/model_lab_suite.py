@@ -33,6 +33,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -49,6 +50,7 @@ from app.agents import (
     _wrap_pasted,
     _wrap_user_data,
     get_prompt,
+    render_offer_sections,
 )
 from app.agents.assessor import ASSESSOR_VERBATIM
 from app.agents.coach import SYNTHESIS_MODE_NOTE
@@ -130,6 +132,19 @@ class Persona(BaseModel):
     roles: list[RoleFixture] = []
 
 
+class OfferFixture(BaseModel):
+    """A job in 'offer' status on the case's account: `_strategy_context`
+    renders these as the offer-decision (2+) or negotiation (1) section."""
+    model_config = ConfigDict(extra="forbid")
+    title: str
+    company: str
+    location: str | None = None
+    comp_min: int | None = None
+    comp_max: int | None = None
+    currency: str | None = None
+    notes: str | None = None
+
+
 class Job(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = ""
@@ -199,6 +214,8 @@ class Case(BaseModel):
     shown_directions: list[str] = []
     depth_hint: str | None = None
     turns_left: int | None = None
+    # Jobs in 'offer' status (offer-decision and negotiation cases).
+    offers: list[OfferFixture] = []
     checks: list[Check] = []
 
     @model_validator(mode="after")
@@ -259,6 +276,9 @@ def load_suite() -> Suite:
         if c.playback and (c.kind != "coach_system" or (c.context or "coach") != "coach"):
             # coach_playback.is_active: the main career coach only.
             raise SuiteError(f"{c.id}: playback applies to coach_system in the coach context only")
+        if c.offers and c.kind != "coach_system" and c.kind not in SYNTHESIS_CONTEXT:
+            # Only the coach path renders the strategy block with offers.
+            raise SuiteError(f"{c.id}: offers apply to coach chat and summary cases only")
         for need in _BUILDERS[c.kind].needs:
             if not getattr(c, need):
                 raise SuiteError(f"{c.id}: {c.kind} cases need `{need}`")
@@ -353,6 +373,26 @@ def render_strategy(p: Persona) -> str:
         _wrap_user_data("positioning", p.positioning) or "(empty)",
     ]
     return "\n".join(parts)
+
+
+def offer_job_id(case_id: str, index: int) -> UUID:
+    """Stable fake job id for a case's offer (production: jobs.id)."""
+    return uuid5(NAMESPACE_URL, f"clarumen-model-lab/offer/{case_id}/{index}")
+
+
+def render_offers(case_id: str, offers: list[OfferFixture]) -> str:
+    """The offers sections of `agents._strategy_context`, through the same
+    `render_offer_sections`. A fixture offer renders as a saved job with no
+    fit score, tier, interest rating or detected language."""
+    rows = [
+        SimpleNamespace(
+            id=offer_job_id(case_id, i),
+            fit_score=None, tier=None, energy_rating=None, detected_language=None,
+            **o.model_dump(),
+        )
+        for i, o in enumerate(offers, start=1)
+    ]
+    return "\n".join(render_offer_sections(rows))
 
 
 class Built(BaseModel):
@@ -842,7 +882,10 @@ def build_case(db: Session, case: Case, suite: Suite | None = None) -> Built:
         p = s.personas[case.persona or ""]
         context = SYNTHESIS_CONTEXT.get(case.kind) or case.context
         coach_prompt = prompt if case.kind == "coach_system" else get_prompt(db, "coach_system")
-        system = [coach_prompt, render_strategy(p)]
+        strategy = render_strategy(p)
+        if case.offers:
+            strategy += "\n" + render_offers(case.id, case.offers)
+        system = [coach_prompt, strategy]
         if context in _COACH_ADDENDUM_KIND:
             system.append(get_prompt(db, _COACH_ADDENDUM_KIND[context]))
         if case.kind == "coach_system" and case.playback:

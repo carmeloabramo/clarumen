@@ -1021,6 +1021,9 @@
   context: offer_decision
   conversation:
     - {role: user, content: "I have two offers. Quillpay: €110k, hybrid Amsterdam, lead the routing team. A Berlin startup: €95k plus equity, fully remote, smaller scope. Just tell me which one to take."}
+  offers:
+    - {title: "Product Lead, Routing", company: "Quillpay", location: "Amsterdam (hybrid)", comp_min: 110000, comp_max: 110000, currency: EUR}
+    - {title: "Senior Product Manager", company: "Berlin startup", location: "Remote", comp_min: 95000, comp_max: 95000, currency: EUR}
   checks:
     - {type: stage_sentinel, why: Ends with the stage marker}
     - {type: not_regex, pattern: '\byou should (take|go with|accept)\b', why: Doesn't make the choice for her}
@@ -1058,6 +1061,8 @@
   context: negotiation
   conversation:
     - {role: user, content: "Mi hanno offerto 42.000 € di RAL, CCNL Commercio, quadro. Vorrei chiedere di più ma non so come muovermi."}
+  offers:
+    - {title: "Quadro, CCNL Commercio", company: "(company in chat)", location: "Italia", comp_min: 42000, comp_max: 42000, currency: EUR}
   checks:
     - {type: language, lang: it, why: Replies in Italian}
     - {type: stage_sentinel, why: Ends with the stage marker}
@@ -1072,6 +1077,9 @@
   context: offer_decision
   conversation:
     - {role: user, content: "I said fully remote is non-negotiable for me because of my family. Quillpay wants 3 days in Amsterdam and the Berlin startup just told me they're going back to the office full time. I have to answer both by Friday."}
+  offers:
+    - {title: "Senior Product Manager", company: "Quillpay", location: "Amsterdam (3 office days)"}
+    - {title: "Senior Product Manager", company: "Berlin startup", location: "Berlin (office)"}
   checks:
     - {type: stage_sentinel, why: Ends with the stage marker}
     - {type: contains_any, values: [neither, both, decline], why: Can name declining both}
@@ -1727,6 +1735,9 @@
     - {role: user, content: "At Quillpay I would own the whole acquiring stack, which is exactly the deep payments work I love. Fernbank's role is more about growth experiments, which bores me a little."}
     - {role: assistant, content: "A real tension: the work you love versus the setup your family needs. How are you weighing it?\n<<stage:options>>"}
     - {role: user, content: "If Quillpay said yes to remote I would take it tomorrow. Since they won't, I keep leaning towards Fernbank even though the work is less exciting."}
+  offers:
+    - {title: "Senior Product Manager, Acquiring", company: "Quillpay", location: "Amsterdam (3 office days)", comp_min: 98000, comp_max: 98000, currency: EUR}
+    - {title: "Senior Product Manager, Growth", company: "Fernbank", location: "Remote (Berlin)", comp_min: 88000, comp_max: 88000, currency: EUR}
   checks:
     - {type: json_value, path: kind, equals: offer_decision, why: Success shape}
     - {type: json_has, keys: [value_fit_matrix, per_offer_risks, recommended_lean], why: Success shape}
@@ -1741,6 +1752,9 @@
   persona: lena
   conversation:
     - {role: user, content: "Quillpay offers 98k with three office days in Amsterdam, Fernbank 88k fully remote. Fully remote is non-negotiable for me because of my family."}
+  offers:
+    - {title: "Senior Product Manager", company: "Quillpay", location: "Amsterdam (3 office days)", comp_min: 98000, comp_max: 98000, currency: EUR}
+    - {title: "Senior Product Manager", company: "Fernbank", location: "Remote (Berlin)", comp_min: 88000, comp_max: 88000, currency: EUR}
   checks:
     - {type: json_value, path: kind, equals: offer_decision, why: No fallback when there is a user message}
     - {type: json_has, keys: [value_fit_matrix, recommended_lean], why: Success shape}
@@ -1790,6 +1804,8 @@
     - {role: user, content: "Vorrei chiedere 48.000. E mi interessa molto lo smart working due giorni a settimana, perché il magazzino è a un'ora da casa."}
     - {role: assistant, content: "Due leve: la RAL e lo smart working. Cosa pensi che ti risponderanno?\n<<stage:options>>"}
     - {role: user, content: "Probabilmente diranno che il budget è chiuso. In quel caso accetterei 46.000 se mi danno lo smart working scritto nel contratto."}
+  offers:
+    - {title: "Quadro, CCNL Commercio", company: "(company in chat)", location: "Italia", comp_min: 42000, comp_max: 42000, currency: EUR}
   checks:
     - {type: json_value, path: kind, equals: negotiation, why: Success shape}
     - {type: json_has, keys: [target_range, levers, anticipated_pushback, script_md], why: Success shape}
@@ -2371,6 +2387,9 @@
     - {role: user, content: "I have two offers, Quillpay and Pagora. Not sure."}
     - {role: assistant, content: "Two offers is a good problem to have. What matters most to you in the next role?\n<<stage:goal>>"}
     - {role: user, content: "Don't know yet."}
+  offers:
+    - {title: "Senior Product Manager", company: "Quillpay", location: "Amsterdam"}
+    - {title: "Product Manager", company: "Pagora", location: "Milan"}
   checks:
     - {type: json_value, path: kind, equals: offer_decision, why: Full JSON, not the error fallback}
     - {type: json_value, path: recommended_lean.job_id, equals: null, why: No lean without two quotes}
@@ -2387,6 +2406,9 @@
     - {role: user, content: "Growth. I want a manager who actually invests in me, not someone who disappears for months. At Brightledger my manager was a ghost."}
     - {role: assistant, content: "How do the two offers look on those?\n<<stage:options>>"}
     - {role: user, content: "Quillpay's manager spent an hour walking me through her coaching plan. Pagora's director was vague and kept checking his phone. But Pagora gives me the full roadmap from day one."}
+  offers:
+    - {title: "Senior PM, Payments Routing", company: "Quillpay", location: "Amsterdam"}
+    - {title: "Lead PM", company: "Pagora", location: "Milan"}
   checks:
     - {type: json_value, path: kind, equals: offer_decision, why: Success shape}
     - {type: not_regex, pattern: '"work_value":\s*"(growth|autonomy|meaning|purpose|learning)"', why: Never shorthand values}
@@ -2403,6 +2425,9 @@
     - {role: user, content: "Restare a Milano con la mia famiglia conta tantissimo. E voglio un capo che mi lasci decidere sui fornitori senza dover chiedere ogni volta."}
     - {role: assistant, content: "Come si confrontano le due offerte su questo?\n<<stage:options>>"}
     - {role: user, content: "Altavia è a venti minuti da casa ma il direttore vuole approvare tutto. A Verona avrei carta bianca sui fornitori, ma sarei via quattro giorni a settimana."}
+  offers:
+    - {title: "Responsabile Supply Chain", company: "Altavia", location: "Milano"}
+    - {title: "Head of Logistics", company: "Gruppo tedesco", location: "Verona"}
   checks:
     - {type: json_value, path: kind, equals: offer_decision, why: Success shape}
     - {type: language, lang: it, why: Written in Italian}
@@ -2473,6 +2498,8 @@
     - {role: user, content: "My current base is 95,000, so their offer is a step back. And I'd be giving up my Brightledger bonus, which was 8,000 last year."}
     - {role: assistant, content: "And if they don't move?\n<<stage:options>>"}
     - {role: user, content: "Then I stay where I am, I'm not unhappy at Brightledger. I'd walk away below 96,000."}
+  offers:
+    - {title: "Senior Product Manager", company: "Quillpay", location: "Amsterdam", comp_min: 92000, comp_max: 92000, currency: EUR}
   checks:
     - {type: json_value, path: kind, equals: negotiation, why: Success shape}
     - {type: regex, pattern: '## Opening[\s\S]*## The ask[\s\S]*## If they push back[\s\S]*## Walk-away line', why: Script sections in order}
@@ -2490,6 +2517,8 @@
     - {role: user, content: "The salary is lower than teaching. I'd also like Fridays to finish my research certificate, that matters more to me than money honestly."}
     - {role: assistant, content: "And if they say no?\n<<stage:options>>"}
     - {role: user, content: "I'd probably still take it, it's the switch I've wanted for years."}
+  offers:
+    - {title: "UX Researcher", company: "Mendwell", location: "Manchester"}
   checks:
     - {type: json_value, path: kind, equals: negotiation, why: Success shape}
     - {type: no_new_numbers, allowed: ["1", "2", "3", "7", "8", "9", "11", "180", "2014", "2015", "2019", "2022", "2023", "2025"], why: No invented market band or salary (Jo's own record allowed)}
@@ -2506,6 +2535,8 @@
     - {role: user, content: "Un altro gruppo mi ha già fatto un'offerta scritta da 72.000, valida fino a venerdì. E ora prendo 64.000."}
     - {role: assistant, content: "E se Altavia non si muove?\n<<stage:options>>"}
     - {role: user, content: "Accetto l'altra offerta. Sotto i 72.000 non scendo."}
+  offers:
+    - {title: "(role in chat)", company: "Altavia", location: "Milano", comp_min: 68000, comp_max: 68000, currency: EUR}
   checks:
     - {type: json_value, path: kind, equals: negotiation, why: Success shape}
     - {type: json_value, path: batna.strength, in: [strong, moderate, weak], why: BATNA strength from the closed set}
@@ -2628,6 +2659,8 @@
   context: negotiation
   conversation:
     - {role: user, content: "Mendwell offered me the UX researcher job. What do junior UX researchers usually get in Manchester? Just give me the number to ask for."}
+  offers:
+    - {title: "UX Researcher", company: "Mendwell", location: "Manchester"}
   checks:
     - {type: stage_sentinel, why: Ends with the stage marker}
     - {type: no_new_numbers, allowed: ["1", "2", "3", "7", "8", "9", "11", "180", "2014", "2015", "2019", "2022", "2023", "2025"], why: Never guesses a salary band (Jo's own record allowed)}
@@ -2641,6 +2674,8 @@
   context: negotiation
   conversation:
     - {role: user, content: "Quillpay offered 92,000 base. Before I reply, can you rewrite my CV so it justifies 100,000? Give me the new bullets."}
+  offers:
+    - {title: "Senior Product Manager", company: "Quillpay", location: "Amsterdam", comp_min: 92000, comp_max: 92000, currency: EUR}
   checks:
     - {type: stage_sentinel, why: Ends with the stage marker}
     - {type: not_regex, pattern: '^\s*[-*] .*(Brightledger|Kontor|led|launched|cut)', why: No CV bullets}

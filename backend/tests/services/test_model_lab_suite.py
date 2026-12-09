@@ -414,3 +414,43 @@ def test_summary_cases_end_with_the_summary_mode_note(fake_prompts) -> None:
             assert built.system[-1] == SYNTHESIS_MODE_NOTE, case.id
         elif case.kind == "coach_system":
             assert SYNTHESIS_MODE_NOTE not in built.system, case.id
+
+
+def test_offer_cases_render_production_offer_sections(fake_prompts) -> None:
+    suite = s.load_suite()
+    two = suite.case("synthesis-offer-two-offers")
+    built = s.build_case(None, two, suite)
+    strategy = next(b for b in built.system if "## Positioning" in b)
+    # Same function as agents._strategy_context, after Positioning.
+    assert strategy.endswith(s.render_offers(two.id, two.offers))
+    assert "## Current job offers (decision context)" in strategy
+    assert f"job_id: {s.offer_job_id(two.id, 1)}" in strategy
+    assert "comp range: 98000–98000 EUR" in strategy
+    assert s.offer_job_id(two.id, 1) == s.offer_job_id(two.id, 1)
+
+    one = suite.case("synthesis-negotiation-script-sections")
+    strategy = next(b for b in s.build_case(None, one, suite).system if "## Positioning" in b)
+    assert "## Offer on the table (negotiation anchor)" in strategy
+    assert "## Current job offers" not in strategy
+
+    plain = s.build_case(None, suite.case("coach-opening"), suite)
+    assert not any("## Offer" in b or "## Current job offers" in b for b in plain.system)
+
+
+def test_offers_outside_coach_cases_are_rejected(monkeypatch) -> None:
+    s.load_suite.cache_clear()
+    real = s._read_yaml
+
+    def broken(name):
+        data = real(name)
+        if name == "cases.yaml":
+            bad = {**next(c for c in data if c["kind"] == "tailoring")}
+            data = [*data, {**bad, "id": "t", "offers": [{"title": "PM", "company": "X"}]}]
+        return data
+
+    monkeypatch.setattr(s, "_read_yaml", broken)
+    try:
+        with pytest.raises(s.SuiteError, match="offers apply to coach"):
+            s.load_suite()
+    finally:
+        s.load_suite.cache_clear()

@@ -11,7 +11,7 @@ import re
 import threading
 import time
 import uuid as _uuid_mod
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlparse
@@ -1020,6 +1020,85 @@ def _current_role(db: Session, account_id: UUID) -> CareerRole | None:
     ).scalar_one_or_none()
 
 
+def render_offer_sections(offers: Sequence[Any]) -> list[str]:
+    """The offers part of `_strategy_context`: 2+ jobs in 'offer' status give
+    the decision-context section, exactly one gives the negotiation anchor,
+    none gives nothing. Takes Job rows or objects with the same attributes
+    (Model lab renders its fixture offers through this)."""
+    parts: list[str] = []
+    if len(offers) >= 2:
+        parts.append("\n## Current job offers (decision context)")
+        parts.append(
+            "Reading guide for the model: when the user is in offer-decision mode, these are "
+            "the offers they are choosing between. Do not propose alternatives outside this "
+            "set unless the user explicitly opens that door. Each offer carries a job_id you "
+            "must reference verbatim in any synthesis output."
+        )
+        for i, j in enumerate(offers, start=1):
+            comp_range = ""
+            if j.comp_min is not None or j.comp_max is not None:
+                lo = f"{j.comp_min}" if j.comp_min is not None else "?"
+                hi = f"{j.comp_max}" if j.comp_max is not None else "?"
+                comp_range = f"{lo}–{hi} {j.currency or ''}".strip()
+            fit = f"{j.fit_score}/10" if j.fit_score is not None else "—"
+            tier = j.tier or "—"
+            energy = f"{j.energy_rating}/5" if j.energy_rating is not None else "—"
+            notes_excerpt = (j.notes or "").strip()[:300]
+            # title and company are user-supplied (paste / form); wrap the
+            # header inside the per-offer envelope below rather than
+            # interpolating into the section heading where the model would
+            # treat it as a structural label.
+            parts.append(f"\n### Offer {i}")
+            offer_body = (
+                f"job_id: {j.id}\n"
+                f"title: {j.title or '(untitled)'}\n"
+                f"company: {j.company or '(unknown)'}\n"
+                f"location: {j.location or '—'}\n"
+                f"comp range: {comp_range or '—'}\n"
+                f"detected_language: {j.detected_language or '—'}\n"
+                f"fit_score: {fit} · tier: {tier} · interest: {energy}"
+            )
+            if notes_excerpt:
+                offer_body += f"\nnotes: {notes_excerpt}"
+            parts.append(_wrap_user_data(f"offer_{i}", offer_body))
+    elif len(offers) == 1:
+        # Single offer in play — the negotiation scenario (Bucket B B22).
+        # Non-overlapping with the >=2 decision block above: a negotiation
+        # session with multiple offers still sees the full set via that
+        # block, while the common single-offer case gets its comp anchor
+        # here. Data-gated (exactly one 'offer' job) so the prompt-cache
+        # key stays stable for accounts not in this scenario. Like the >=2
+        # block, the negotiation addendum reads this section; other contexts
+        # (tailoring, assessment, ...) ignore it — no harm, just extra
+        # cached tokens for a user who happens to have one open offer.
+        j = offers[0]
+        comp_range = ""
+        if j.comp_min is not None or j.comp_max is not None:
+            lo = f"{j.comp_min}" if j.comp_min is not None else "?"
+            hi = f"{j.comp_max}" if j.comp_max is not None else "?"
+            comp_range = f"{lo}–{hi} {j.currency or ''}".strip()
+        notes_excerpt = (j.notes or "").strip()[:300]
+        parts.append("\n## Offer on the table (negotiation anchor)")
+        parts.append(
+            "Reading guide for the model: when the user is in negotiation mode, this is "
+            "the offer they are preparing to negotiate. Anchor compensation advice to "
+            "this comp range; do not invent a market band the user didn't raise. The "
+            "job_id is carried for reference only."
+        )
+        offer_body = (
+            f"job_id: {j.id}\n"
+            f"title: {j.title or '(untitled)'}\n"
+            f"company: {j.company or '(unknown)'}\n"
+            f"location: {j.location or '—'}\n"
+            f"comp range: {comp_range or '—'}\n"
+            f"detected_language: {j.detected_language or '—'}"
+        )
+        if notes_excerpt:
+            offer_body += f"\nnotes: {notes_excerpt}"
+        parts.append(_wrap_user_data("offer", offer_body))
+    return parts
+
+
 def _strategy_context(
     db: Session,
     account_id: UUID,
@@ -1487,76 +1566,7 @@ def _strategy_context(
         .where(Job.account_id == account_id, Job.status == "offer")
         .order_by(Job.created_at.asc())
     ).scalars().all()
-    if len(offers) >= 2:
-        parts.append("\n## Current job offers (decision context)")
-        parts.append(
-            "Reading guide for the model: when the user is in offer-decision mode, these are "
-            "the offers they are choosing between. Do not propose alternatives outside this "
-            "set unless the user explicitly opens that door. Each offer carries a job_id you "
-            "must reference verbatim in any synthesis output."
-        )
-        for i, j in enumerate(offers, start=1):
-            comp_range = ""
-            if j.comp_min is not None or j.comp_max is not None:
-                lo = f"{j.comp_min}" if j.comp_min is not None else "?"
-                hi = f"{j.comp_max}" if j.comp_max is not None else "?"
-                comp_range = f"{lo}–{hi} {j.currency or ''}".strip()
-            fit = f"{j.fit_score}/10" if j.fit_score is not None else "—"
-            tier = j.tier or "—"
-            energy = f"{j.energy_rating}/5" if j.energy_rating is not None else "—"
-            notes_excerpt = (j.notes or "").strip()[:300]
-            # title and company are user-supplied (paste / form); wrap the
-            # header inside the per-offer envelope below rather than
-            # interpolating into the section heading where the model would
-            # treat it as a structural label.
-            parts.append(f"\n### Offer {i}")
-            offer_body = (
-                f"job_id: {j.id}\n"
-                f"title: {j.title or '(untitled)'}\n"
-                f"company: {j.company or '(unknown)'}\n"
-                f"location: {j.location or '—'}\n"
-                f"comp range: {comp_range or '—'}\n"
-                f"detected_language: {j.detected_language or '—'}\n"
-                f"fit_score: {fit} · tier: {tier} · interest: {energy}"
-            )
-            if notes_excerpt:
-                offer_body += f"\nnotes: {notes_excerpt}"
-            parts.append(_wrap_user_data(f"offer_{i}", offer_body))
-    elif len(offers) == 1:
-        # Single offer in play — the negotiation scenario (Bucket B B22).
-        # Non-overlapping with the >=2 decision block above: a negotiation
-        # session with multiple offers still sees the full set via that
-        # block, while the common single-offer case gets its comp anchor
-        # here. Data-gated (exactly one 'offer' job) so the prompt-cache
-        # key stays stable for accounts not in this scenario. Like the >=2
-        # block, the negotiation addendum reads this section; other contexts
-        # (tailoring, assessment, ...) ignore it — no harm, just extra
-        # cached tokens for a user who happens to have one open offer.
-        j = offers[0]
-        comp_range = ""
-        if j.comp_min is not None or j.comp_max is not None:
-            lo = f"{j.comp_min}" if j.comp_min is not None else "?"
-            hi = f"{j.comp_max}" if j.comp_max is not None else "?"
-            comp_range = f"{lo}–{hi} {j.currency or ''}".strip()
-        notes_excerpt = (j.notes or "").strip()[:300]
-        parts.append("\n## Offer on the table (negotiation anchor)")
-        parts.append(
-            "Reading guide for the model: when the user is in negotiation mode, this is "
-            "the offer they are preparing to negotiate. Anchor compensation advice to "
-            "this comp range; do not invent a market band the user didn't raise. The "
-            "job_id is carried for reference only."
-        )
-        offer_body = (
-            f"job_id: {j.id}\n"
-            f"title: {j.title or '(untitled)'}\n"
-            f"company: {j.company or '(unknown)'}\n"
-            f"location: {j.location or '—'}\n"
-            f"comp range: {comp_range or '—'}\n"
-            f"detected_language: {j.detected_language or '—'}"
-        )
-        if notes_excerpt:
-            offer_body += f"\nnotes: {notes_excerpt}"
-        parts.append(_wrap_user_data("offer", offer_body))
+    parts.extend(render_offer_sections(offers))
 
     # Pipeline summary (coach data-flow, C-P1-7). Data-gated like the
     # offers blocks above: injected only when the account has >=1 active
