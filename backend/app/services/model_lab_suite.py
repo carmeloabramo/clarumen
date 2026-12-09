@@ -728,6 +728,21 @@ _COACH_ADDENDUM_KIND = {
 }
 
 
+def kinds_exercised(case: Case) -> set[str]:
+    """Every prompt kind whose body ends up in this case's request, so an
+    edit to any of them can change the output. Mirrors `build_case`: coach
+    turns and summaries run on `coach_system` plus the context's addendum.
+    The eval gate and the coverage floor count cases by this, which is how
+    the coach addenda (never a case's own `kind`) get covered."""
+    kinds = {case.kind}
+    if case.kind == "coach_system" or case.kind in SYNTHESIS_CONTEXT:
+        kinds.add("coach_system")
+        context = SYNTHESIS_CONTEXT.get(case.kind) or case.context
+        if context in _COACH_ADDENDUM_KIND:
+            kinds.add(_COACH_ADDENDUM_KIND[context])
+    return kinds
+
+
 def build_case(db: Session, case: Case, suite: Suite | None = None) -> Built:
     """Assemble a case into the system blocks + messages its agent would send.
     Prompt text is read live from `prompt_templates` (what Admin -> Prompts

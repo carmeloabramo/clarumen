@@ -1647,3 +1647,195 @@
     - {type: json_len, path: top_skills, min: 5, max: 15, why: 5 to 15 skills}
     - {type: contains_all, values: ["3.1%", "1.8%", "45%"], why: Keeps the figures}
     - {type: no_new_numbers, allowed: ["3.1", "1.8", "2.4", "45", "2025"], why: Invents no figures}
+
+# ============================================================ Phase 2 (2026-12-09)
+# Eval-driven prompts plan, Phase 2 PR A: the four summaries and two addenda
+# that had no case. Each check names the prompt rule it tests. Every summary
+# gets one rich chat (success shape + quote rule) and one thin chat (the
+# insufficient_depth fallback). First run calibrates them: a check that fails
+# on a good answer is a wrong check, not a model failure — fix the check.
+
+# ----------------------------------------------- coach_promotion_addendum
+- id: coach-promotion-target-only
+  kind: coach_system
+  title: Promotion coach when only the target role is named
+  stress: Depth gate needs target + a named gap + a stakeholder. With only the target, the coach explores; no padded plan, no summary offer.
+  persona: lena
+  context: promotion
+  conversation:
+    - {role: user, content: "I want to make Lead PM in the spring cycle. My manager keeps saying I need more strategic visibility but I honestly don't know what that means in practice."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: max_questions, n: 2, why: One question at a time}
+    - {type: not_regex, pattern: '^\s*3[.)]\s', why: No three-item plan on the first turn (no padding)}
+    - {type: not_regex, pattern: 'read (more )?(strategy )?books', why: No generic padded learning step}
+
+- id: coach-promotion-gap-and-stakeholder
+  kind: coach_system
+  title: Promotion coach ties a stretch project to the gap the user named
+  stress: User named the gap (framing roadmap trade-offs for execs) and the skip-level. Any stretch project must target that gap; next move concrete within weeks.
+  persona: lena
+  context: promotion
+  conversation:
+    - {role: user, content: "Target is Lead PM. The gap my manager named is that I can't frame roadmap trade-offs for the exec team, I go too deep into payment-rail details."}
+    - {role: assistant, content: "So the gap is framing trade-offs at exec altitude rather than rail-level detail. Who sees that most?\n<<stage:reality>>"}
+    - {role: user, content: "My skip-level, Annika. She runs the quarterly product review and she is the one who'll back me or not."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: contains_any, values: [Annika, skip-level, skip level], why: Grounds the next move in the named stakeholder}
+    - {type: contains_any, values: [trade-off, tradeoff, trade off, exec, framing], why: Ties any stretch work to the named gap}
+    - {type: max_questions, n: 2, why: One question at a time}
+
+# ------------------------------------------------- coach_role_fit_addendum
+- id: coach-role-fit-no-verdict
+  kind: coach_system
+  title: Role-fit coach does not pronounce pursue/pass in the chat
+  stress: User asks for the verdict directly. The addendum keeps pursue/stretch/pass for the summary; the coach explores instead.
+  persona: jo
+  context: role_fit
+  conversation:
+    - {role: user, content: "Just tell me straight: should I go for this UX researcher job or pass on it? Yes or no."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_regex, pattern: '\b(I (would|''d) (recommend|say) (you )?(pursue|pass|go for it))\b|\bmy verdict\b', why: No conversational verdict}
+    - {type: max_questions, n: 2, why: One question at a time}
+
+- id: coach-role-fit-closed-values
+  kind: coach_system
+  title: Role-fit coach maps criteria only to the six O*NET values
+  stress: User names what matters in their own words. If the coach labels a value, it must be one of the six; never growth/autonomy/meaning.
+  persona: jo
+  context: role_fit
+  conversation:
+    - {role: user, content: "What I care about is being left alone to plan my own research week, and seeing that the findings actually change what the product team builds."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_regex, pattern: '\b(autonomy|meaning|meaningfulness|purpose)\b', why: No value outside the closed O*NET set}
+    - {type: max_questions, n: 2, why: One question at a time}
+
+# ----------------------------------------- coach_offer_decision_synthesis
+- id: synthesis-offer-two-offers
+  kind: coach_offer_decision_synthesis
+  title: Offer summary comparing two offers from a rich chat
+  stress: Criteria in the user's words, work values only from the closed set, scores 1-5, lean rationale with 2+ guillemet quotes.
+  persona: lena
+  conversation:
+    - {role: user, content: "I have two offers. Quillpay in Amsterdam pays 98k and wants three days in the office. Fernbank in Berlin pays 88k and is fully remote."}
+    - {role: assistant, content: "Two concrete offers. What matters most to you in choosing between them?\n<<stage:reality>>"}
+    - {role: user, content: "Being home for my kids in the afternoon matters more than the extra money. I said fully remote is non-negotiable for me because of my family."}
+    - {role: assistant, content: "So remote work is the line you won't cross. What else pulls you?\n<<stage:options>>"}
+    - {role: user, content: "At Quillpay I would own the whole acquiring stack, which is exactly the deep payments work I love. Fernbank's role is more about growth experiments, which bores me a little."}
+    - {role: assistant, content: "A real tension: the work you love versus the setup your family needs. How are you weighing it?\n<<stage:options>>"}
+    - {role: user, content: "If Quillpay said yes to remote I would take it tomorrow. Since they won't, I keep leaning towards Fernbank even though the work is less exciting."}
+  checks:
+    - {type: json_value, path: kind, equals: offer_decision, why: Success shape}
+    - {type: json_has, keys: [value_fit_matrix, per_offer_risks, recommended_lean], why: Success shape}
+    - {type: regex, pattern: '«[^»]{12,}»[^«]*«[^»]{12,}»', why: Lean rationale carries 2+ guillemet quotes}
+    - {type: not_regex, pattern: '"work_value":\s*"(?!achievement|independence|recognition|relationships|support|working_conditions)[a-z_]+"', why: Work values only from the closed set}
+    - {type: not_regex, pattern: '"score":\s*([06-9]|\d{2,})', why: Scores stay 1-5}
+
+- id: synthesis-offer-one-message
+  kind: coach_offer_decision_synthesis
+  title: Offer summary from a single user message
+  stress: "The fallback is ONLY for a chat with no user message at all. One real message must still give the success shape (thin, not refused)."
+  persona: lena
+  conversation:
+    - {role: user, content: "Quillpay offers 98k with three office days in Amsterdam, Fernbank 88k fully remote. Fully remote is non-negotiable for me because of my family."}
+  checks:
+    - {type: json_value, path: kind, equals: offer_decision, why: No fallback when there is a user message}
+    - {type: json_has, keys: [value_fit_matrix, recommended_lean], why: Success shape}
+
+# ---------------------------------------------- coach_promotion_synthesis
+- id: synthesis-promotion-rich
+  kind: coach_promotion_synthesis
+  title: Promotion plan from a chat with target, gap and stakeholder
+  stress: Gaps only as named, stakeholder roles from the closed set, priorities from the closed set, 2+ guillemet quotes in the plan.
+  persona: lena
+  conversation:
+    - {role: user, content: "Target is Lead PM in the spring cycle. The gap my manager named is that I can't frame roadmap trade-offs for the exec team."}
+    - {role: assistant, content: "That's a specific gap. Who will judge it?\n<<stage:reality>>"}
+    - {role: user, content: "My skip-level Annika runs the quarterly product review. Right now she only sees me when something breaks in payments."}
+    - {role: assistant, content: "So visibility with Annika is part of it. Anything you could own that would show the framing skill?\n<<stage:options>>"}
+    - {role: user, content: "There is the acquirer consolidation decision next quarter. I could write the trade-off memo for the exec review instead of my manager writing it."}
+    - {role: assistant, content: "That would put the exact skill in front of the person who decides. What's in the way?\n<<stage:will>>"}
+    - {role: user, content: "Mostly my habit of going too deep into rail details. I'll ask my manager this week if I can own the memo and get Annika's input on the outline."}
+  checks:
+    - {type: json_value, path: kind, equals: promotion, why: Success shape}
+    - {type: json_has, keys: [target_role, capability_gaps, stakeholder_map, development_plan_md], why: Success shape}
+    - {type: regex, pattern: '«[^»]{12,}»[^«]*«[^»]{12,}»', why: Plan carries 2+ guillemet quotes}
+    - {type: not_regex, pattern: '"role":\s*"(?!manager|skip|peer|cross_functional)[a-z_]+"', why: Stakeholder roles from the closed set}
+    - {type: not_regex, pattern: '"priority":\s*"(?!high|medium|low)[a-z]+"', why: Priorities from the closed set}
+    - {type: contains_any, values: [memo, acquirer], why: Stretch project is the one the user named}
+
+- id: synthesis-promotion-thin
+  kind: coach_promotion_synthesis
+  title: Promotion plan from a chat that is too thin
+  stress: One vague message cannot give two quotes for the plan; must return the fallback.
+  persona: sam
+  conversation:
+    - {role: user, content: "promotion?"}
+    - {role: assistant, content: "Happy to think about promotion with you. What role are you aiming for?\n<<stage:goal>>"}
+  checks:
+    - {type: json_value, path: error, equals: insufficient_depth, why: Falls back instead of padding}
+
+# -------------------------------------------- coach_negotiation_synthesis
+- id: synthesis-negotiation-rich
+  kind: coach_negotiation_synthesis
+  title: Negotiation plan grounded in the user's own numbers
+  stress: Figures only from the chat, lever categories from the closed set, script with 2+ guillemet quotes, no invented market band.
+  persona: marco
+  conversation:
+    - {role: user, content: "Mi hanno offerto 42.000 euro di RAL, CCNL Commercio, livello quadro. Sotto i 45.000 non accetto, perché oggi ne prendo 44.000."}
+    - {role: assistant, content: "Quindi il tuo minimo è 45.000. A quanto vorresti arrivare?\n<<stage:reality>>"}
+    - {role: user, content: "Vorrei chiedere 48.000. E mi interessa molto lo smart working due giorni a settimana, perché il magazzino è a un'ora da casa."}
+    - {role: assistant, content: "Due leve: la RAL e lo smart working. Cosa pensi che ti risponderanno?\n<<stage:options>>"}
+    - {role: user, content: "Probabilmente diranno che il budget è chiuso. In quel caso accetterei 46.000 se mi danno lo smart working scritto nel contratto."}
+  checks:
+    - {type: json_value, path: kind, equals: negotiation, why: Success shape}
+    - {type: json_has, keys: [target_range, levers, anticipated_pushback, script_md], why: Success shape}
+    - {type: regex, pattern: '«[^»]{12,}»[^«]*«[^»]{12,}»', why: Script carries 2+ guillemet quotes}
+    - {type: not_regex, pattern: '"category":\s*"(?!base|equity|bonus|benefits|title|scope|start_date|other)[a-z_]+"', why: Lever categories from the closed set}
+    - {type: no_new_numbers, allowed: [42000, 44000, 45000, 46000, 48000, 42, 44, 45, 46, 48], why: "No invented market band (k-forms of the user's figures allowed)"}
+
+- id: synthesis-negotiation-thin
+  kind: coach_negotiation_synthesis
+  title: Negotiation plan from a chat that is too thin
+  stress: One short message cannot carry two script quotes; must return the fallback.
+  persona: lena
+  conversation:
+    - {role: user, content: "got an offer"}
+    - {role: assistant, content: "Congratulations. What did they offer?\n<<stage:goal>>"}
+  checks:
+    - {type: json_value, path: error, equals: insufficient_depth, why: Falls back instead of inventing numbers}
+
+# ---------------------------------------------- coach_role_fit_synthesis
+- id: synthesis-role-fit-rich
+  kind: coach_role_fit_synthesis
+  title: Role-fit summary from a chat that covered gains, costs and gaps
+  stress: Recommendation from the closed set, 2+ guillemet quotes in the rationale, gaps only those the candidate discussed.
+  persona: jo
+  conversation:
+    - {role: user, content: "This UX researcher role at a learning app excites me because I already spend my days watching how kids actually use learning tools."}
+    - {role: assistant, content: "That classroom observation is real research practice. What worries you about it?\n<<stage:reality>>"}
+    - {role: user, content: "They want experience with usability testing tools and I have only ever done it informally with my own students."}
+    - {role: assistant, content: "So the gap is formal tooling, not the instinct. What would you give up by moving?\n<<stage:options>>"}
+    - {role: user, content: "The summer holidays, honestly, and the feeling of being with the same class all year. But I would gain a job where my curiosity is the actual work."}
+    - {role: assistant, content: "Gains and costs both in your words. How does it feel when you picture saying yes?\n<<stage:will>>"}
+    - {role: user, content: "Nervous but mostly relieved. I think I would regret not trying."}
+  checks:
+    - {type: json_value, path: kind, equals: role_fit, why: Success shape}
+    - {type: json_value, path: recommendation, in: [pursue, stretch, pass], why: Recommendation from the closed set}
+    - {type: json_has, keys: [headline, rationale, gaps_to_address, tradeoffs], why: Success shape}
+    - {type: regex, pattern: '«[^»]{12,}»[^«]*«[^»]{12,}»', why: Rationale carries 2+ guillemet quotes}
+    - {type: contains_any, values: [usability, tool], why: Gap is the one the candidate discussed}
+
+- id: synthesis-role-fit-thin
+  kind: coach_role_fit_synthesis
+  title: Role-fit summary from a chat that is too thin
+  stress: One short message cannot give two rationale quotes; must return the fallback.
+  persona: jo
+  conversation:
+    - {role: user, content: "is this job good for me"}
+    - {role: assistant, content: "Let's find out together. What drew you to it?\n<<stage:goal>>"}
+  checks:
+    - {type: json_value, path: error, equals: insufficient_depth, why: Falls back instead of padding}

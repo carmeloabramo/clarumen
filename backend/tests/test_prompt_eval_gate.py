@@ -43,7 +43,10 @@ def gate_problems(payload: dict[str, Any], migration: str, kind: str) -> list[st
     if payload.get("kind") != kind:
         problems.append(f"kind is {payload.get('kind')!r}, expected {kind!r}")
     runs = payload.get("runs") or []
-    own = [r for r in runs if r.get("case_kind") == kind]
+    # `exercises` (every kind in the case's request) counts a coach_system case
+    # run with an addendum towards that addendum; older rows fall back to
+    # the case's own kind.
+    own = [r for r in runs if kind in r.get("exercises", [r.get("case_kind")])]
     waiver = str(payload.get("waiver") or "").strip()
     if not own:
         if not waiver:
@@ -148,6 +151,14 @@ def test_one_sided_case_and_wrong_header_are_reported() -> None:
     problems = gate_problems(_payload(runs, migration="0299_y.py"), "0300_x.py", "k")
     assert any("migration is '0299_y.py'" in p for p in problems)
     assert any("without both sides: a" in p for p in problems)
+
+
+def test_case_counts_for_every_kind_it_exercises() -> None:
+    runs = [
+        {**_run("a", side, True, kind="coach_system"), "exercises": ["coach_system", "k"]}
+        for side in ("before", "after")
+    ]
+    assert gate_problems(_payload(runs), "0300_x.py", "k") == []
 
 
 def test_models_are_judged_separately() -> None:

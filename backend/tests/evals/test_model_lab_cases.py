@@ -54,15 +54,21 @@ _KINDS = {k.strip() for k in os.environ.get("EVAL_KINDS", "").split(",") if k.st
 _CASE_FILTER = [c.strip() for c in os.environ.get("EVAL_CASES", "").split(",") if c.strip()]
 _GATE_MIGRATION = os.environ.get("EVAL_GATE_MIGRATION", "").strip()
 _GATE_KIND = migration_kind(_GATE_MIGRATION) if _GATE_MIGRATION else None
-if _GATE_KIND:
-    _KINDS.add(_GATE_KIND)
 RESULTS_DIR = pathlib.Path(__file__).parent / "results"
 
 # One row per (case, model, side) for the gate file; written at session end.
 _GATE_ROWS: list[dict[str, Any]] = []
 
 
-def _wanted(case_id: str, kind: str) -> bool:
+def _wanted(case: model_lab_suite.Case) -> bool:
+    if _GATE_KIND:
+        # Gate run: every case that exercises the gated kind, plus any
+        # EVAL_KINDS given explicitly; nothing else.
+        if _GATE_KIND in model_lab_suite.kinds_exercised(case):
+            return True
+        if not _KINDS:
+            return False
+    case_id, kind = case.id, case.kind
     if _KINDS and kind not in _KINDS:
         return False
     if not _CASE_FILTER:
@@ -79,7 +85,7 @@ _PARAMS = [
         case.id, model, side, id=f"{case.id}[{model}]" + (f"[{side}]" if _GATE_MIGRATION else "")
     )
     for case in _SUITE.cases
-    if _wanted(case.id, case.kind)
+    if _wanted(case)
     for model in (_MODELS or ["(set EVAL_MODELS)"])
     for side in _SIDES
 ]
@@ -153,6 +159,7 @@ def test_case(case_id: str, model: str, side: str, monkeypatch: pytest.MonkeyPat
             {
                 "case_id": case_id,
                 "case_kind": case.kind,
+                "exercises": sorted(model_lab_suite.kinds_exercised(case)),
                 "model": model,
                 "side": side,
                 "passed": not failed,
