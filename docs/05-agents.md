@@ -396,6 +396,14 @@ Nothing auto-injects labels into a live prompt: that would change guardrail beha
 
 Token usage is logged per call. The `budget.py` service tracks cumulative cost per profile and can enforce per-profile spending limits (configurable via platform settings).
 
+## Weekly memory review (`memory_review`, migration 0286)
+
+- **What:** about once a week per account, one Sonnet 5.5 call reads every coach memory layer and returns `remove` / `replace` operations for entries that are out of date, contradicted by a newer one, duplicated or expired. Code: `agents/memory_review.py`, run as the last LLM step of `app.cron.run_maintenance`.
+- **Code enforces:** no `add` (dropped before planning); pinned entries and invented ids dropped by `coach_memory._plan_operations`; a plan that grows a layer past its budget is not applied; a correction keeps the entry's "as of" date. Changes are logged by entry id, never text.
+- **Who:** coach consent, on Today in the last 30 days, at least two entries (one not pinned), not reviewed in the last 7 days. Never reviewed first.
+- **Spend:** goes through `call()`, so the account's limits apply; the run stops when the last 7 days' `memory_review` spend reaches `platform_config.memory_review_weekly_cents` (Admin -> Settings -> Coach). 0 = off, the shipped value. A failed account is stamped anyway so it isn't retried and paid for every night.
+- **Digest:** the step's outcome prints as `off` or `ok (N reviewed, N removed, N corrected)`.
+
 ## Nightly profile consolidation (`profile_consolidate`, migration 0228)
 
 `agents/profile_consolidator.py`, run from `app.cron.run_maintenance` right after the coach-memory fold sweep. For each account with pending `profile_signals` (0226), the learning switch on and coach consent given (oldest pending signal first, 200 accounts and 40 signals per account per night), one Haiku call reads the `_core` memory entries, the account's preferences (confirmed / suggested / dismissed) and the signals keyed `S1..Sn` (edit signals are rendered as a removed/added line diff, capped). It returns `operations` over `_core` only, planned with the compactor's own `_plan_operations` / `_project_sizes` so pinned entries, unknown ids and the 1,500-character budget are enforced in code (one retry, then memory is left unchanged), and up to three `preference_suggestions`, each of which must cite a real signal key and must not repeat a confirmed, suggested or dismissed preference. Suggestions land as `suggested` rows in `profile_preferences` with evidence chips; they reach no agent until the user confirms them. Signals are stamped `consumed_at` in the same transaction; a failure (or `BudgetExceeded`) leaves them pending for the next night, and retention drops them at 90 days regardless. **A new agent with a new kind; no existing prompt was edited.**

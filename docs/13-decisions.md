@@ -9636,3 +9636,13 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Context.** The nightly-agents plan had a "coach opener" (a nightly Haiku "last time you said…" first message). Checking it against the product: Home's Open loops already asks "last time you said you'd … — how did it go?", and the next session's system blocks carry the open commitment with an instruction to check in on it (`agents/coach.py::_commitment_block`). The opener would duplicate both. The real gap was elsewhere: commitments were only captured on a manual close, so an abandoned session — including every session the 7-day idle close (#227) shuts — never produced one.
 
 **Decision.** Owner chose option (a): drop the nightly opener; the idle-close step runs the existing `capture_commitment` for each session it closes, through `call()`, at most 100 a night, each failure isolated. Guards: last activity within 14 days (the first run's backlog of old sessions must not put months-old commitments on Home), newest session in its (account, context) only (capture supersedes the open commitment, so an older session must never replace a newer one's), and coach consent.
+
+## 2026-12-08 — Weekly coach memory review: corrections only, rolling 7 days
+
+**Context.** Nightly-agents plan piece 4. Coach memory only changes through folds of new sessions, so an out-of-date or contradicted entry can sit next to the one that replaced it, and the coach reads both.
+
+**Decision.** A `memory_review` prompt (Sonnet 5.5, migration 0286) reads every layer of an account's memory and returns `remove` / `replace` only. Code drops any `add`, reuses the compactor's `_plan_operations` (pinned entries and invented ids refused one by one), refuses a plan that grows a layer past its budget, and keeps the "as of" date on a correction. Ships off: `memory_review_weekly_cents` = 0 until the owner sets the agreed [amount]
+
+**Deviation from the plan.** The plan said "the cron checks the weekday". Built instead as a rolling stamp (`accounts.coach_memory_reviewed_at`): each night reviews accounts not reviewed in 7 days, so the load spreads over the week and a missed night catches up, and the spend limit applies to any 7 days rather than to one night. The memory view's "updated" marker was conditional on one existing; it doesn't, so none was added.
+
+**Privacy page.** One sentence added under coach memory describing the overnight fold and the weekly review (owner approved the draft 2026-12-08). Still a working draft for the lawyer's review.

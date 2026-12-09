@@ -28,7 +28,7 @@ Some of what you choose to enter — for example mood check-ins, weekly reflecti
 
 **The coach also runs an automated safety check** on messages you send it, to spot signs of distress and respond with crisis resources rather than ordinary coaching. It looks at your most recent messages only, it decides one thing — whether to answer with crisis resources instead of coaching — and **its result is never stored**. This runs on every coach message and cannot be switched off separately today, because a coach that cannot recognise a crisis is not safe to operate. **We treat what that check infers as special-category data** (GDPR Art. 9), on the same footing as mood check-ins. We rely on performance of our contract with you (Art. 6(1)(b)) to run the coach at all, and we are taking legal advice on the Art. 9 condition specifically; we will state the answer here rather than leave it unstated.
 
-**The coach conversation itself is stored**, so anything you write to the coach is kept until you delete it or your account, or until the retention limit below removes it. The coach also keeps short notes of what it has learned about you (its memory), so later conversations can build on earlier ones. You can see, edit, pin or forget each note in the app.
+**The coach conversation itself is stored**, so anything you write to the coach is kept until you delete it or your account, or until the retention limit below removes it. The coach also keeps short notes of what it has learned about you (its memory), so later conversations can build on earlier ones. You can see, edit, pin or forget each note in the app. Some of this happens overnight: the coach turns conversations you have left open into notes, and once a week it reviews its notes and removes or corrects ones that have gone out of date or contradict each other. It never adds notes this way and never changes notes you have pinned.
 
 **Learning across the app.** So the coach gets better the more you use Clarumen, other parts of the app keep short records for it: how a job you tracked ended and why, the main gaps a job-fit assessment found, how a mock interview went, the changes you make to a tailored CV or cover letter, and coach suggestions you dismissed. Mood check-ins and weekly reflections are never used this way. Nothing reaches your profile unless you confirm it. Preferences you confirm, such as not wanting to relocate or wanting British spelling, are then used everywhere in Clarumen: tailored CVs, cover letters, job-fit assessments, interview preparation, LinkedIn suggestions and the coach. This learning is on by default while coaching is on, and you can turn it off in Settings → Privacy, which also deletes any records not yet learned from.
 
@@ -118,7 +118,7 @@ Questions or requests about your personal data: [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-12-07. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
+_Last updated: 2026-12-08. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
 `.trim()
 
 

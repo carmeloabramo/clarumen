@@ -47,6 +47,7 @@ def run_maintenance(db) -> dict[str, str]:
         "close_idle_sessions": run_close_idle_sessions_step(db),
         "memory_fold": run_memory_fold_step(db),
         "profile_consolidation": run_profile_consolidation_step(db),
+        "memory_review": run_memory_review_step(db),
     }
 
 
@@ -98,6 +99,31 @@ def run_profile_consolidation_step(db) -> str:
     except Exception:
         db.rollback()
         log.error("cron: profile consolidation failed", exc_info=True)
+        return "failed"
+
+
+def run_memory_review_step(db) -> str:
+    """Weekly review of each account's coach memory (migration 0286), spread
+    over the nights. Last of the LLM steps so it reads tonight's folds and
+    consolidation. Returns "off" when the weekly limit is 0, else the counts,
+    which the digest prints as they are. Fenced like the other LLM steps."""
+    from app.agents.memory_review import review_due_accounts
+
+    try:
+        totals = review_due_accounts(db)
+        if totals is None:
+            return "off"
+        log.info("cron: memory review %s", totals)
+        return (
+            f"ok ({totals['reviewed']} reviewed, {totals['removed']} removed, "
+            f"{totals['replaced']} corrected"
+            + (", weekly limit reached" if totals["stopped_at_limit"] else "")
+            + (f", {totals['failed']} failed" if totals["failed"] else "")
+            + ")"
+        )
+    except Exception:
+        db.rollback()
+        log.error("cron: memory review failed", exc_info=True)
         return "failed"
 
 

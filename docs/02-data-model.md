@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0285`.**
+**Current migration head: `0286`.**
+
+> `0286` (2026-12-08) weekly coach memory review: new prompt kind `memory_review` (Sonnet 5.5 pinned), `platform_config.memory_review_weekly_cents` (int, default 0 = off), `accounts.coach_memory_reviewed_at` (timestamptz, NULL).
 
 > `0285` (2026-12-07) `topic_classifier` v7: requests about the coaching conversation ("continue", "synthesize this chat") and app questions that carry career facts are on-topic; pure navigation stays `app_help`. Hash-guarded content swap, no schema change.
 

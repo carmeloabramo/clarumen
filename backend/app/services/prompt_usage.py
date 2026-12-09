@@ -322,6 +322,19 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         ),
         user_facing=False,
     ),
+    "memory_review": PromptUsageMeta(
+        agent="memory_review",
+        route=INTERNAL,
+        backend="app/agents/memory_review.py",
+        trigger="Nightly cron, each account about once a week (app.cron.run_maintenance)",
+        frontend=INTERNAL,
+        description=(
+            "Removes or corrects coach memory entries that are out of date, "
+            "contradicted, duplicated or expired. Never adds; never touches "
+            "pinned entries (migration 0286)."
+        ),
+        user_facing=False,
+    ),
     "coach_extractor": PromptUsageMeta(
         agent="coach_extractor",
         route=INTERNAL,

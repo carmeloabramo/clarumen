@@ -49,6 +49,8 @@ PROMPT_CLASS: dict[str, SizeClass] = {
     "interview_mock_feedback": "medium",
     "linkedin": "medium",
     "career_brief_compose": "medium",
+    # Judges which of two facts is out of date: pinned to Sonnet 5.5 (0286).
+    "memory_review": "medium",
     # Large: judgement and conversation.
     "assessment": "large",
     "coach_system": "large",

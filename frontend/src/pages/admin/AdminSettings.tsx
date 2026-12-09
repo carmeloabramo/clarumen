@@ -14,6 +14,7 @@ type Config = {
   free_account_daily_budget_cents: number | null
   global_monthly_budget_cents: number
   paid_monthly_allowance_cents: number
+  memory_review_weekly_cents: number
   coach_max_chars_per_message: number
   coach_max_turns_per_session: number
   coach_auto_synthesis: boolean
@@ -39,6 +40,7 @@ type Form = {
   free: string
   monthly: string
   allowance: string
+  memoryReview: string
   maxChars: string
   maxTurns: string
   autoSynthesis: boolean
@@ -68,6 +70,7 @@ function formFrom(c: Config): Form {
     free: centsToDisplay(c.free_account_daily_budget_cents ?? 0),
     monthly: centsToDisplay(c.global_monthly_budget_cents),
     allowance: centsToDisplay(c.paid_monthly_allowance_cents ?? 0),
+    memoryReview: centsToDisplay(c.memory_review_weekly_cents ?? 0),
     maxChars: String(c.coach_max_chars_per_message),
     maxTurns: String(c.coach_max_turns_per_session),
     autoSynthesis: c.coach_auto_synthesis === true,
@@ -154,6 +157,7 @@ export default function AdminSettings() {
         free_account_daily_budget_cents: displayToCents(form.free),
         global_monthly_budget_cents: displayToCents(form.monthly),
         paid_monthly_allowance_cents: displayToCents(form.allowance),
+        memory_review_weekly_cents: displayToCents(form.memoryReview),
         coach_max_chars_per_message: parseInt0(form.maxChars, 4000),
         coach_max_turns_per_session: parseInt0(form.maxTurns, 50),
         coach_auto_synthesis: form.autoSynthesis,
@@ -344,6 +348,19 @@ export default function AdminSettings() {
             id="auto-synthesis"
             checked={form.autoSynthesis}
             onCheckedChange={(v) => set('autoSynthesis', v)}
+          />
+        </div>
+
+        <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          <MoneyField
+            id="memory-review"
+            label="Weekly memory review"
+            unit="per week, all accounts"
+            step="1"
+            value={form.memoryReview}
+            onChange={(v) => set('memoryReview', v)}
+            placeholder="Off"
+            note="Once a week per active account, the coach removes or corrects notes that are out of date, contradict each other or repeat. It never adds notes or changes pinned ones. Suggested $10. Blank or 0 turns it off."
           />
         </div>
       </Section>

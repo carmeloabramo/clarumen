@@ -165,6 +165,9 @@ class Account(Base):
     # suppression). NULL = never verified yet, so the next verify IS the signup.
     first_verified_at: Mapped[datetime | None] = mapped_column(nullable=True)
     last_home_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # When the weekly memory review last read this account's coach memory
+    # (migration 0286, agents/memory_review.py).
+    coach_memory_reviewed_at: Mapped[datetime | None] = mapped_column(nullable=True)
     # GDPR Art. 9(2)(a) explicit consent for mood-tracking (migration 0186,
     # docs/18-dpia-draft.md risk 2). NULL = not consented (or withdrawn) —
     # POST /accounts/me/mood is gated on this being set. Distinct from the

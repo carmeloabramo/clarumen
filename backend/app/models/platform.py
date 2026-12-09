@@ -56,6 +56,11 @@ class PlatformConfig(Base):
     paid_monthly_allowance_cents: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="0"
     )
+    # Spend the weekly coach memory review may reach in any 7 days (0286).
+    # 0 = off. See agents/memory_review.py.
+    memory_review_weekly_cents: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
     coach_max_chars_per_message: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="4000"
     )
