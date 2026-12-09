@@ -70,6 +70,10 @@ today's count: the count may only go up, and the entry must be deleted once
 the kind reaches 5. New cases go in `app/model_lab_fixtures/cases.yaml`; each
 check should name the prompt rule it tests.
 
+For the floor, a coach addendum counts only coach chat turns in its context:
+summary cases send the addendum too, but their checks test the summary
+prompt's rules. The gate still runs those summary cases on an addendum edit.
+
 A case counts for every kind in its request (`model_lab_suite.kinds_exercised`),
 and `EVAL_KINDS` selects the same way: `EVAL_KINDS=coach_playback_addendum`
 runs the coach turns that set `playback: true`, and `EVAL_KINDS=coach_system`

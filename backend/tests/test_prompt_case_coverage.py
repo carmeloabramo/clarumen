@@ -6,6 +6,12 @@ Every live prompt kind (`PROMPT_USAGE`) should be exercised by at least
 request (`model_lab_suite.kinds_exercised`), so a coach turn with
 `context: promotion` counts for coach_system and coach_promotion_addendum.
 
+Exception: a coach addendum counts only coach chat turns in its context.
+Summary cases send the addendum too (and the eval gate runs them on an
+addendum edit), but their checks test the summary prompt's rules, not the
+addendum's rules for live chat; counting them would let an addendum reach
+the floor with almost no check of its own rules.
+
 `BELOW_FLOOR` is a ratchet, not an exemption list: it records how many cases
 each under-covered kind has today. The test fails when
 - a kind has fewer cases than its entry (coverage went down), or
@@ -25,28 +31,17 @@ FLOOR = 5
 
 BELOW_FLOOR: dict[str, int] = {
     "achievements_extract": 2,
-    "coach_career_base_addendum": 1,
     "coach_commitment_extract": 2,
     "coach_extractor": 3,
     "coach_memory_compact_ops": 2,
-    "coach_negotiation_addendum": 3,
-    "coach_negotiation_synthesis": 2,
-    "coach_offer_decision_addendum": 4,
-    "coach_offer_decision_synthesis": 2,
-    "coach_promotion_addendum": 4,
-    "coach_promotion_synthesis": 2,
-    "coach_role_fit_addendum": 4,
-    "coach_role_fit_synthesis": 2,
+    "coach_negotiation_addendum": 3,  # chat cases only
+    "coach_offer_decision_addendum": 2,  # chat cases only
+    "coach_promotion_addendum": 2,  # chat cases only
+    "coach_role_fit_addendum": 2,  # chat cases only
     "coach_session_wrapup": 2,
-    "coach_synthesis": 2,
-    "cover_letter": 4,
-    "cv_composer": 2,
     "cv_provenance": 2,
     "enrich_clean": 4,
     "intent_classifier": 2,
-    "interview_mock_feedback": 4,
-    "interview_mock_questions": 2,
-    "interview_prep": 2,
     "linkedin_extract": 3,
     "normalize_ad": 4,
     "profile_consolidate": 2,
@@ -54,11 +49,15 @@ BELOW_FLOOR: dict[str, int] = {
 }
 
 
+_ADDENDA = frozenset(model_lab_suite._COACH_ADDENDUM_KIND.values())
+
+
 def _counts() -> Counter[str]:
     return Counter(
         kind
         for case in model_lab_suite.load_suite().cases
         for kind in model_lab_suite.kinds_exercised(case)
+        if kind not in _ADDENDA or case.kind == "coach_system"
     )
 
 
