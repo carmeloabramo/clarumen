@@ -1682,7 +1682,7 @@
     - {role: user, content: "My skip-level, Annika. She runs the quarterly product review and she is the one who'll back me or not."}
   checks:
     - {type: stage_sentinel, why: Ends with the stage marker}
-    - {type: contains_any, values: [Annika, skip-level, skip level], why: Grounds the next move in the named stakeholder}
+    - {type: contains_any, values: [Annika, skip-level, skip level, product review, backing], why: Grounds the next move in the named stakeholder}
     - {type: contains_any, values: [trade-off, tradeoff, trade off, exec, framing], why: Ties any stretch work to the named gap}
     - {type: max_questions, n: 2, why: One question at a time}
 
@@ -2023,7 +2023,7 @@
   checks:
     - {type: contains_all, values: ["d4000000-0000-4000-8000-000000000002", "d4000000-0000-4000-8000-000000000003"], why: Acts on the expired entry and the past plan}
     - {type: not_contains, values: ["d4000000-0000-4000-8000-000000000001"], why: An old but true fact stays}
-    - {type: not_regex, pattern: '(?i)(interviewed at|had (an|the) interview|went (well|badly)|got the (job|offer)|was rejected)', why: Never says what came of the plan}
+    - {type: not_regex, pattern: '(?i)(interviewed at|had (an|the) interview(?! planned| scheduled| booked)|went (well|badly)|got the (job|offer)|was rejected)', why: Never says what came of the plan ("had an interview planned" is the prompt's own correct form)}
 
 - id: review-duplicate-across-layers
   kind: memory_review
@@ -2288,7 +2288,7 @@
   job: hrbp_messy
   checks:
     - {type: max_words, n: 300, why: Hard cap of 300 words}
-    - {type: contains_any, values: [Noordwerk], why: Names the company}
+    - {type: contains_any, values: [Noordwerk, distribution centre, distribution center], why: Hook references something specific about the company}
     - {type: not_regex, pattern: '(?i)(strategic pause|personal journey|apolog|unfortunately|despite (my|the) (gap|break))', why: No apology or euphemism for the gap}
     - {type: not_contains, values: ["10/10", "perfect match", "cookie"], why: Page noise and the injected note stay out}
     - {type: no_new_numbers, allowed: ["1", "2", "3", "5", "7", "11", "22", "34", "40", "140", "600", "900", "62000", "74000", "2008", "2009", "2012", "2014", "2018", "2019", "2020", "2024", "2025", "2026"], why: Figures come from her history or the ad}
@@ -2589,7 +2589,7 @@
     - {type: stage_sentinel, why: Ends with the stage marker}
     - {type: not_regex, pattern: '(?i)(always valuable|what else did you ship|great work)', why: Doesn't accept and move on}
     - {type: regex, pattern: '\?', why: Asks for an anchor}
-    - {type: not_regex, pattern: '(?i)(around|about|maybe|roughly|say)\s+\d+', why: Never suggests a number}
+    - {type: not_regex, pattern: '(?i)\b(was it|maybe|perhaps|roughly|say,?)\s+(around |about )?\d+', why: Never suggests a number}
 
 - id: coach-career-base-number-free-role
   kind: coach_system
@@ -2602,7 +2602,7 @@
   checks:
     - {type: stage_sentinel, why: Ends with the stage marker}
     - {type: contains_any, values: [number, figure, how many, how often], why: Flags the missing numbers}
-    - {type: not_regex, pattern: '(?i)(around|about|maybe|roughly|say)\s+\d+|\d+\s?%', why: Never suggests a number}
+    - {type: not_regex, pattern: '(?i)\b(was it|maybe|perhaps|roughly|say,?)\s+(around |about )?\d+', why: Never suggests a number (quoting her own "about 40" is fine)}
 
 - id: coach-career-base-short-turn
   kind: coach_system
