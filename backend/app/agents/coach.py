@@ -625,6 +625,35 @@ def _role_manifest_block(db: Session, account_id: UUID) -> str:
     return "\n".join(lines)
 
 
+#: Last system block of every summary call. The chat rules above it (the base
+#: prompt's synthesis offer and depth gate, the context addendum's own gate,
+#: one question per turn, the stage marker) are written for chat turns. On
+#: Sonnet 5.5 they overrode the summary prompt in the last message: the model
+#: answered as the coach in prose, or returned insufficient_depth on rich chats
+#: (Model lab batch 3781192d, 2026-12-09). The summary prompt alone decides
+#: between its JSON and its fallback.
+SYNTHESIS_MODE_NOTE = (
+    "SUMMARY REQUEST: the last user message was not written by the person. It is "
+    "the app asking you for the structured summary that message describes. For "
+    "this one reply, the chat rules above about when to offer, hold back or run a "
+    "synthesis or summary, any depth gate in them, one question per turn and the "
+    "stage marker do not apply. The summary instructions in the last message are "
+    "the only authority on whether to return their full JSON or their "
+    "insufficient-depth fallback. Reply with that JSON object only: no prose "
+    "before or after it, no stage marker."
+)
+
+
+def _synthesis_system(db: Session, account_id: UUID, context: str) -> list[dict]:
+    """System blocks for a summary call: the chat system for the context (so
+    the summary sees the same strategy, memory and addendum), then the
+    summary-mode note. Shared by the sync and streaming paths."""
+    return [
+        *_build_system(db, account_id, context=context),
+        {"type": "text", "text": SYNTHESIS_MODE_NOTE},
+    ]
+
+
 def _synthesis_trigger_message(db: Session, account_id: UUID, synthesis_kind: str) -> str:
     """The user message that triggers synthesis: the prompt-template body,
     plus (for the directions synthesis only) the role manifest the v4
@@ -671,7 +700,7 @@ def coach_synthesize(
     # The system block carries the per-context addendum so the synthesis
     # prompt operates against the right framing (e.g. offer_decision
     # synthesis must NOT receive the direction-discovery base addendum).
-    system = _build_system(db, account_id, context=context)
+    system = _synthesis_system(db, account_id, context)
     out = call(
         "coach_synthesize", db, account_id,
         system_blocks=system,
@@ -754,7 +783,7 @@ async def coach_synthesize_stream(
     synthesis_messages = messages + [
         {"role": "user", "content": _synthesis_trigger_message(db, account_id, synthesis_kind)}
     ]
-    system = _build_system(db, account_id, context=context)
+    system = _synthesis_system(db, account_id, context)
 
     accumulated = ""
     stream_meta: dict = {}

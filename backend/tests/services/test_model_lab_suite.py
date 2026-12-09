@@ -402,3 +402,15 @@ def test_playback_outside_the_coach_context_is_rejected(monkeypatch) -> None:
             s.load_suite()
     finally:
         s.load_suite.cache_clear()
+
+
+def test_summary_cases_end_with_the_summary_mode_note(fake_prompts) -> None:
+    from app.agents.coach import SYNTHESIS_MODE_NOTE
+
+    suite = s.load_suite()
+    for case in suite.cases:
+        built = s.build_case(None, case, suite)
+        if case.kind in s.SYNTHESIS_CONTEXT:
+            assert built.system[-1] == SYNTHESIS_MODE_NOTE, case.id
+        elif case.kind == "coach_system":
+            assert SYNTHESIS_MODE_NOTE not in built.system, case.id
