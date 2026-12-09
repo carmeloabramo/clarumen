@@ -9664,3 +9664,11 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Decision.** `coach._synthesis_system` appends `SYNTHESIS_MODE_NOTE` as the last system block of every summary call (sync and streaming): the chat rules about offering or holding back a summary, depth gates, one question per turn and the stage marker do not apply to this reply; the summary prompt alone decides between its JSON and its fallback. A code constant like the playback notes, not a prompt_templates row: it is a per-call frame, not prompt content an admin tunes. Model lab's `build_case` adds the same note to summary cases.
 
 **Consequences.** Not testable before deploy: Model lab runs deployed code, and the pytest runner sends no thinking effort. Verify by re-running the 23 summary cases in Model lab after deploy; revert the commit if the pass rate does not rise. If the note is not enough, the next step is editing the addenda's depth-gate wording to say it applies to chat turns only (signed-off prompt edits through the eval gate).
+
+## 2026-12-09 — Coach summaries repair three JSON slips before failing
+
+**Context.** On Sonnet 5.5, 3 of 23 coach summary cases (and 2 in the first run) returned malformed JSON in long markdown fields: strings joined with `"+"`, straight quotes inside a string, a dangling `,"` before `}`. `_extract_json` raised `LLMError`, so the user saw an error and the streaming path paid for a second call.
+
+**Decision.** `_extract_json(repair=True)` retries a failed parse through `_repair_json`, which fixes only those three slips, each at the parser's error position, keeping every word, and logs a warning naming the fixes. Opt-in: only the three coach summary parse points pass it; the other ~10 callers still raise. A missing comma (the parser stops on the next key's quote) is not repaired, because escaping there merges two fields.
+
+**Consequences.** All five real failures parse with every field intact (checked against the batch outputs). A wrong repair could save altered text instead of showing an error; the guard above and the log line (`_extract_json repaired malformed JSON`) are the mitigations. Schema-enforced output (Phase 4) remains the root fix; drop this path once that lands.

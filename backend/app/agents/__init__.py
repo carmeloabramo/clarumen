@@ -1684,7 +1684,65 @@ def _strategy_context(
     return "\n".join(parts)
 
 
-def _extract_json(text: str) -> dict:
+#: `"…","}`: a dangling `,"` before a closing brace or bracket. Never valid
+#: JSON outside a string, and an unescaped quote cannot sit inside one.
+_STRAY_COMMA_QUOTE = re.compile(r'"\s*,\s*"(\s*[}\]])')
+_MAX_JSON_REPAIRS = 50
+
+
+def _repair_json(payload: str) -> tuple[Any, list[str]]:
+    """Parse a payload that `json.loads` rejected, fixing the three slips
+    Sonnet 5.5 made in long markdown fields of the coach summaries (Model lab
+    batches 3781192d, 468b25a0, 2026-12-09):
+
+    - `"… that "+"«quote»"+". …"`: strings joined with `+` as in JavaScript.
+      The closing quote, the `+` and the reopening quote are removed.
+    - `"… diventare "Direttore" e …"`: a straight quote inside a string. It
+      closes the string early, so the parser fails on the next character;
+      that quote is escaped.
+    - `"…","}`: a dangling `,"` before `}` or `]`, removed.
+
+    Each fix is applied at the parser's error position and parsing retried,
+    so text is only changed where the parser proved it broken; the words of
+    every field are kept. Returns (value, fixes applied). Raises the last
+    JSONDecodeError when a failure is none of these.
+    """
+    fixes: list[str] = []
+    t, n = _STRAY_COMMA_QUOTE.subn(r'"\1', payload)
+    if n:
+        fixes.append(f"stray_comma_quote x{n}")
+    for _ in range(_MAX_JSON_REPAIRS):
+        try:
+            return json.loads(t, strict=False), fixes
+        except json.JSONDecodeError as e:
+            if e.msg != "Expecting ',' delimiter":
+                raise
+            # The quote that closed the string just before the error.
+            q = e.pos - 1
+            while q >= 0 and t[q] in " \t\r\n":
+                q -= 1
+            if q < 0 or t[q] != '"':
+                raise
+            concat = re.match(r'\+\s*"', t[e.pos:])
+            if concat:
+                t = t[:q] + t[e.pos + concat.end():]
+                fixes.append("string_concat")
+            elif t[e.pos : e.pos + 1] == '"':
+                # `"x" "b": …`: the next member's quote, so a missing comma,
+                # not a quote inside text. Escaping here would swallow the
+                # next field into this one.
+                raise
+            else:
+                t = t[:q] + '\\"' + t[q + 1:]
+                fixes.append("inner_quote")
+    return json.loads(t, strict=False), fixes
+
+
+def _extract_json(text: str, *, repair: bool = False) -> dict:
+    """The JSON object in a model reply. With `repair`, a payload that fails
+    to parse goes through `_repair_json` before raising, and every repair is
+    logged. Opt-in: only the coach summary calls use it (2026-12-09); every
+    other caller still raises on malformed JSON."""
     t = text.strip()
     if t.startswith("```"):
         t = t.strip("`")
@@ -1716,6 +1774,15 @@ def _extract_json(text: str) -> dict:
         # delimiter` at the start of the cv_md content.
         return json.loads(t[start : end + 1], strict=False)
     except json.JSONDecodeError as e:
+        try:
+            if not repair:
+                raise
+            value, fixes = _repair_json(t[start : end + 1])
+        except json.JSONDecodeError:
+            pass
+        else:
+            log.warning("_extract_json repaired malformed JSON fixes=%s err=%s", fixes, e)
+            return value
         # Forward observability hook v2: log a 200-char window AROUND the
         # parser's error position instead of head+tail. JSONDecodeError
         # exposes `pos` (the absolute character offset where parsing failed

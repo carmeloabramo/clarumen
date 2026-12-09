@@ -729,7 +729,7 @@ def coach_synthesize(
         max_tokens=24000,
         prompt_kind=synthesis_kind,
     )
-    return _extract_json(out)
+    return _extract_json(out, repair=True)
 
 
 async def coach_synthesize_stream(
@@ -822,7 +822,7 @@ async def coach_synthesize_stream(
     # prompt-adherence failure. A single retry recovers silently in the
     # common case. Second failure propagates to the caller.
     try:
-        result = _extract_json(accumulated)
+        result = _extract_json(accumulated, repair=True)
     except LLMError:
         # The SSE consumer discards all deltas (CareerCoach.tsx:397 — "synthesis
         # output is JSON, not user-facing prose"), so the failed plain-text
@@ -848,5 +848,5 @@ async def coach_synthesize_stream(
                 f"synthesis truncated at max_tokens (retry) "
                 f"(out_tokens={stream_meta_retry.get('out_tokens')})"
             ) from None
-        result = _extract_json(accumulated)
+        result = _extract_json(accumulated, repair=True)
     yield "", result
