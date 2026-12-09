@@ -39,6 +39,24 @@ cv_composer eval runs did not test the production prompt. It now uses
 `app/services/prompt_baseline.py` (ast) and a pg_integration test keeps it
 byte-equal to the migrated DB.
 
+## Eval gate for prompt edits (from migration 0287)
+
+An edit to an existing prompt kind needs the owner's sign-off
+(`_SIGNED_OFF_PROMPT_EDITS`) **and** a committed result file. Produce it with:
+
+```bash
+OPENROUTER_API_KEY=... EVAL_MODELS=anthropic/claude-sonnet-5.5 \
+  EVAL_GATE_MIGRATION=0287_<kind>_vN_<what>.py \
+  pytest -m eval tests/evals/test_model_lab_cases.py
+```
+
+This runs every case of the migration's kind on the body before and after the
+migration and writes `tests/evals/results/<migration stem>.json`.
+`tests/test_prompt_eval_gate.py` (default CI) then requires, per model:
+after-passes >= before-passes, or a hand-written `regression_note`. A kind with
+no case needs a `waiver` saying why it ships untested — add cases instead
+when you can. Use the model the kind runs on in production (Admin → Prompts).
+
 ## Queued for follow-up
 
 Per `docs/15-uat-readiness-assessment.md` Bucket A A20, the following modalities should each get a frozen 10-case suite. The framework supports them; only the case sets are missing. Each case set runs against ~$0.03 of Opus per execution, so the full suite costs roughly $0.30/run.

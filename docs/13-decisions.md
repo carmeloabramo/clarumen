@@ -9646,3 +9646,13 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Deviation from the plan.** The plan said "the cron checks the weekday". Built instead as a rolling stamp (`accounts.coach_memory_reviewed_at`): each night reviews accounts not reviewed in 7 days, so the load spreads over the week and a missed night catches up, and the spend limit applies to any 7 days rather than to one night. The memory view's "updated" marker was conditional on one existing; it doesn't, so none was added.
 
 **Privacy page.** One sentence added under coach memory describing the overnight fold and the weekly review (owner approved the draft 2026-12-08). Still a working draft for the lawyer's review.
+
+## 2026-12-09 — Eval gate for prompt edits (eval-driven prompts, Phase 1)
+
+**Status.** Accepted
+
+**Context.** Research (Wharton GAIL 2026, arXiv 2311.10054, 2512.05858) finds expert personas ("You are a senior career marketer…") do not reliably improve accuracy; current practice is to state goals and verify outputs with evals. Audit of Clarumen: 6 prompts still carry expert personas (coach_system, tailoring, cover_letter, assessment, cv_splitter, interview_prep), prompts have grown into 12k–33k-char rulebooks, 13 kinds have zero Model lab cases, checks are string-only, and evals run only by hand — a prompt sign-off never required one. Plan: `~/.claude/plans/i-read-that-llms-stateless-umbrella-of-ef2e5b30-5ba0-41a9-be2c-97485475e503.md` (5 phases).
+
+**Decision.** From migration 0287, a signed-off edit to an existing prompt kind must ship `backend/tests/evals/results/<migration stem>.json`, written by `EVAL_GATE_MIGRATION=<file> pytest -m eval tests/evals/test_model_lab_cases.py` (every case of the kind, before and after bodies). `tests/test_prompt_eval_gate.py` runs in default CI and fails unless, per model, after-passes ≥ before-passes or a `regression_note` explains the drop; a kind with no cases needs an explicit `waiver`. Sign-offs up to 0286 are grandfathered. The guard in `test_no_migration_after_0200_edits_an_existing_prompt_kind` now reads `*KIND*` constants with `ast` — its double-quote-only regex could not see single-quoted `_KIND` (ten pre-0200 migrations use them).
+
+**Consequences.** Every prompt bump costs one paid eval run (cost recorded per row in the file) and needs an OpenRouter key locally. Edits to the 13 uncovered kinds (addenda, syntheses, linkedin, career_brief_compose, memory_review) need a waiver until Phase 2 adds cases — deliberately visible friction. Next: `prompt_version` on `llm_usage` (Phase 1 item 3), then the coverage floor (Phase 2). Persona removal is deferred to a measured A/B in Phase 4, not done blind.

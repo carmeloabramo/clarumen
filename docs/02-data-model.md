@@ -2,8 +2,10 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0286`.**
+**Current migration head: `0287`.**
 
+> `0287` (2026-12-09) `llm_usage.prompt_kind` (VARCHAR(40), nullable) and `llm_usage.prompt_version` (INT, nullable): which prompt and which `prompt_templates.version` a call ran, filled by `call()` / `call_stream()` when the caller passes `prompt_kind`; NULL for bypass agents and older rows. Ties cost / failure-rate changes to prompt bumps (eval-driven prompts plan, Phase 1). Additive, nullable, no default, `lock_timeout 5s`.
+>
 > `0286` (2026-12-08) weekly coach memory review: new prompt kind `memory_review` (Sonnet 5.5 pinned), `platform_config.memory_review_weekly_cents` (int, default 0 = off), `accounts.coach_memory_reviewed_at` (timestamptz, NULL).
 
 > `0285` (2026-12-07) `topic_classifier` v7: requests about the coaching conversation ("continue", "synthesize this chat") and app questions that carry career facts are on-topic; pure navigation stays `app_help`. Hash-guarded content swap, no schema change.
@@ -434,7 +436,7 @@ Signup gate (migration `0174`). Columns: `id`, `code_hash` (sha256, unique index
 Inbound segment leads from the `/for-coaches` and `/for-companies` smoke-test pages (migration `0176`). Columns: `name`, `email` (indexed), `segment` (CHECK in `'coach'`/`'company'`/`'contact'`), `message` (nullable), `source_page` (nullable slug), `created_at` (indexed). **No FK to `accounts`** — the submitter is unauthenticated and usually has no account. The public `POST /api/leads/request-access` endpoint writes the row (source of truth) then best-effort emails `FOUNDER_EMAIL`; admins read it at `/admin/leads`. Widen the `segment` CHECK (don't drop it) if a third segment page lands.
 
 ### `llm_usage`
-Per-LLM-call log: agent name, model, input tokens, output tokens, **cache creation tokens, cache read tokens** (migration `0195`), cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement.
+Per-LLM-call log: agent name, model, input tokens, output tokens, **cache creation tokens, cache read tokens** (migration `0195`), cost cents (computed via `pricing.py`), latency ms, ok flag, request_id, profile_id. Used for admin usage dashboard and per-profile budget enforcement. Since `0287` also `prompt_kind` + `prompt_version` (NULL before, and for the four `call()`-bypass agents), so a cost or failure-rate shift can be grouped by prompt version.
 
 ⚠ **Two caveats when reading cost from this table.**
 

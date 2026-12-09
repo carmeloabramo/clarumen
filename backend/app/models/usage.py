@@ -63,6 +63,13 @@ class LLMUsage(Base):
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     ok: Mapped[bool] = mapped_column(Boolean, nullable=False)
     request_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # Which prompt the call ran: `agent` is a logging name and differs from
+    # the kind on coach / assessor / synthesis paths. Set by call() and
+    # call_stream() when the caller passes prompt_kind; NULL otherwise and
+    # for rows before migration 0287. Ties cost and failure-rate changes to
+    # prompt bumps.
+    prompt_kind: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    prompt_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
 

@@ -14,7 +14,6 @@
 from __future__ import annotations
 
 import ast
-import re
 from pathlib import Path
 
 _BACKEND = Path(__file__).resolve().parents[2]
@@ -217,22 +216,41 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
 }
 
 
+def _module_kind_constants(source: str) -> list[str]:
+    kinds = []
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        if not (isinstance(value, ast.Constant) and isinstance(value.value, str)):
+            continue
+        kinds += [value.value for t in targets if isinstance(t, ast.Name) and "KIND" in t.id]
+    return kinds
+
+
 def test_no_migration_after_0200_edits_an_existing_prompt_kind() -> None:
     """Owner's rule (2026-09-06): no existing agent prompt is edited during
     the compounding-loop work. Mechanical form: any migration numbered >
     0200 that declares `_KIND` (the audit-migration convention) must name
-    a kind no earlier migration seeded."""
+    a kind no earlier migration seeded.
+
+    Reads every module-level string constant whose name contains `KIND`
+    (`_KIND`, `_KIND_NEW`, `_RETIRED_KIND`, ...) with `ast`, so quote style
+    and naming cannot slip an edit past it. A double-quote-only regex did
+    until 2026-12-09, and ten pre-0200 migrations use single quotes."""
     versions = _BACKEND / "alembic" / "versions"
     earlier_kinds: set[str] = set()
     later: list[tuple[str, str]] = []
     for path in sorted(versions.glob("0*.py")):
         num = int(path.name[:4])
-        src = path.read_text(encoding="utf-8")
-        for m in re.finditer(r'_KIND\s*=\s*"([a-z_]+)"', src):
+        for kind in _module_kind_constants(path.read_text(encoding="utf-8")):
             if num <= 200:
-                earlier_kinds.add(m.group(1))
+                earlier_kinds.add(kind)
             else:
-                later.append((path.name, m.group(1)))
+                later.append((path.name, kind))
     for name, kind in later:
         if (name, kind) in _SIGNED_OFF_PROMPT_EDITS:
             continue

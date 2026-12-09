@@ -51,7 +51,8 @@ log = logging.getLogger(__name__)
 # `model_override` and `thinking_effort` are NULLable in the DB; NULL → use
 # the system default (LLM_MODEL env) and no output_config.effort respectively.
 # 60s TTL — admin edits propagate to generation within a minute.
-_PROMPT_CACHE: dict[str, tuple[str, str | None, str | None, float]] = {}
+# kind -> (content, model, thinking_effort, cached_at, version)
+_PROMPT_CACHE: dict[str, tuple[str, str | None, str | None, float, int]] = {}
 _PROMPT_TTL = 60.0
 
 
@@ -489,8 +490,17 @@ def _load_prompt_row(db: Session, kind: str) -> tuple[str, str | None, str | Non
     row = db.execute(select(PromptTemplate).where(PromptTemplate.kind == kind)).scalar_one_or_none()
     if not row:
         raise LLMError(f"Prompt template '{kind}' not found")
-    _PROMPT_CACHE[kind] = (row.content, row.model, row.thinking_effort, now)
+    _PROMPT_CACHE[kind] = (row.content, row.model, row.thinking_effort, now, row.version)
     return row.content, row.model, row.thinking_effort
+
+
+def _cached_prompt_version(kind: str | None) -> int | None:
+    """`prompt_templates.version` of ``kind`` from the prompt cache, for the
+    usage row. ``call()`` has just warmed the entry via ``_load_prompt_row``;
+    a cold entry (no row, or a test that patched the loader) gives None
+    rather than a second SELECT on the hot path."""
+    hit = _PROMPT_CACHE.get(kind) if kind else None
+    return hit[4] if hit else None
 
 
 def get_prompt(db: Session, kind: str) -> str:
@@ -1750,6 +1760,8 @@ def _record_usage(
     cache_creation_tokens: int = 0,
     cache_read_tokens: int = 0,
     cost_usd: float | None = None,
+    prompt_kind: str | None = None,
+    prompt_version: int | None = None,
 ) -> None:
     """One `llm_usage` row, plus the spend-anomaly sidecar.
 
@@ -1791,6 +1803,8 @@ def _record_usage(
                 latency_ms=latency_ms,
                 ok=ok,
                 request_id=request_id,
+                prompt_kind=prompt_kind,
+                prompt_version=prompt_version,
             )
         )
         session.commit()
@@ -1951,6 +1965,7 @@ def call(
         except LLMError:
             # Template row not seeded yet — keep defaults.
             pass
+    prompt_tag = {"prompt_kind": prompt_kind, "prompt_version": _cached_prompt_version(prompt_kind)}
 
     # `effort_override` is eval/debugging only — production callers leave
     # it None and let the prompt-template row decide. Set by the one-off
@@ -2032,6 +2047,7 @@ def call(
                         latency_ms, False, request_id,
                         cache_creation_tokens=e_cc, cache_read_tokens=e_cr,
                         cost_usd=usage_cost_usd(usage),
+                        **prompt_tag,
                     )
                 raise LLMError(f"Empty response from model (stop_reason={stop_reason})")
             # Mirror the call_stream stop_reason observability hook
@@ -2059,6 +2075,7 @@ def call(
                 latency_ms, True, request_id,
                 cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens,
                 cost_usd=usage_cost_usd(msg.usage),
+                **prompt_tag,
             )
             # Bucket B B7 — output post-validation. Scan the LLM's
             # response for injection-bypass signals (envelope-tag echo,
@@ -2121,13 +2138,19 @@ def call(
             # invalid_request_error from a stale thinking shape escapes uncaught
             # and bubbles all the way to FastAPI's default 500 handler.
             latency_ms = int((time.monotonic() - t0) * 1000)
-            _record_usage(account_id, agent_name, model, 0, 0, latency_ms, False, request_id)
+            _record_usage(
+                account_id, agent_name, model, 0, 0, latency_ms, False, request_id,
+                **prompt_tag,
+            )
             raise LLMError(f"LLM rejected request ({exc.status_code}): {exc}") from exc
         except LLMError:
             raise
 
     latency_ms = int((time.monotonic() - t0) * 1000)
-    _record_usage(account_id, agent_name, model, 0, 0, latency_ms, False, request_id)
+    _record_usage(
+                account_id, agent_name, model, 0, 0, latency_ms, False, request_id,
+                **prompt_tag,
+            )
     raise LLMError(f"LLM unavailable after retry: {last_exc}") from last_exc
 
 
@@ -2230,6 +2253,7 @@ async def call_stream(
                 effort = override_effort
         except LLMError:
             pass
+    prompt_tag = {"prompt_kind": prompt_kind, "prompt_version": _cached_prompt_version(prompt_kind)}
 
     client = _get_async_client()
     resolved = resolve_model(model)
@@ -2316,6 +2340,7 @@ async def call_stream(
         _record_usage(
             account_id, agent_name, model, in_tokens, out_tokens, latency_ms, ok, request_id,
             cache_creation_tokens=cc_tokens, cache_read_tokens=cr_tokens, cost_usd=cost_usd,
+            **prompt_tag,
         )
         # Output post-validation runs in `finally` (after usage logging)
         # so a flag fires even when the stream errored mid-response —

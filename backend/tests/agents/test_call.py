@@ -264,3 +264,41 @@ class TestRetry:
         assert out == "recovered"
         # Success records usage with ok=True.
         assert patches["record_usage"].call_args.args[6] is True
+
+
+class TestPromptTag:
+    """Migration 0287: usage rows say which prompt kind and version ran."""
+
+    def test_usage_row_carries_prompt_kind_and_version(self, patches, fake_db) -> None:
+        import app.agents as agents
+
+        row = MagicMock(content="body", model=None, thinking_effort=None, version=7)
+        fake_db.execute.return_value.scalar_one_or_none.return_value = row
+        agents._PROMPT_CACHE.pop("tag_test_kind", None)
+        patches["client"].messages.create.return_value = _fake_anthropic_message("ok")
+        try:
+            call(
+                "test-agent",
+                fake_db,
+                uuid4(),
+                system_blocks=[{"type": "text", "text": "system"}],
+                user_text="hello",
+                prompt_kind="tag_test_kind",
+            )
+        finally:
+            agents._PROMPT_CACHE.pop("tag_test_kind", None)
+        kwargs = patches["record_usage"].call_args.kwargs
+        assert kwargs["prompt_kind"] == "tag_test_kind"
+        assert kwargs["prompt_version"] == 7
+
+    def test_no_prompt_kind_records_none(self, patches, fake_db) -> None:
+        patches["client"].messages.create.return_value = _fake_anthropic_message("ok")
+        call(
+            "test-agent",
+            fake_db,
+            uuid4(),
+            system_blocks=[{"type": "text", "text": "system"}],
+            user_text="hello",
+        )
+        kwargs = patches["record_usage"].call_args.kwargs
+        assert kwargs["prompt_kind"] is None and kwargs["prompt_version"] is None
