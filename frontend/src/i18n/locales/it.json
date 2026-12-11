@@ -559,6 +559,10 @@
       "myCoach": {
         "title": "Lavorare con il tuo coach",
         "body": "Se il tuo career coach ti invita, accetta in Impostazioni → Il mio coach e scegli cosa condividere: profilo professionale, strategia, ricerca di lavoro. Puoi cambiarlo o interrompere in qualsiasi momento. I prossimi passi che imposta compaiono in Oggi. Le conversazioni con il coach AI, l'umore e le riflessioni non vengono mai condivisi."
+      },
+      "connectApps": {
+        "title": "Collega Claude o ChatGPT",
+        "body": "Se le app collegate sono attive per il tuo account, la tua IA può leggere il tuo profilo e le tue offerte su Clarumen, aggiungere offerte da valutare e salvare note. In claude.ai, aggiungi un connettore personalizzato con l'indirizzo https://api.clarumen.com/mcp e consentilo nella schermata di Clarumen. Per Claude Code o i tuoi agenti, crea un token in Impostazioni, App collegate, dove puoi anche disconnettere qualsiasi app."
       }
     },
     "footer": {

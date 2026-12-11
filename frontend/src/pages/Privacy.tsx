@@ -70,9 +70,19 @@ Your coach can only read what you share; they cannot change anything in your wor
 
 You can stop sharing at any time — your coach loses access immediately. We record when you grant, change or stop sharing, so there is a history of your choices. Legal basis: your consent (Art. 6(1)(a)), which you can withdraw in Settings. Your coach is not our sub-processor: they are someone you chose to share with, and what they do with what they read is between you and them.
 
+## Apps you connect (Claude, ChatGPT and others)
+
+If connected apps are switched on for your account, you can connect an AI assistant you already use, such as Claude or ChatGPT, or your own agents. **Nothing is connected unless you allow it** on our connect screen or create a token yourself, and you see what each app may do before you allow it.
+
+Depending on what you allow, an app can read your profile, career history, achievements, CVs, career brief, notes, outside test results and coach next steps, and your jobs with their assessments and the documents written for them. It can also save notes and outside test results to your profile, and add jobs for assessment (a daily limit applies, and they count towards your job allowance). **It can never read** your conversations with the AI coach or what it remembers, your mood check-ins or reflections, or your personality test answers, and it cannot change your settings, email or consents or delete anything.
+
+**What an app reads leaves Clarumen.** The company behind the app (for example Anthropic for Claude, or OpenAI for ChatGPT) is not our sub-processor: you choose to send your data to it, and it handles it under its own terms and privacy policy. It may process your data outside the EU, and our EU-only, zero-data-retention setup does not cover it.
+
+What you save from an app is stored in Clarumen like anything you add yourself, and if "Learn from everything you do" is on, our nightly profile pass learns from it. For each connection we keep only a fingerprint of its key, never the key itself, and a log of which tool it used and when (not what it read or wrote), deleted after 90 days. You can disconnect any app at any time in Settings, Connected apps. Legal basis: performance of our contract with you (Art. 6(1)(b)), because you ask for it.
+
 ## International transfers
 
-Your career data is processed in the **European Union / EEA**. LLM inference runs through OpenRouter's EU service, on model endpoints in Europe (the EU/EEA, the UK or Switzerland); OpenRouter's request metadata and account records may be stored in the United States. The application and database run in Render's Frankfurt region, and the documents we generate are stored in Cloudflare's EU jurisdiction. Earlier in the private beta, inference ran against a US endpoint, and from August to 7 December 2026 on Amazon Bedrock in the EU; both have been replaced.
+Your career data is processed in the **European Union / EEA**. LLM inference runs through OpenRouter's EU service, on model endpoints in Europe (the EU/EEA, the UK or Switzerland); OpenRouter's request metadata and account records may be stored in the United States. The application and database run in Render's Frankfurt region, and the documents we generate are stored in Cloudflare's EU jurisdiction. Earlier in the private beta, inference ran against a US endpoint, and from August to 7 December 2026 on Amazon Bedrock in the EU; both have been replaced. Apps you connect yourself are covered under "Apps you connect" above.
 
 Several of these providers are US-incorporated companies operating European regions. Where a transfer outside the EU nonetheless occurs — provider support access, for example — it relies on the European Commission's Standard Contractual Clauses (for OpenRouter, those in its data-processing agreement) and, where applicable, the EU–US Data Privacy Framework.
 
@@ -118,7 +128,7 @@ Questions or requests about your personal data: [our contact form](/contact).
 
 ---
 
-_Last updated: 2026-12-08. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
+_Last updated: 2026-12-11. **This is a working draft, not legally-reviewed copy.** It describes Clarumen's current private-beta data practices and must be reviewed by a qualified lawyer before public launch._
 `.trim()
 
 
