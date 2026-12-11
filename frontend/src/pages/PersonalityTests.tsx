@@ -23,6 +23,7 @@ import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 import { formatDate } from '@/lib/formatDate'
+import OtherTestResultsCard from '../components/OtherTestResultsCard'
 
 const STAGGER_EASE = [0.16, 1, 0.3, 1] as const
 const STAGGER_CONTAINER: Variants = {
@@ -857,6 +858,8 @@ export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean 
           )
         })}
       </motion.div>
+
+      <OtherTestResultsCard className="mt-8" />
 
       <AlertDialog open={resetTarget !== null} onOpenChange={(open) => { if (!open) setResetTarget(null) }}>
         <AlertDialogContent>

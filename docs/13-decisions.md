@@ -9692,3 +9692,13 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Decision.** `POST /jobs` checks `services/job_dedup.py` twice. Before the allowance is reserved or the LLM runs, it looks for the same posting by link: job boards with a posting id (Greenhouse, Lever, Ashby, Workday, LinkedIn, Indeed, SmartRecruiters, Workable, Recruitee) match on that id, and any other link on host + path. After the ad is read, it looks for the same title and company (case and punctuation folded) added in the last 60 days. A match answers 409 `duplicate_job` with the existing job, and the reserved allowance rolls back with the transaction. `allow_duplicate: true` skips both checks. The website shows "Already in your list" with Open it / Add anyway; MCP returns the existing job as `already_in_your_list`. No column or migration: a scan of one account's jobs is cheap at current sizes.
 
 **Consequences.** A title + company match still pays for the normalize LLM call (not the allowance). Existing duplicates stay until the user removes them. A genuinely new posting with the same title and company inside 60 days needs Add anyway. Move the posting key into an indexed column if accounts grow past a few thousand jobs.
+
+## 2026-12-11 — Capture layer: notes and outside test results are durable rows
+
+**Status.** Accepted
+
+**Context.** The MCP plan's key principle (owner, 2026-12-11): everything a user adds from their own AI must land somewhere visible and keep compounding the profile. `profile_signals` alone cannot do that: items are clipped to 600 characters and swept after 90 days.
+
+**Decision.** `services/capture.py` is the one way in for notes and outside test results, used by the app (`/api/notes`, `/api/test-results`), the MCP tools `save_note` / `add_test_result`, and later the coach. Each save writes a durable row (`user_notes`, optionally on a job's timeline; `external_test_results`), runs the injection filter (flag, never block), stages a learning signal for the nightly pass, and answers with where it landed. Notes are kept until the user deletes them (owner decision 2026-12-11). MCP writes need a new `profile:write` scope; existing all-scope tokens were upgraded in 0291. Outside apps may add at most `mcp_daily_job_cap` jobs per user per day (15, owner decision 2026-12-11).
+
+**Consequences.** The nightly pass now sees the user's notes and test results through code-side rendering in `agents/profile_consolidator.py`; the consolidator prompt itself is unchanged until prompt sign-off #1 (PR 6). Per-account caps (2,000 notes, 200 test results) bound a runaway agent.

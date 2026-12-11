@@ -78,6 +78,11 @@ class PlatformConfig(Base):
     mcp_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Jobs an outside AI may add per user per day over MCP (migration 0291,
+    # owner decision 2026-12-11). The website is not capped by this.
+    mcp_daily_job_cap: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=15, server_default="15"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )

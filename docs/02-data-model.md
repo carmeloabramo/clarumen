@@ -2,8 +2,10 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0290`.**
+**Current migration head: `0291`.**
 
+> `0291` (2026-12-11) capture layer: `user_notes` (body up to 8,000 chars, optional `job_id` CASCADE for job-timeline notes, `source` app/mcp/coach, `client_name` = the MCP token's name) and `external_test_results` (`test_name`, `provider`, `taken_on`, `summary`, optional flat `scores` JSONB). Both CASCADE on `accounts.id`, kept until the user deletes them (owner decision), in the GDPR export (schema v9). Adds `platform_config.mcp_daily_job_cap` (default 15) and gives existing all-scope MCP tokens the new `profile:write` scope. Each save also stages a `note_saved` / `job_note_saved` / `test_result_added` profile signal. Phase 1a, PR 4.
+>
 > `0290` (2026-12-11) `mcp_tool_calls`: one audit row per MCP tool call (`tool`, `ok`, short `error_code`, `latency_ms`, `token_id` SET NULL, `account_id` CASCADE). No arguments or results are stored. Swept after `EVENTS_RETENTION_DAYS`; excluded from the GDPR export (operational log). Phase 0, PR 3.
 >
 > `0289` (2026-12-11) `mcp_tokens`: personal access tokens for the MCP server (Settings -> Connected apps). `token_hash` (SHA-256, unique; the raw `clm_…` token is shown once and never stored), `token_prefix` for display, space-separated `scopes` (`profile:read jobs:read jobs:write`), `last_used_at` (bumped at most once a minute), `revoked_at`. CASCADE on `accounts.id`; revoked rows swept after 90 days. Excluded from the GDPR export (credential hashes, listed live in Settings). Phase 0, PR 2.

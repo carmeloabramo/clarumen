@@ -1082,6 +1082,7 @@ class PlatformConfigOut(BaseModel):
     coach_auto_synthesis: bool
     #: MCP kill switch (migration 0288).
     mcp_enabled: bool = False
+    mcp_daily_job_cap: int = 15
     #: Effective free-tier allowances (code defaults + overrides), and the code
     #: defaults so the page can show what "reset" means. Migration 0209.
     free_limits: dict[str, int]
@@ -1106,6 +1107,8 @@ class PlatformConfigUpdate(BaseModel):
     coach_auto_synthesis: bool | None = None
     # Omitted = unchanged (0288).
     mcp_enabled: bool | None = None
+    # Omitted = unchanged (0291).
+    mcp_daily_job_cap: int | None = Field(default=None, ge=0, le=500)
     # Omitted = unchanged. Keys outside the quota kinds are rejected.
     free_limits: dict[str, int] | None = None
 
@@ -1140,6 +1143,7 @@ def _config_out(row: PlatformConfig, db: Session) -> PlatformConfigOut:
         coach_max_turns_per_session=row.coach_max_turns_per_session,
         coach_auto_synthesis=bool(row.coach_auto_synthesis),
         mcp_enabled=bool(row.mcp_enabled),
+        mcp_daily_job_cap=int(row.mcp_daily_job_cap),
         updated_at=row.updated_at,
     )
 
@@ -1187,6 +1191,8 @@ def update_settings(
         row.coach_auto_synthesis = body.coach_auto_synthesis
     if body.mcp_enabled is not None:
         row.mcp_enabled = body.mcp_enabled
+    if body.mcp_daily_job_cap is not None:
+        row.mcp_daily_job_cap = body.mcp_daily_job_cap
     if body.free_limits is not None:
         from app.services.quotas import _FREE_LIMITS
 

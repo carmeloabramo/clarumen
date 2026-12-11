@@ -31,7 +31,8 @@ from app.models.platform import PlatformConfig
 TOKEN_PREFIX = "clm_"
 #: Scopes a personal token may carry in Phase 0. `jobs:write` adds jobs and so
 #: spends the account's job allowance; the Settings copy says so.
-SCOPES: tuple[str, ...] = ("profile:read", "jobs:read", "jobs:write")
+#: `profile:write` (Phase 1a) saves notes and outside test results.
+SCOPES: tuple[str, ...] = ("profile:read", "profile:write", "jobs:read", "jobs:write")
 MAX_ACTIVE_TOKENS = 10
 #: `last_used_at` is bumped at most this often per token, so a busy agent does
 #: not write the row on every call (same idea as auth_sessions.last_seen_at).

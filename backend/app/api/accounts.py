@@ -1186,6 +1186,24 @@ def export_account(
         .scalars()
         .all()
     )
+    from app.models.capture import ExternalTestResult, UserNote
+
+    user_notes = (
+        db.execute(
+            select(UserNote).where(UserNote.account_id == aid).order_by(UserNote.created_at)
+        )
+        .scalars()
+        .all()
+    )
+    other_tests = (
+        db.execute(
+            select(ExternalTestResult)
+            .where(ExternalTestResult.account_id == aid)
+            .order_by(ExternalTestResult.created_at)
+        )
+        .scalars()
+        .all()
+    )
     education = (
         db.execute(
             select(Education).where(Education.account_id == aid).order_by(Education.end_date)
@@ -1289,7 +1307,8 @@ def export_account(
         #     coach_memory_digests, coach_proposals, feedback, practice_actions,
         #     pay_survey, withdrawal_requests; jobs + cover letter, provenance,
         #     placements, events (2026-12-05 bug hunt: Art. 15/20 gaps)
-        "schema_version": 8,
+        # v9: + notes, other_test_results (2026-12-11, 0291)
+        "schema_version": 9,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "
@@ -1315,6 +1334,23 @@ def export_account(
         "personality_results": [
             {"test_kind": r.test_kind, "scores": r.scores, "taken_at": r.taken_at}
             for r in personality
+        ],
+        # v9: + notes, other_test_results (2026-12-11, 0291 capture layer)
+        "notes": [
+            {
+                "id": n.id, "job_id": n.job_id, "body": n.body, "source": n.source,
+                "client_name": n.client_name, "created_at": n.created_at,
+                "updated_at": n.updated_at,
+            }
+            for n in user_notes
+        ],
+        "other_test_results": [
+            {
+                "test_name": r.test_name, "provider": r.provider, "taken_on": r.taken_on,
+                "summary": r.summary, "scores": r.scores, "source": r.source,
+                "client_name": r.client_name, "created_at": r.created_at,
+            }
+            for r in other_tests
         ],
         "education": [
             {

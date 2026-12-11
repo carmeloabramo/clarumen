@@ -122,6 +122,7 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "auth_event.py",
             "auth_session.py",
             "background.py",  # Education + Credential
+            "capture.py",  # UserNote, ExternalTestResult (0291) CASCADE
             "career_role.py",
             "coach_commitment.py",  # CoachCommitment (Batch 8, C-P1-10)
             "coach_extraction.py",

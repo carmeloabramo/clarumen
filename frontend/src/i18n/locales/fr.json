@@ -2698,7 +2698,7 @@
   },
   "settingsConnectedApps": {
     "heading": "Applications connectées",
-    "intro": "Connectez Claude, ChatGPT ou vos propres agents à Clarumen. Ils pourront lire votre profil et vos offres, et ajouter des offres que Clarumen évaluera. Chaque jeton est une clé pour une seule application : traitez-le comme un mot de passe.",
+    "intro": "Connectez Claude, ChatGPT ou vos propres agents à Clarumen. Ils pourront lire votre profil et vos offres, ajouter des offres que Clarumen évaluera, et enregistrer des notes et des résultats de tests externes dans votre profil. Chaque jeton est une clé pour une seule application : traitez-le comme un mot de passe.",
     "switchedOff": "Les applications connectées sont désactivées pour votre compte en ce moment. Vos jetons sont conservés et fonctionneront de nouveau dès leur réactivation.",
     "serverAddress": "Adresse du serveur",
     "copyAddress": "Copier l'adresse du serveur",
@@ -2709,6 +2709,7 @@
     "copyCommand": "Copier la commande",
     "done": "Terminé",
     "canAddJobs": "Peut ajouter des offres",
+    "canSaveNotes": "Peut enregistrer des notes",
     "createdOn": "Créé le {{date}}",
     "lastUsed": "dernière utilisation le {{date}}",
     "neverUsed": "jamais utilisé",
@@ -3143,5 +3144,35 @@
     "lastName": "Nom",
     "save": "Continuer",
     "saving": "Enregistrement…"
+  },
+  "notesCard": {
+    "title": "Notes",
+    "hint": "Tout ce que vous voulez que Clarumen retienne de votre carrière : réflexions, bilans, retours. Les notes de votre propre IA arrivent ici aussi. Elles restent jusqu’à ce que vous les supprimiez, et l’analyse nocturne du profil en tient compte.",
+    "jobTitle": "Notes sur cette offre",
+    "jobHint": "Appels, impressions et bilans, de vous ou de votre IA. Conservées jusqu’à ce que vous les supprimiez.",
+    "placeholder": "Que doit retenir Clarumen ?",
+    "jobPlaceholder": "Comment ça s’est passé ? Qu’avez-vous appris ?",
+    "add": "Enregistrer la note",
+    "saved": "Note enregistrée",
+    "deleted": "Note supprimée",
+    "empty": "Pas encore de notes.",
+    "edit": "Modifier la note",
+    "delete": "Supprimer la note",
+    "fromApp": "De {{name}}",
+    "yourAi": "votre IA",
+    "fromCoach": "Du coach"
+  },
+  "otherTests": {
+    "title": "Autres résultats de tests",
+    "hint": "Des tests passés en dehors de Clarumen, comme un rapport de talents, une évaluation d’employeur ou un certificat de langue. Ils enrichissent votre profil.",
+    "add": "Ajouter un résultat",
+    "name": "Nom du test",
+    "provider": "Fournisseur (facultatif)",
+    "takenOn": "Date (facultative)",
+    "summary": "Résultat",
+    "summaryPlaceholder": "Que disait le rapport ? Collez l’essentiel.",
+    "saved": "Résultat enregistré",
+    "empty": "Pas encore de résultats externes.",
+    "delete": "Supprimer le résultat"
   }
 }

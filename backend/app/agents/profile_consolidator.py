@@ -115,6 +115,21 @@ def _render_signal(key: str, s: ProfileSignal) -> str:
             f"{head}: rejected a suggestion to {p.get('intent')} "
             f"{p.get('target')}.{p.get('field')}: \"{p.get('proposed')}\""
         )
+    if s.kind in ("note_saved", "job_note_saved"):
+        where = f" about {role}" if role else ""
+        via = f" (saved from {p['client']})" if p.get("client") else ""
+        return f"{head}: the user's own note{where}{via}: \"{p.get('text')}\""
+    if s.kind == "test_result_added":
+        bits = [str(p.get("test") or "a test")]
+        if p.get("provider"):
+            bits.append(f"by {p['provider']}")
+        if p.get("taken_on"):
+            bits.append(f"taken {p['taken_on']}")
+        scores = p.get("scores") or {}
+        score_txt = (
+            "; scores: " + ", ".join(f"{k}={v}" for k, v in scores.items()) if scores else ""
+        )
+        return f'{head}: external test result, {" ".join(bits)}: "{p.get("text")}"{score_txt}'
     return f"{head}: {p}"
 
 
@@ -141,7 +156,12 @@ def _norm(text: str) -> str:
 
 def _evidence_chip(s: ProfileSignal) -> dict[str, Any]:
     p = s.payload or {}
-    label = " at ".join(x for x in (p.get("title"), p.get("company")) if x) or s.kind
+    label = (
+        " at ".join(x for x in (p.get("title"), p.get("company")) if x)
+        or p.get("test")
+        or (p.get("text") or "")[:60]
+        or s.kind
+    )
     return {
         "kind": s.kind,
         "id": str(s.source_id) if s.source_id else None,

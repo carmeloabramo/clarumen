@@ -157,7 +157,10 @@ def test_initialize_and_list_tools_with_a_token(db, make_account, client) -> Non
         "/mcp", headers=_headers(raw), json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
     )
     names = {t["name"] for t in r.json()["result"]["tools"]}
-    assert names == {"get_my_profile", "list_jobs", "get_job", "add_job"}
+    assert names == {
+        "get_my_profile", "list_jobs", "get_job", "add_job",
+        "save_note", "add_test_result", "list_notes",
+    }
 
 
 @pytest.mark.parametrize(

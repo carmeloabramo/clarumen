@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api, profileApi } from '../api'
 import CoachMemoryCard from '../components/CoachMemoryCard'
+import NotesCard from '../components/NotesCard'
 import type { Account, ProfilePreference, ProfilePreferenceEvidence } from '../types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -141,6 +142,8 @@ export default function ProfileKnowledge() {
             </SectionCard>
           </>
         )}
+
+        <NotesCard />
 
         <div className="space-y-2">
           <h2 className="text-sm font-medium tracking-tight text-foreground">

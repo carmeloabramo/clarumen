@@ -7,6 +7,7 @@ import { api } from '../api'
 import { JobDetail as JobDetailT, MasterCV } from '../types'
 import { LANGUAGE_LABELS } from '../i18n/languages'
 import AssessmentView from '../components/AssessmentView'
+import NotesCard from '../components/NotesCard'
 import AssessmentRead from '../components/jobs/AssessmentRead'
 import OutcomeChips, { OutcomeLabel } from '../components/jobs/OutcomeChips'
 import { isTerminal } from '../lib/outcomes'
@@ -217,6 +218,7 @@ export default function JobDetail() {
               prop-seeded edit state resets, without re-syncing on same-id
               setJob ticks (assessment polling) that would clobber edits. */}
           <Overview key={job.id} job={job} onChange={reload} />
+          <NotesCard key={`notes-${job.id}`} jobId={job.id} className="mt-6" />
         </TabsContent>
         <TabsContent value="assessment" className="mt-5 space-y-4">
           {/* Plan Step 1: the four-block read + decision bar on top; the full
