@@ -16,6 +16,7 @@ bearer token, through the real app and its lifespan.
 from __future__ import annotations
 
 import json
+import time
 from uuid import uuid4
 
 import pytest
@@ -297,7 +298,9 @@ def test_add_job_reports_a_spent_allowance(db, make_account, client, monkeypatch
 
     monkeypatch.setattr(mcp_server, "create_job", _refuse)
     acct = make_account()
-    out, err = _call(client, _token(db, acct), "add_job", job_text="A long enough job advert.")
+    out, err = _call(
+        client, _token(db, acct), "add_job", job_text="A long enough job advert, no link."
+    )
     assert out is None and "used your 5 jobs" in err
     assert _audit(db, acct) == [("add_job", False, "quota")]
 
@@ -306,3 +309,140 @@ def test_add_job_rejects_too_short_text(db, make_account, client) -> None:
     acct = make_account()
     out, err = _call(client, _token(db, acct), "add_job", job_text="short")
     assert out is None and "between 10 and 50,000" in err
+
+
+# ── Phase 1: duplicates, add by link, waiting ────────────────────────────────
+
+
+@pytest.fixture()
+def fake_normalizer(monkeypatch):
+    from app.api import jobs as jobs_api
+
+    monkeypatch.setattr(
+        jobs_api.normalizer,
+        "normalize_ad",
+        lambda _db, _aid, _text: {"title": "Strategy Lead", "company": "Adyen"},
+    )
+
+
+def _jobs_added(db, account) -> tuple[int, int]:
+    db.expire_all()
+    count = db.execute(
+        text("SELECT count(*) FROM jobs WHERE account_id = :id"), {"id": str(account.id)}
+    ).scalar_one()
+    return count, db.get(Account, account.id).lifetime_jobs_added
+
+
+GH = "https://job-boards.greenhouse.io/adyen/jobs/8360175?gh_src=abc"
+
+
+def test_add_job_by_link_fetches_the_ad(db, make_account, client, monkeypatch, fake_normalizer):
+    from app.services.url_fetch import FetchResult
+
+    seen = []
+
+    def _fetch(url):
+        seen.append(url)
+        return FetchResult(ok=True, text="Strategy Lead at Adyen, Amsterdam. " * 5)
+
+    monkeypatch.setattr(mcp_server.url_fetch, "fetch_job_ad", _fetch)
+    acct = make_account()
+    out, err = _call(client, _token(db, acct), "add_job", source_url=GH)
+    assert err is None and out["added"] is True
+    assert "wait_seconds" in out["next_step"]
+    assert seen == [GH]
+    job = db.get(Job, out["id"])
+    assert job.source_url == GH and job.raw_text.startswith("Strategy Lead")
+
+
+def test_add_job_link_from_a_blocked_site_asks_for_text(db, make_account, client, monkeypatch):
+    from app.services.url_fetch import FetchResult
+
+    monkeypatch.setattr(
+        mcp_server.url_fetch, "fetch_job_ad",
+        lambda _u: FetchResult(ok=False, reason="unsupported_source"),
+    )
+    acct = make_account()
+    out, err = _call(
+        client, _token(db, acct), "add_job", source_url="https://www.linkedin.com/jobs/view/123456789"
+    )
+    assert out is None and "job_text" in err
+    assert _jobs_added(db, acct) == (0, 0)
+
+
+def test_same_link_twice_returns_the_existing_job(db, make_account, client, fake_normalizer):
+    acct = make_account()
+    raw = _token(db, acct)
+    first, _ = _call(client, raw, "add_job", source_url=GH, job_text="Strategy Lead at Adyen. " * 3)
+    again, err = _call(
+        client, raw, "add_job",
+        source_url="https://boards.greenhouse.io/adyen/jobs/8360175", job_text="whatever text here",
+    )
+    assert err is None
+    assert again["already_in_your_list"] is True and again["added"] is False
+    assert again["id"] == first["id"] and again["matched_on"] == "link"
+    assert _jobs_added(db, acct) == (1, 1)
+
+    forced, _ = _call(
+        client, raw, "add_job", source_url=GH, job_text="Strategy Lead at Adyen. " * 3,
+        add_even_if_duplicate=True,
+    )
+    assert forced["added"] is True and forced["id"] != first["id"]
+    assert _jobs_added(db, acct) == (2, 2)
+
+
+def test_same_title_and_company_without_link_is_a_duplicate(
+    db, make_account, client, fake_normalizer
+):
+    acct = make_account()
+    raw = _token(db, acct)
+    first, _ = _call(client, raw, "add_job", job_text="Strategy Lead at Adyen. " * 3)
+    again, _ = _call(client, raw, "add_job", job_text="Strategy lead, ADYEN, pasted again. " * 3)
+    assert again["already_in_your_list"] is True and again["id"] == first["id"]
+    assert again["matched_on"] == "title_company"
+    # The allowance reserved before the ad was read was rolled back.
+    assert _jobs_added(db, acct) == (1, 1)
+
+
+def test_the_website_gets_a_409_with_the_existing_job(db, make_account, fake_normalizer):
+    from app.api.jobs import JobCreate, create_job
+
+    acct = make_account()
+    s = SessionLocal()
+    try:
+        account = s.get(Account, acct.id)
+        first = create_job(
+            JobCreate(raw_text="Strategy Lead at Adyen. " * 3, source_url=GH),
+            aid=acct.id, account=account, db=s, source="manual",
+        )
+        with pytest.raises(HTTPException) as exc:
+            create_job(
+                JobCreate(raw_text="Strategy Lead at Adyen. " * 3, source_url=GH),
+                aid=acct.id, account=s.get(Account, acct.id), db=s, source="manual",
+            )
+    finally:
+        s.close()
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "duplicate_job"
+    assert exc.value.detail["job_id"] == str(first.id)
+    assert _jobs_added(db, acct) == (1, 1)
+
+
+def test_get_job_waits_for_a_running_assessment(db, make_account, client, monkeypatch):
+    monkeypatch.setattr(mcp_server, "WAIT_POLL_SECONDS", 0.05)
+    acct = make_account()
+    job = _job(db, acct, assessment_status="pending")
+    raw = _token(db, acct)
+
+    started = time.monotonic()
+    out, _ = _call(client, raw, "get_job", job_id=str(job.id), wait_seconds=1)
+    assert time.monotonic() - started >= 0.9
+    assert out["assessment_status"] == "pending" and "wait_seconds" in out["next_step"]
+
+    job.assessment_status = "succeeded"
+    job.assessment_md = "Strong fit."
+    db.commit()
+    started = time.monotonic()
+    out, _ = _call(client, raw, "get_job", job_id=str(job.id), wait_seconds=25)
+    assert time.monotonic() - started < 2
+    assert out["assessment"] == "Strong fit." and "next_step" not in out

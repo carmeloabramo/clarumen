@@ -3,7 +3,8 @@ import UpgradePrompt from './UpgradePrompt'
 import { parseQuotaError, type QuotaError } from '../lib/quotaErrors'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { api } from '../api'
+import { api, ApiError } from '../api'
+import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import {
   ResponsiveDialog,
@@ -58,6 +59,22 @@ function isUnsupportedUrl(raw: string): boolean {
   return UNSUPPORTED_HOSTS.some((d) => host === d || host.endsWith(`.${d}`))
 }
 
+// 409 from POST /jobs when the job is already in the list
+// (backend services/job_dedup.py). Nothing was added or charged.
+type DuplicateJob = {
+  code: 'duplicate_job'
+  job_id: string
+  title: string
+  company: string
+  created_at: string
+}
+
+function parseDuplicate(e: unknown): DuplicateJob | null {
+  if (!(e instanceof ApiError) || e.status !== 409) return null
+  const d = e.detail as Partial<DuplicateJob> | undefined
+  return d && d.code === 'duplicate_job' && typeof d.job_id === 'string' ? (d as DuplicateJob) : null
+}
+
 export default function AddJobModal({ onClose, onCreated }: Props) {
   const { t } = useTranslation()
   const [url, setUrl] = useState('')
@@ -67,6 +84,8 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
   const [fetchNote, setFetchNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [quota, setQuota] = useState<QuotaError | null>(null)
+  const [duplicate, setDuplicate] = useState<DuplicateJob | null>(null)
+  const navigate = useNavigate()
 
   // Known-unsupported source (LinkedIn/Indeed/Glassdoor): warn up front and
   // block Fetch so the user goes straight to pasting the text instead of
@@ -101,19 +120,31 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
     }
   }
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const create = async (allowDuplicate: boolean) => {
     setBusy(true)
     setError(null)
+    setDuplicate(null)
     try {
-      await api.post('/jobs', { source_url: url, raw_text: text })
+      await api.post('/jobs', { source_url: url, raw_text: text, allow_duplicate: allowDuplicate })
       onCreated()
     } catch (e) {
-      const q = parseQuotaError(e)
-      if (q) setQuota(q)
+      const dup = parseDuplicate(e)
+      const q = dup ? null : parseQuotaError(e)
+      if (dup) setDuplicate(dup)
+      else if (q) setQuota(q)
       else setError((e as Error).message)
       setBusy(false)
     }
+  }
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    void create(false)
+  }
+
+  const openExisting = (id: string) => {
+    onClose()
+    navigate(`/jobs/${id}`)
   }
 
   return (
@@ -164,6 +195,34 @@ export default function AddJobModal({ onClose, onCreated }: Props) {
               className="font-mono"
             />
           </div>
+          {duplicate && (
+            <div
+              role="status"
+              className="space-y-2 rounded-md border border-border bg-muted/50 p-3 text-sm"
+            >
+              <p className="font-medium">{t('components.addJobModal.duplicateTitle')}</p>
+              <p className="text-muted-foreground">
+                {t('components.addJobModal.duplicateBody', {
+                  job: [duplicate.title, duplicate.company].filter(Boolean).join(', ') || '—',
+                  date: new Date(duplicate.created_at).toLocaleDateString(),
+                })}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" onClick={() => openExisting(duplicate.job_id)}>
+                  {t('components.addJobModal.duplicateOpen')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void create(true)}
+                >
+                  {t('components.addJobModal.duplicateAddAnyway')}
+                </Button>
+              </div>
+            </div>
+          )}
           {quota && <UpgradePrompt error={quota} className="mb-1" />}
           {error && <p className="text-sm text-destructive">{error}</p>}
           <ResponsiveDialogFooter>

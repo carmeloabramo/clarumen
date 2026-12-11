@@ -38,6 +38,7 @@ from app.services import (
     assessment_queue,
     cv_header,
     injection_filter,
+    job_dedup,
     job_outcomes,
     pdf,
     profile_signals,
@@ -195,6 +196,8 @@ _MAX_PASTED_JD_CHARS = 50_000  # Pre-launch P0 #10: cap pasted JD blobs to
 class JobCreate(BaseModel):
     source_url: str = Field(default="", max_length=2000)
     raw_text: str = Field(min_length=10, max_length=_MAX_PASTED_JD_CHARS)
+    # The user saw "already in your list" and chose to add it anyway.
+    allow_duplicate: bool = False
 
     @field_validator("source_url")
     @classmethod
@@ -303,6 +306,13 @@ def create_job(
     source: str = Depends(_manual_source),
 ) -> JobDetailOut:
     rate_limit.check(aid)
+    # Same posting already in the list (by link): refuse before the allowance
+    # is reserved or the LLM runs. 409 carries the existing job so both the
+    # app and the MCP tool can point at it (services/job_dedup.py).
+    if not body.allow_duplicate:
+        dup = job_dedup.find_by_url(db, aid, body.source_url)
+        if dup is not None:
+            raise HTTPException(status_code=409, detail=dup.detail())
     # Free-tier quota (lifetime allowance; default in quotas._FREE_LIMITS,
     # admin-editable). Claimed BEFORE the LLM
     # call; the increment rides the same transaction, so a failure below
@@ -318,6 +328,17 @@ def create_job(
     except LLMError as e:
         log.warning("LLM normalize failed: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=LLM_USER_FACING_ERROR) from e
+
+    # Same title + company added recently (pasted without a link, or from
+    # another board). Raising rolls back the reserved allowance with the rest
+    # of the transaction.
+    if not body.allow_duplicate:
+        dup = job_dedup.find_by_title_company(
+            db, aid, normalized.get("title"), normalized.get("company")
+        )
+        if dup is not None:
+            db.rollback()
+            raise HTTPException(status_code=409, detail=dup.detail())
 
     detected = str(normalized.get("detected_language") or "").lower().strip() or None
     if detected and detected not in {"en", "it", "es", "fr", "de", "pt", "nl"}:
