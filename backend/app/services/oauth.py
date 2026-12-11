@@ -49,6 +49,10 @@ REFRESH_PREFIX = "clmr_"
 
 ACCESS_TTL = timedelta(hours=1)
 REFRESH_TTL = timedelta(days=30)
+# A connection ends this long after the user last approved it, however often
+# it is refreshed; approving again starts a new period (security review
+# 2026-12-11, L2).
+GRANT_MAX_AGE = timedelta(days=90)
 CODE_TTL = timedelta(minutes=5)
 LAST_USED_DEBOUNCE = timedelta(seconds=60)
 
@@ -407,7 +411,7 @@ def _issue_pair(db: Session, grant: OAuthGrant) -> dict[str, Any]:
                 grant_id=grant.id,
                 kind="refresh",
                 token_hash=_hash(refresh),
-                expires_at=now + REFRESH_TTL,
+                expires_at=min(now + REFRESH_TTL, grant.created_at + GRANT_MAX_AGE),
             ),
         ]
     )
@@ -467,7 +471,11 @@ def exchange_code(
     row.used_at = _now()
     if row.expires_at < _now():
         raise bad
-    if (redirect_uri or row.redirect_uri) != row.redirect_uri:
+    # The redirect URI must be repeated (RFC 6749 4.1.3), except by a client
+    # with only one, which may also leave it out of the authorization request.
+    if redirect_uri is None and len(client.redirect_uris) == 1:
+        redirect_uri = row.redirect_uri
+    if redirect_uri != row.redirect_uri:
         raise bad
     if not _pkce_ok(code_verifier, row.code_challenge):
         raise OAuthError("invalid_grant", "PKCE verification failed.")
@@ -479,11 +487,14 @@ def exchange_code(
         raise bad
     grant = _live_grant(db, row.account_id, client.id)
     if grant is None:
-        grant = OAuthGrant(account_id=row.account_id, client_pk=client.id, scopes=row.scopes)
+        grant = OAuthGrant(
+            account_id=row.account_id, client_pk=client.id, scopes=row.scopes, created_at=_now()
+        )
         db.add(grant)
         db.flush()
     else:
         grant.scopes = row.scopes
+        grant.created_at = _now()  # a fresh approval starts a new GRANT_MAX_AGE
     client.last_used_at = _now()
     _note(audit, "oauth_token_issued", row.account_id, client, grant)
     return _issue_pair(db, grant)
@@ -525,8 +536,15 @@ def refresh(
         raise bad
     if row.revoked_at is not None or grant.revoked_at is not None or row.expires_at < _now():
         raise bad
-    if scope and not set(scope.split()) <= grant.scope_set:
-        raise OAuthError("invalid_scope", "A refresh cannot add scopes.")
+    if grant.created_at + GRANT_MAX_AGE < _now():
+        raise bad
+    if scope:
+        asked = set(scope.split())
+        if not asked or not asked <= grant.scope_set:
+            raise OAuthError("invalid_scope", "A refresh cannot add scopes.")
+        # Narrowing is kept for the whole connection: tokens carry no scope
+        # of their own, so the grant is what every token is checked against.
+        grant.scopes = " ".join(s for s in mcp_auth.SCOPES if s in asked)
     account = db.get(Account, grant.account_id)
     if account is None or not mcp_auth.may_use_mcp(db, account):
         raise bad

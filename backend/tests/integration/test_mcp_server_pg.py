@@ -451,6 +451,19 @@ def test_get_job_waits_for_a_running_assessment(db, make_account, client, monkey
     out, _ = _call(client, raw, "get_job", job_id=str(job.id), wait_seconds=25)
     assert time.monotonic() - started < 2
     assert out["assessment"] == "Strong fit." and "next_step" not in out
+    assert not mcp_server._waits  # the wait counter is released
+
+
+def test_get_job_wait_is_capped_per_account(db, make_account, client, monkeypatch):
+    """Past MAX_CONCURRENT_WAITS the call answers at once (security review L5)."""
+    acct = make_account()
+    job = _job(db, acct, assessment_status="pending")
+    raw = _token(db, acct)
+    monkeypatch.setitem(mcp_server._waits, acct.id, mcp_server.MAX_CONCURRENT_WAITS)
+    started = time.monotonic()
+    out, _ = _call(client, raw, "get_job", job_id=str(job.id), wait_seconds=5)
+    assert time.monotonic() - started < 1
+    assert out["assessment_status"] == "pending"
 
 
 # ── PR 7: read tools, add_jobs, resources, prompts ────────────────────────────

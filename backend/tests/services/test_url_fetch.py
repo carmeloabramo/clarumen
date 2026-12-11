@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import socket
 
+import httpcore
 import httpx
 import pytest
 
@@ -476,3 +477,42 @@ def test_total_deadline_aborts_the_fetch(monkeypatch) -> None:
     monkeypatch.setattr(url_fetch, "_TOTAL_DEADLINE_SECONDS", -1.0)
     r = url_fetch.fetch_job_ad("https://jobs.example.test/job/1")
     assert r.ok is False and r.reason == "fetch_failed"
+
+
+# ── DNS rebinding (security review 2026-12-11, M1) ──────────────────────────
+
+
+def test_pinned_backend_connects_to_the_address_it_checked(monkeypatch) -> None:
+    monkeypatch.setattr(url_fetch.socket, "getaddrinfo", _gai({"jobs.example.test": _PUBLIC_IP}))
+    seen: list[tuple[str, int]] = []
+
+    def fake_connect(self, host, port, **kwargs):  # noqa: ANN001, ANN003
+        seen.append((host, port))
+        return "stream"
+
+    monkeypatch.setattr(httpcore.SyncBackend, "connect_tcp", fake_connect)
+    assert url_fetch._PinnedBackend().connect_tcp("jobs.example.test", 443) == "stream"
+    assert seen == [(_PUBLIC_IP, 443)]
+
+
+def test_pinned_backend_refuses_a_rebound_private_answer(monkeypatch) -> None:
+    """The name resolved public for the first check; at connect time it
+    answers 10.0.0.5. The socket must never open."""
+    answers = iter(["93.184.216.34", "10.0.0.5"])
+
+    def rebinding(host, *a, **k):  # noqa: ANN001, ANN002, ANN003
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (next(answers), 0))]
+
+    monkeypatch.setattr(url_fetch.socket, "getaddrinfo", rebinding)
+    monkeypatch.setattr(
+        httpcore.SyncBackend, "connect_tcp", lambda *a, **k: pytest.fail("connected")
+    )
+    url_fetch._assert_public_host("rebind.example.test")
+    with pytest.raises(url_fetch._Blocked) as e:
+        url_fetch._PinnedBackend().connect_tcp("rebind.example.test", 443)
+    assert e.value.reason == "blocked_private"
+
+
+def test_fetch_uses_the_pinned_backend() -> None:
+    transport = url_fetch._pinned_transport()
+    assert isinstance(transport._pool._network_backend, url_fetch._PinnedBackend)

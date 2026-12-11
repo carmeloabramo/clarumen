@@ -503,3 +503,80 @@ def test_trailing_dot_mcp_url_works(client) -> None:
         json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
     )
     assert r.status_code == 200, r.text
+
+
+def test_connection_ends_90_days_after_approval(client, db) -> None:
+    reg, tokens = _connect(client)
+    grant = db.execute(
+        select(OAuthGrant)
+        .join(OAuthClient, OAuthClient.id == OAuthGrant.client_pk)
+        .where(OAuthClient.client_id == reg["client_id"])
+    ).scalar_one()
+    grant.created_at = datetime.now(UTC) - timedelta(days=91)
+    db.commit()
+    r = client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "refresh_token", "client_id": reg["client_id"],
+            "refresh_token": tokens["refresh_token"],
+        },
+    )
+    assert r.status_code == 400 and r.json()["error"] == "invalid_grant"
+
+
+def test_refresh_token_never_outlives_the_connection(client, db) -> None:
+    reg, tokens = _connect(client)
+    grant = db.execute(
+        select(OAuthGrant)
+        .join(OAuthClient, OAuthClient.id == OAuthGrant.client_pk)
+        .where(OAuthClient.client_id == reg["client_id"])
+    ).scalar_one()
+    grant.created_at = datetime.now(UTC) - timedelta(days=80)
+    db.commit()
+    r = client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "refresh_token", "client_id": reg["client_id"],
+            "refresh_token": tokens["refresh_token"],
+        },
+    )
+    assert r.status_code == 200
+    db.expire_all()
+    newest = db.execute(
+        select(OAuthToken)
+        .where(
+            OAuthToken.grant_id == grant.id,
+            OAuthToken.kind == "refresh",
+            OAuthToken.rotated_at.is_(None),
+        )
+    ).scalar_one()
+    assert newest.expires_at <= grant.created_at + timedelta(days=90)
+
+
+def test_refresh_can_narrow_scope(client) -> None:
+    reg, tokens = _connect(client)
+    r = client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "refresh_token", "client_id": reg["client_id"],
+            "refresh_token": tokens["refresh_token"], "scope": "jobs:read",
+        },
+    )
+    assert r.status_code == 200 and r.json()["scope"] == "jobs:read"
+    narrowed = r.json()["access_token"]
+    assert not _mcp(client, narrowed, "list_jobs").json()["result"].get("isError")
+    denied = _mcp(client, narrowed, "get_my_profile").json()["result"]
+    assert denied.get("isError")
+
+
+def test_token_step_must_repeat_redirect_uri(client) -> None:
+    other = "https://claude.ai/other_callback"
+    reg = _register(client, redirect_uris=[REDIRECT, other])
+    verifier, challenge = _pkce()
+    code = _approve(client, _params(reg["client_id"], challenge))
+    form = {
+        "grant_type": "authorization_code", "code": code,
+        "client_id": reg["client_id"], "code_verifier": verifier,
+    }
+    r = client.post("/oauth/token", data=form)
+    assert r.status_code == 400 and r.json()["error"] == "invalid_grant"
