@@ -39,6 +39,7 @@ export type AdminAccount = {
   subscription_status: string
   plan_tier: string
   billing_exempt: boolean
+  mcp_access?: boolean
   created_at: string
   llm_calls_30d: number
   llm_cost_cents_30d: number
@@ -281,6 +282,7 @@ export default function AdminAccounts() {
       subscription_status: string
       plan_tier: string
       billing_exempt: boolean
+      mcp_access: boolean
     }>,
   ) => {
     try {
@@ -359,6 +361,7 @@ export default function AdminAccounts() {
           <TableHead className="px-4 font-medium text-muted-foreground">Comp</TableHead>
           <SortableHead label="Admin" sortKey="is_admin" currentKey={sortKey} currentDir={sortDir} onSort={toggleSort} />
           <TableHead className="px-4 font-medium text-muted-foreground">Coach</TableHead>
+          <TableHead className="px-4 font-medium text-muted-foreground">MCP</TableHead>
           <TableHead className="w-12"></TableHead>
         </TableRow>
       </TableHeader>
@@ -446,6 +449,18 @@ export default function AdminAccounts() {
                 />
               </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()}>
+                {/* MCP access: lets this account connect an outside AI (Claude,
+                    ChatGPT, agents) to its Clarumen data. Only works while the
+                    MCP switch in Settings is on. Audited as mcp_access_changed. */}
+                <input
+                  type="checkbox"
+                  checked={a.mcp_access ?? false}
+                  onChange={(e) => patch(a.id, { mcp_access: e.target.checked })}
+                  className="cursor-pointer accent-primary h-4 w-4"
+                  aria-label={`MCP access for ${a.email}`}
+                />
+              </TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -459,7 +474,7 @@ export default function AdminAccounts() {
             </TableRow>
             {expanded.has(a.id) && (
               <TableRow>
-                <TableCell colSpan={13} className="p-0">
+                <TableCell colSpan={14} className="p-0">
                   <MetricsPanel accountId={a.id} />
                 </TableCell>
               </TableRow>

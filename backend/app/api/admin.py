@@ -469,6 +469,7 @@ class AdminAccountOut(BaseModel):
     subscription_status: str
     plan_tier: str
     billing_exempt: bool = False
+    mcp_access: bool = False
     created_at: datetime
     llm_calls_30d: int = 0
     llm_cost_cents_30d: int = 0
@@ -511,6 +512,9 @@ class AdminAccountUpdate(BaseModel):
     #: Marks the account as a human career coach (migration 0203): unlocks
     #: /practice — inviting clients and seeing what they choose to share.
     is_practitioner: bool | None = None
+    #: Lets the account connect an outside AI over MCP (migration 0288). Only
+    #: effective while platform_config.mcp_enabled is on.
+    mcp_access: bool | None = None
 
 
 @router.get("/accounts", response_model=list[AdminAccountOut])
@@ -552,6 +556,7 @@ def list_accounts(
             subscription_status=a.subscription_status,
             plan_tier=a.plan_tier,
             billing_exempt=a.billing_exempt,
+            mcp_access=a.mcp_access,
             created_at=a.created_at,
             llm_calls_30d=usage_30d.get(a.id, (0, 0))[0],
             llm_cost_cents_30d=usage_30d.get(a.id, (0, 0))[1],
@@ -648,6 +653,17 @@ def update_account(
             },
         )
         a.is_practitioner = body.is_practitioner
+    if body.mcp_access is not None and body.mcp_access != a.mcp_access:
+        # Audited like the other privilege flags: it lets an outside AI read
+        # and add to the account's career data.
+        _emit_auth_event(
+            db,
+            account_id=a.id,
+            event_type="mcp_access_changed",
+            request=request,
+            meta={"from": a.mcp_access, "to": body.mcp_access, "by_admin": str(admin_aid)},
+        )
+        a.mcp_access = body.mcp_access
     db.commit()
     db.refresh(a)
     return AdminAccountOut(
@@ -656,6 +672,7 @@ def update_account(
         subscription_status=a.subscription_status,
         plan_tier=a.plan_tier,
         billing_exempt=a.billing_exempt,
+            mcp_access=a.mcp_access,
         created_at=a.created_at,
     )
 
@@ -1057,6 +1074,8 @@ class PlatformConfigOut(BaseModel):
     coach_max_turns_per_session: int
     #: Playback mode for the career coach (migration 0273).
     coach_auto_synthesis: bool
+    #: MCP kill switch (migration 0288).
+    mcp_enabled: bool = False
     #: Effective free-tier allowances (code defaults + overrides), and the code
     #: defaults so the page can show what "reset" means. Migration 0209.
     free_limits: dict[str, int]
@@ -1079,6 +1098,8 @@ class PlatformConfigUpdate(BaseModel):
     coach_max_turns_per_session: int = Field(ge=5, le=500)
     # Omitted = unchanged (older clients don't send it).
     coach_auto_synthesis: bool | None = None
+    # Omitted = unchanged (0288).
+    mcp_enabled: bool | None = None
     # Omitted = unchanged. Keys outside the quota kinds are rejected.
     free_limits: dict[str, int] | None = None
 
@@ -1112,6 +1133,7 @@ def _config_out(row: PlatformConfig, db: Session) -> PlatformConfigOut:
         coach_max_chars_per_message=row.coach_max_chars_per_message,
         coach_max_turns_per_session=row.coach_max_turns_per_session,
         coach_auto_synthesis=bool(row.coach_auto_synthesis),
+        mcp_enabled=bool(row.mcp_enabled),
         updated_at=row.updated_at,
     )
 
@@ -1157,6 +1179,8 @@ def update_settings(
     row.coach_max_turns_per_session = body.coach_max_turns_per_session
     if body.coach_auto_synthesis is not None:
         row.coach_auto_synthesis = body.coach_auto_synthesis
+    if body.mcp_enabled is not None:
+        row.mcp_enabled = body.mcp_enabled
     if body.free_limits is not None:
         from app.services.quotas import _FREE_LIMITS
 

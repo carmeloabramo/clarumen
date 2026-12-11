@@ -164,7 +164,7 @@ Append-only `auth_events` table records authentication-related actions:
 - `verify_success` / `verify_failure` — every `/auth/verify` outcome.
 - `logout` — every `/auth/logout`.
 - `signup_refused` (`meta.reason` `invite_required` | `invite_invalid`), `verify_confirmation_required`, `session_replaced` — A4 sign-in hardening.
-- `is_admin_changed`, `is_practitioner_changed`, `plan_tier_changed`, `billing_exempt_changed` — admin edits, `meta.by_admin`. `admin_deleted_account` is written on the **admin's** account (`meta.target_account_id`), because a row on the deleted account would lose its `account_id` to the SET NULL.
+- `is_admin_changed`, `is_practitioner_changed`, `plan_tier_changed`, `billing_exempt_changed`, `mcp_access_changed` — admin edits, `meta.by_admin`. `admin_deleted_account` is written on the **admin's** account (`meta.target_account_id`), because a row on the deleted account would lose its `account_id` to the SET NULL.
 - Future: `key_decrypt` (once `crypto.encrypt/decrypt` has callers), `admin_action`.
 
 Each row carries `account_id` (nullable; SET NULL on account delete so the trail survives Art. 17 erasure in anonymised form), `event_type`, `ip` (INET), `ua`, `request_id` (correlates with structlog output — see `docs/07-deployment.md`), `meta` (JSONB free-form), `created_at`. Indexed on `(account_id, created_at)` and `(event_type, created_at)`.

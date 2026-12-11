@@ -66,6 +66,14 @@ class Account(Base):
     is_practitioner: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # MCP access (migration 0288): an admin ticks "MCP access" per user in
+    # Admin -> Users. Deliberately not derived from plan_tier or billing: who
+    # may connect an outside AI is an admin decision (2026-12-11). Only
+    # effective while platform_config.mcp_enabled is on. Audited as
+    # `mcp_access_changed`.
+    mcp_access: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # A sample account for demos (migration 0207). Created and destroyed only
     # by services/demo.py::reset_demo; opened only from an admin session via
     # /admin/demo. Fenced off from email, analytics, real coach links and

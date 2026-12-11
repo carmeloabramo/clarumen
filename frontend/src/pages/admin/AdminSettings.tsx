@@ -18,6 +18,7 @@ type Config = {
   coach_max_chars_per_message: number
   coach_max_turns_per_session: number
   coach_auto_synthesis: boolean
+  mcp_enabled?: boolean
   free_limits: Record<string, number>
   free_limit_defaults: Record<string, number>
   updated_at: string
@@ -44,6 +45,7 @@ type Form = {
   maxChars: string
   maxTurns: string
   autoSynthesis: boolean
+  mcpEnabled: boolean
   limits: Record<string, string>
 }
 
@@ -74,6 +76,7 @@ function formFrom(c: Config): Form {
     maxChars: String(c.coach_max_chars_per_message),
     maxTurns: String(c.coach_max_turns_per_session),
     autoSynthesis: c.coach_auto_synthesis === true,
+    mcpEnabled: c.mcp_enabled === true,
     limits: Object.fromEntries(Object.entries(c.free_limits).map(([k, v]) => [k, String(v)])),
   }
 }
@@ -161,6 +164,7 @@ export default function AdminSettings() {
         coach_max_chars_per_message: parseInt0(form.maxChars, 4000),
         coach_max_turns_per_session: parseInt0(form.maxTurns, 50),
         coach_auto_synthesis: form.autoSynthesis,
+        mcp_enabled: form.mcpEnabled,
         free_limits: Object.fromEntries(
           FREE_LIMIT_FIELDS.map(({ key }) => [
             key,
@@ -361,6 +365,28 @@ export default function AdminSettings() {
             onChange={(v) => set('memoryReview', v)}
             placeholder="Off"
             note="Once a week per active account, the coach removes or corrects notes that are out of date, contradict each other or repeat. It never adds notes or changes pinned ones. Suggested $10. Blank or 0 turns it off."
+          />
+        </div>
+      </Section>
+
+      <Section
+        title="Connected AI (MCP)"
+        description="Lets chosen accounts connect Claude, ChatGPT or their own agents to their Clarumen data. Who gets it is the MCP checkbox in Users."
+      >
+        <div className="flex items-start justify-between gap-6 rounded-md border border-border p-4">
+          <div className="space-y-1">
+            <Label htmlFor="mcp-enabled" className="text-sm text-foreground">
+              MCP connections on
+            </Label>
+            <p className="text-sm text-muted-foreground max-w-[60ch]">
+              Off stops every MCP connection at once, for every account, whatever their
+              checkbox says. Use it as the emergency stop.
+            </p>
+          </div>
+          <Switch
+            id="mcp-enabled"
+            checked={form.mcpEnabled}
+            onCheckedChange={(v) => set('mcpEnabled', v)}
           />
         </div>
       </Section>
