@@ -287,12 +287,20 @@ def list_jobs(
     return [JobOut.from_model(j) for j in rows]
 
 
+def _manual_source() -> str:
+    """The `source` of a job added in the app. A dependency rather than a
+    parameter so it never becomes a query parameter; the MCP server calls
+    `create_job` directly with `source="mcp"` (app/mcp_server.py)."""
+    return "manual"
+
+
 @router.post("", response_model=JobDetailOut)
 def create_job(
     body: JobCreate,
     aid: UUID = Depends(current_account_id),
     account: Account = Depends(account_in_good_standing),
     db: Session = Depends(get_db),
+    source: str = Depends(_manual_source),
 ) -> JobDetailOut:
     rate_limit.check(aid)
     # Free-tier quota (lifetime allowance; default in quotas._FREE_LIMITS,
@@ -331,7 +339,7 @@ def create_job(
     )
     db.add(job)
     db.flush()
-    db.add(JobEvent(job_id=job.id, event_type="created", payload_json={"source": "manual"}))
+    db.add(JobEvent(job_id=job.id, event_type="created", payload_json={"source": source}))
     # Auto-queue the assessment. The row is born with
     # assessment_status='pending' (DB default); a dedicated worker
     # (app/worker.py) claims the queue row and transitions it through
