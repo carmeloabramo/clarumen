@@ -67,6 +67,8 @@ VERIFIED_HOSTS: dict[str, str] = {
 }
 _LOOPBACK = frozenset({"localhost", "127.0.0.1", "[::1]", "::1"})
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+# A plain DNS name or IPv4 address: letters, digits, dots and hyphens.
+_HOST = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?")
 _PKCE_CHARS = re.compile(r"^[A-Za-z0-9\-._~]{43,128}$")
 
 
@@ -146,11 +148,29 @@ def server_metadata(iss: str) -> dict[str, Any]:
 def _valid_redirect_uri(uri: Any) -> bool:
     if not isinstance(uri, str) or not uri or len(uri) > MAX_URI_CHARS:
         return False
+    # Python and browsers must agree on the host, or the consent screen can
+    # show one host while the browser goes to another. Browsers read "\\" as
+    # "/" and strip tabs and newlines; Python does neither. So refuse anything
+    # either side could read differently: backslashes, whitespace and control
+    # characters anywhere, userinfo, and an escaped or odd-looking authority.
+    if "\\" in uri or _CONTROL.search(uri) or any(c.isspace() for c in uri):
+        return False
     try:
         parts = urlsplit(uri)
+        port = parts.port
     except ValueError:
         return False
     if parts.fragment or not parts.hostname:
+        return False
+    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
+        return False
+    host = parts.hostname
+    if host == "::1":
+        host = "[::1]"
+    elif not _HOST.fullmatch(host):
+        return False
+    expected = host if port is None else f"{host}:{port}"
+    if parts.netloc.lower() != expected:
         return False
     if parts.scheme == "https":
         return True
@@ -283,6 +303,9 @@ def validate_authorize(db: Session, params: dict[str, str], iss: str) -> Authori
         redirect_uri = client.redirect_uris[0]
     if redirect_uri not in client.redirect_uris:
         raise OAuthError("invalid_request", "The redirect address does not match this app.")
+    if not _valid_redirect_uri(redirect_uri):
+        # Registered before the stricter check: never redirect there.
+        raise OAuthError("invalid_request", "This app's redirect address is not allowed.")
 
     partial = AuthorizeRequest(client, redirect_uri, "", "", params.get("state") or None, None)
     if params.get("response_type") != "code":
@@ -297,7 +320,7 @@ def validate_authorize(db: Session, params: dict[str, str], iss: str) -> Authori
     except ValueError:
         raise RedirectableError(partial, "invalid_scope", "Unknown scope.") from None
     resource = params.get("resource") or None
-    if resource is not None and resource.rstrip("/") != resource_url(iss):
+    if resource is not None and resource.rstrip("/.") != resource_url(iss):
         raise RedirectableError(partial, "invalid_target", "Unknown resource.")
     return AuthorizeRequest(client, redirect_uri, scopes, challenge, partial.state, resource)
 
@@ -342,6 +365,30 @@ def approve(db: Session, account: Account, req: AuthorizeRequest, iss: str) -> s
 
 
 # ── Tokens ────────────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class AuditEvent:
+    """An auth_events row for the API layer to write (it has the request)."""
+
+    event_type: str
+    account_id: UUID
+    meta: dict[str, Any]
+
+
+def _note(
+    audit: list[AuditEvent] | None,
+    event_type: str,
+    account_id: UUID,
+    client: OAuthClient,
+    grant: OAuthGrant | None,
+) -> None:
+    if audit is None:
+        return
+    meta: dict[str, Any] = {"client_id": client.client_id, "app": client.client_name}
+    if grant is not None and grant.id is not None:
+        meta["grant_id"] = str(grant.id)
+    audit.append(AuditEvent(event_type, account_id, meta))
 
 
 def _issue_pair(db: Session, grant: OAuthGrant) -> dict[str, Any]:
@@ -402,6 +449,7 @@ def exchange_code(
     redirect_uri: str | None,
     code_verifier: str,
     resource: str | None,
+    audit: list[AuditEvent] | None = None,
 ) -> dict[str, Any]:
     row = db.execute(
         select(OAuthCode).where(OAuthCode.code_hash == _hash(code or "")).with_for_update()
@@ -414,6 +462,7 @@ def exchange_code(
         grant = _live_grant(db, row.account_id, client.id)
         if grant is not None:
             revoke_grant(db, grant)
+        _note(audit, "oauth_code_replay", row.account_id, client, grant)
         raise bad
     row.used_at = _now()
     if row.expires_at < _now():
@@ -436,6 +485,7 @@ def exchange_code(
     else:
         grant.scopes = row.scopes
     client.last_used_at = _now()
+    _note(audit, "oauth_token_issued", row.account_id, client, grant)
     return _issue_pair(db, grant)
 
 
@@ -450,7 +500,12 @@ def _live_grant(db: Session, account_id: UUID, client_pk: UUID) -> OAuthGrant | 
 
 
 def refresh(
-    db: Session, client: OAuthClient, *, refresh_token: str, scope: str | None
+    db: Session,
+    client: OAuthClient,
+    *,
+    refresh_token: str,
+    scope: str | None,
+    audit: list[AuditEvent] | None = None,
 ) -> dict[str, Any]:
     row = db.execute(
         select(OAuthToken)
@@ -466,6 +521,7 @@ def refresh(
     if row.rotated_at is not None:
         # Reuse of a spent refresh token: someone else may hold it.
         revoke_grant(db, grant)
+        _note(audit, "oauth_refresh_reuse", grant.account_id, client, grant)
         raise bad
     if row.revoked_at is not None or grant.revoked_at is not None or row.expires_at < _now():
         raise bad
@@ -476,6 +532,7 @@ def refresh(
         raise bad
     row.rotated_at = _now()
     client.last_used_at = _now()
+    _note(audit, "oauth_token_refreshed", grant.account_id, client, grant)
     return _issue_pair(db, grant)
 
 
@@ -543,6 +600,8 @@ def live_grants(db: Session, account_id: UUID) -> list[tuple[OAuthGrant, OAuthCl
 def display_name(client: OAuthClient) -> tuple[str, bool]:
     """(name to show, verified). Verified only when every redirect URI is on a
     known host, so a look-alike client cannot borrow the name."""
+    if not all(_valid_redirect_uri(u) for u in client.redirect_uris):
+        return client.client_name, False
     hosts = {urlsplit(u).hostname or "" for u in client.redirect_uris}
     names = {VERIFIED_HOSTS.get(h) for h in hosts}
     if len(names) == 1 and None not in names:

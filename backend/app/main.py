@@ -280,6 +280,9 @@ app.include_router(oauth_public_router)
 # checkbox). A plain route, not a Mount, so "/mcp" never redirects to "/mcp/".
 # Bearer token only; see app/mcp_server.py.
 app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint, methods=["GET", "POST", "DELETE"]))
+# "https://api.clarumen.com/mcp." is an easy paste (the URL at the end of a
+# sentence). OAuth works with it but every call would 404, so serve it too.
+app.router.routes.append(Route("/mcp.", endpoint=mcp_endpoint, methods=["GET", "POST", "DELETE"]))
 
 
 @app.get("/")

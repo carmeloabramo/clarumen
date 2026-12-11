@@ -14,6 +14,21 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
   return /^https?:\/\/[^\s<>"']+$/i.test(v) ? v : null
 }
 
+/**
+ * True when the browser would send the user to the host the consent screen
+ * showed. The server checks this too; this guards against the two reading a
+ * URL differently (a backslash is "/" to a browser but not to Python).
+ */
+export function sameHost(target: string, shown: string | undefined): boolean {
+  if (!shown || target.includes('\\')) return false
+  try {
+    const host = new URL(target).hostname.replace(/^\[|\]$/g, '')
+    return host === shown.toLowerCase().replace(/^\[|\]$/g, '')
+  } catch {
+    return false
+  }
+}
+
 /** An http(s) URL or a same-site path (`/…`, never `//host`), else null. */
 export function safeLinkOrPath(value: string | null | undefined): string | null {
   const v = (value ?? '').trim()

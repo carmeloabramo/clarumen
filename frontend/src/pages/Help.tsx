@@ -16,6 +16,7 @@ import {
   Compass,
   UserRound,
   Users,
+  Plug,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -50,6 +51,7 @@ type SectionKey =
   | 'growHere'
   | 'negotiate'
   | 'roleFit'
+  | 'connectApps'
 
 // Explicit translation-key map instead of template-literal lookups so the
 // project's i18next.d.ts augmentation can validate every leaf at build
@@ -69,6 +71,7 @@ type SectionStrings = {
     | 'help.sections.growHere.title'
     | 'help.sections.negotiate.title'
     | 'help.sections.roleFit.title'
+    | 'help.sections.connectApps.title'
   body:
     | 'help.sections.careerBase.body'
     | 'help.sections.strategy.body'
@@ -83,6 +86,7 @@ type SectionStrings = {
     | 'help.sections.growHere.body'
     | 'help.sections.negotiate.body'
     | 'help.sections.roleFit.body'
+    | 'help.sections.connectApps.body'
 }
 
 type Entry = { key: SectionKey; href: string; Icon: LucideIcon; i18n: SectionStrings }
@@ -112,6 +116,7 @@ const ELSEWHERE: ReadonlyArray<Entry> = [
   { key: 'personality', href: '/career-base?tab=how', Icon: Brain, i18n: strings('personality') },
   { key: 'settings', href: '/settings', Icon: Settings, i18n: strings('settings') },
   { key: 'myCoach', href: '/settings#my-coach', Icon: Users, i18n: strings('myCoach') },
+  { key: 'connectApps', href: '/settings#connected', Icon: Plug, i18n: strings('connectApps') },
 ]
 
 /** The four situational programs. Surfaced contextually (offer banner,
