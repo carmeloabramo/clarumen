@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0291`.**
+**Current migration head: `0292`.**
+
+> `0292` (2026-12-11) `profile_consolidate` v2: the nightly pass prompt now describes the `note_saved`, `job_note_saved` and `test_result_added` signals (a saved note counts as an explicit statement; one dated core entry per outside test, newest replaces older; a test result alone never becomes a preference; the sensitive-topics ban names notes). Owner sign-off 2026-12-11. Hash-guarded like 0285, but a hand-edited live body is skipped with a warning instead of failing the deploy. Model pin unchanged. Phase 1a, PR 6.
 
 > `0291` (2026-12-11) capture layer: `user_notes` (body up to 8,000 chars, optional `job_id` CASCADE for job-timeline notes, `source` app/mcp/coach, `client_name` = the MCP token's name) and `external_test_results` (`test_name`, `provider`, `taken_on`, `summary`, optional flat `scores` JSONB). Both CASCADE on `accounts.id`, kept until the user deletes them (owner decision), in the GDPR export (schema v9). Adds `platform_config.mcp_daily_job_cap` (default 15) and gives existing all-scope MCP tokens the new `profile:write` scope. Each save also stages a `note_saved` / `job_note_saved` / `test_result_added` profile signal. Phase 1a, PR 4.
 >

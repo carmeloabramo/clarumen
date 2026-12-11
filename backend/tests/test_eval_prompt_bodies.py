@@ -67,7 +67,6 @@ def test_unknown_kind_raises() -> None:
 _SEED_KINDS = {
     "coach_playback_addendum": ("0273_coach_playback_mode.py", "PLAYBACK MODE"),
     "memory_review": ("0286_memory_review.py", "You review what an AI career coach remembers"),
-    "profile_consolidate": ("0228_profile_consolidate_prompt.py", "You maintain the long-term"),
     "coach_session_wrapup": ("0229_coach_session_wrapup_prompt.py", "You wrap up a career"),
 }
 
@@ -87,3 +86,11 @@ def test_seed_body_needs_exactly_one_versioned_constant() -> None:
     assert _seed_body('_KIND_NEW = "x"\n_X_V1 = "body"\n') == "body"
     assert _seed_body('_KIND_NEW = "x"\n_X_V1 = "a"\n_Y_V2 = "b"\n') is NotImplemented
     assert _seed_body('_KIND_NEW = "x"\n_X_V1 = _BASE + "b"\n') is NotImplemented
+
+
+def test_bumped_seed_kind_resolves_to_the_bump() -> None:
+    # profile_consolidate was seed-only (0228) until 0292 bumped it to v2.
+    body = latest_db_body("profile_consolidate")
+    assert "`test_result_added`" in body
+    before = body_before("profile_consolidate", "0292_profile_consolidate_v2_notes_tests.py")
+    assert before.startswith("You maintain the long-term") and "`note_saved`" not in before
