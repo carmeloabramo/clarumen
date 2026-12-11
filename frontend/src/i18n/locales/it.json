@@ -2718,7 +2718,11 @@
     "newTokenLabel": "Nuovo token",
     "newTokenPlaceholder": "Dagli il nome dell'app, ad es. Claude Desktop",
     "create": "Crea token",
-    "allowanceNote": "Le offerte aggiunte da un'app contano nel tuo limite di offerte, come quelle che aggiungi qui."
+    "allowanceNote": "Le offerte aggiunte da un'app contano nel tuo limite di offerte, come quelle che aggiungi qui.",
+    "disconnect": "Disconnetti",
+    "disconnected": "App disconnessa",
+    "unverified": "App non verificata",
+    "connectedOn": "Collegata il {{date}}"
   },
   "settingsPrivacy": {
     "heading": "Privacy",
@@ -3174,5 +3178,30 @@
     "saved": "Risultato salvato",
     "empty": "Ancora nessun risultato esterno.",
     "delete": "Elimina risultato"
+  },
+  "oauthConsent": {
+    "title": "{{app}} vuole usare il tuo account Clarumen",
+    "verified": "Collegamento da {{host}}. App verificata.",
+    "unverified": "App non verificata. Ti riporta a {{host}}.",
+    "canTitle": "Potrà",
+    "scope": {
+      "profile_read": "Vedere il tuo profilo, il percorso professionale, i risultati, i CV, le note e i prossimi passi del coach",
+      "profile_write": "Salvare note e risultati di test esterni nel tuo profilo",
+      "jobs_read": "Vedere le tue offerte di lavoro, le loro valutazioni e i documenti scritti per ciascuna",
+      "jobs_write": "Aggiungere offerte da valutare. Ognuna usa la tua quota di offerte, fino a {{cap}} al giorno."
+    },
+    "cannotTitle": "Non potrà",
+    "cannot": "leggere le tue conversazioni con il coach, l'umore o i risultati dei test di personalità, cambiare impostazioni, email o consensi, né eliminare nulla.",
+    "dataTitle": "Dove vanno i tuoi dati.",
+    "data": "Ciò che legge va a {{app}}, gestita da un'altra azienda con i propri termini e la propria informativa sulla privacy. Potrebbe essere trattato fuori dall'UE. La configurazione di Clarumen, solo UE e senza conservazione, non lo copre.",
+    "disconnect": "Puoi disconnetterla in qualsiasi momento da Impostazioni, App collegate.",
+    "cancel": "Annulla",
+    "allow": "Consenti",
+    "signedInAs": "Accesso effettuato come {{email}}. Non sei tu?",
+    "switchAccount": "Cambia account",
+    "unavailable": "Il collegamento di app non è ancora attivo per il tuo account.",
+    "back": "Torna indietro",
+    "invalid": "Questa richiesta di collegamento non è valida. Torna all'app e riprova a collegarti.",
+    "failed": "Qualcosa è andato storto. Torna all'app e riprova a collegarti."
   }
 }

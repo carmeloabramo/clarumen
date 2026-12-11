@@ -2718,7 +2718,11 @@
     "newTokenLabel": "Nuevo token",
     "newTokenPlaceholder": "Ponle el nombre de la app, p. ej. Claude Desktop",
     "create": "Crear token",
-    "allowanceNote": "Las ofertas añadidas desde una app cuentan para tu límite de ofertas, igual que las que añades aquí."
+    "allowanceNote": "Las ofertas añadidas desde una app cuentan para tu límite de ofertas, igual que las que añades aquí.",
+    "disconnect": "Desconectar",
+    "disconnected": "App desconectada",
+    "unverified": "App no verificada",
+    "connectedOn": "Conectada el {{date}}"
   },
   "settingsPrivacy": {
     "heading": "Privacidad",
@@ -3174,5 +3178,30 @@
     "saved": "Resultado guardado",
     "empty": "Aún no hay resultados externos.",
     "delete": "Borrar resultado"
+  },
+  "oauthConsent": {
+    "title": "{{app}} quiere usar tu cuenta de Clarumen",
+    "verified": "Conexión desde {{host}}. App verificada.",
+    "unverified": "App no verificada. Te devuelve a {{host}}.",
+    "canTitle": "Podrá",
+    "scope": {
+      "profile_read": "Ver tu perfil, tu trayectoria profesional, tus logros, tus CV, tus notas y los próximos pasos del coach",
+      "profile_write": "Guardar notas y resultados de pruebas externas en tu perfil",
+      "jobs_read": "Ver tus ofertas, sus evaluaciones y los documentos escritos para ellas",
+      "jobs_write": "Añadir ofertas para evaluar. Cada una usa tu cupo de ofertas, hasta {{cap}} al día."
+    },
+    "cannotTitle": "No podrá",
+    "cannot": "leer tus conversaciones con el coach, tu estado de ánimo ni tus resultados de personalidad, cambiar tus ajustes, tu email o tus consentimientos, ni borrar nada.",
+    "dataTitle": "Adónde van tus datos.",
+    "data": "Lo que lee va a {{app}}, que gestiona otra empresa con sus propios términos y su propia política de privacidad. Puede tratarse fuera de la UE. La configuración de Clarumen, solo en la UE y sin retención, no lo cubre.",
+    "disconnect": "Puedes desconectarla cuando quieras en Ajustes, Apps conectadas.",
+    "cancel": "Cancelar",
+    "allow": "Permitir",
+    "signedInAs": "Has iniciado sesión como {{email}}. ¿No eres tú?",
+    "switchAccount": "Cambiar de cuenta",
+    "unavailable": "La conexión de apps aún no está activada para tu cuenta.",
+    "back": "Volver",
+    "invalid": "Esta solicitud de conexión no es válida. Vuelve a la app e intenta conectarte de nuevo.",
+    "failed": "Algo ha fallado. Vuelve a la app e intenta conectarte de nuevo."
   }
 }

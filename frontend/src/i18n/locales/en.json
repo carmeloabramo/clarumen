@@ -2718,7 +2718,11 @@
     "newTokenLabel": "New token",
     "newTokenPlaceholder": "Name it after the app, e.g. Claude Desktop",
     "create": "Create token",
-    "allowanceNote": "Jobs added from an app count towards your job allowance, just like jobs you add here."
+    "allowanceNote": "Jobs added from an app count towards your job allowance, just like jobs you add here.",
+    "disconnect": "Disconnect",
+    "disconnected": "App disconnected",
+    "unverified": "Unverified app",
+    "connectedOn": "Connected {{date}}"
   },
   "settingsPrivacy": {
     "heading": "Privacy",
@@ -3174,5 +3178,30 @@
     "saved": "Test result saved",
     "empty": "No outside test results yet.",
     "delete": "Delete result"
+  },
+  "oauthConsent": {
+    "title": "{{app}} wants to use your Clarumen account",
+    "verified": "Connecting from {{host}}. Verified app.",
+    "unverified": "Unverified app. It sends you back to {{host}}.",
+    "canTitle": "It will be able to",
+    "scope": {
+      "profile_read": "See your profile, career history, achievements, CVs, notes and coach next steps",
+      "profile_write": "Save notes and outside test results to your profile",
+      "jobs_read": "See your jobs, their assessments and the documents written for them",
+      "jobs_write": "Add jobs for assessment. Each one uses your job allowance, up to {{cap}} a day."
+    },
+    "cannotTitle": "It will not be able to",
+    "cannot": "read your coach conversations, mood or personality results, change your settings, email or consents, or delete anything.",
+    "dataTitle": "Where your data goes.",
+    "data": "What it reads goes to {{app}}, which is run by another company under its own terms and privacy policy. It may be processed outside the EU. Clarumen's EU-only, no-retention setup doesn't cover it.",
+    "disconnect": "You can disconnect it any time in Settings, Connected apps.",
+    "cancel": "Cancel",
+    "allow": "Allow",
+    "signedInAs": "Signed in as {{email}}. Not you?",
+    "switchAccount": "Switch account",
+    "unavailable": "Connecting apps isn't switched on for your account yet.",
+    "back": "Go back",
+    "invalid": "This connection request isn't valid. Go back to the app and try connecting again.",
+    "failed": "Something went wrong. Go back to the app and try connecting again."
   }
 }

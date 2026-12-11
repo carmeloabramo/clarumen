@@ -34,6 +34,7 @@ from app.config import settings
 from app.db import get_db
 from app.models.account import Account
 from app.models.oauth import OAuthGrant
+from app.models.platform import PlatformConfig
 from app.services import mcp_auth, rate_limit
 from app.services import oauth as svc
 
@@ -122,6 +123,8 @@ class ConsentPreview(BaseModel):
     #: False when this account may not connect apps right now.
     available: bool
     email: str
+    #: Jobs an outside app may add a day (platform_config.mcp_daily_job_cap).
+    daily_job_cap: int
 
 
 class Decision(BaseModel):
@@ -131,6 +134,11 @@ class Decision(BaseModel):
 
 class DecisionOut(BaseModel):
     redirect_to: str
+
+
+def _daily_cap(db: Session) -> int:
+    row = db.get(PlatformConfig, 1)
+    return int(row.mcp_daily_job_cap) if row is not None else 15
 
 
 def _validated(db: Session, params: dict[str, str], iss: str) -> svc.AuthorizeRequest:
@@ -156,6 +164,7 @@ def consent_preview(
         scopes=req.scopes.split(),
         available=mcp_auth.may_use_mcp(db, account),
         email=account.email,
+        daily_job_cap=_daily_cap(db),
     )
 
 
