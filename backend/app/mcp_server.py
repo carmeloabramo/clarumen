@@ -44,6 +44,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.requests import Request
@@ -56,7 +57,8 @@ from app.models.career_role import CareerRole
 from app.models.job import Job
 from app.models.mcp_tool_call import MCPToolCall
 from app.models.strategy import PositioningDoc
-from app.services import mcp_auth, profile_preferences, rate_limit
+from app.services import job_dedup, mcp_auth, profile_preferences, rate_limit, url_fetch
+from app.services.url_safety import safe_http_url
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +67,10 @@ POSITIONING_MAX_CHARS = 6_000
 ASSESSMENT_MAX_CHARS = 20_000
 JOB_TEXT_MAX_CHARS = 20_000
 LIST_JOBS_MAX = 100
+#: get_job may wait this long for a running assessment (stays under client timeouts).
+MAX_WAIT_SECONDS = 25
+WAIT_POLL_SECONDS = 3.0
+_IN_PROGRESS = frozenset({"pending", "running"})
 
 #: Job statuses a client may filter on: the app's own set (api/jobs.py).
 JOB_STATUSES = tuple(sorted(VALID_STATUS))
@@ -284,15 +290,32 @@ async def list_jobs(ctx: Context, status: str | None = None, limit: int = 25) ->
     title="Get one job",
     annotations=ToolAnnotations(title="Get one job", read_only_hint=True, open_world_hint=False),
 )
-async def get_job(ctx: Context, job_id: str) -> dict[str, Any]:
+async def get_job(ctx: Context, job_id: str, wait_seconds: int = 0) -> dict[str, Any]:
     """One job with Clarumen's assessment (fit, strengths, gaps) when it is
-    ready. `job_id` comes from list_jobs or add_job. If assessment_status is
-    pending or running, the assessment is still being written; try again in a
-    minute."""
+    ready. `job_id` comes from list_jobs or add_job. While assessment_status
+    is pending or running the assessment is still being written. Pass
+    `wait_seconds` (up to 25) to wait for it in this call instead of
+    calling again."""
     try:
         jid = UUID(job_id)
     except (ValueError, TypeError):
         raise ToolError("That is not a valid job id.") from None
+    wait = max(0, min(int(wait_seconds or 0), MAX_WAIT_SECONDS))
+
+    def status(db: Session, aid: UUID) -> str | None:
+        return db.execute(
+            select(Job.assessment_status).where(Job.id == jid, Job.account_id == aid)
+        ).scalar_one_or_none()
+
+    if wait:
+        ident = _identity(ctx)
+        if "jobs:read" in ident.scopes:
+            deadline = time.monotonic() + wait
+            while time.monotonic() < deadline:
+                current = await anyio.to_thread.run_sync(_run_sync, ident, status)
+                if current not in _IN_PROGRESS:
+                    break
+                await anyio.sleep(min(WAIT_POLL_SECONDS, max(0.0, deadline - time.monotonic())))
 
     def run(db: Session, aid: UUID) -> dict[str, Any]:
         job = db.execute(
@@ -302,6 +325,11 @@ async def get_job(ctx: Context, job_id: str) -> dict[str, Any]:
             raise _ToolFailure("not_found", "No job with that id in this account.")
         out = _job_row(job)
         out["assessment"] = _clip(job.assessment_md, ASSESSMENT_MAX_CHARS) or None
+        if job.assessment_status in _IN_PROGRESS:
+            out["next_step"] = (
+                f"The assessment is still being written. Call get_job again with "
+                f"wait_seconds={MAX_WAIT_SECONDS}."
+            )
         out["note"] = UNTRUSTED_NOTE
         out["untrusted_job_text"] = _clip(job.raw_text, JOB_TEXT_MAX_CHARS)
         return out
@@ -319,6 +347,35 @@ def _detail_message(detail: Any, fallback: str) -> str:
     return fallback
 
 
+def _existing(dup: dict) -> dict[str, Any]:
+    return {
+        "added": False,
+        "already_in_your_list": True,
+        "id": dup.get("job_id"),
+        "title": dup.get("title"),
+        "company": dup.get("company"),
+        "status": dup.get("status"),
+        "added_on": dup.get("created_at"),
+        "matched_on": dup.get("matched_on"),
+        "where_it_landed": (
+            "Nothing new was added and no allowance was used: this job is already in the "
+            "user's Clarumen Jobs list. Read it with get_job. Pass add_even_if_duplicate=true "
+            "only if the user says it is a different job."
+        ),
+    }
+
+
+_FETCH_FAILED = "Clarumen could not read the ad at that link. Pass the ad text as job_text."
+_FETCH_REASONS = {
+    "unsupported_source": (
+        "Clarumen does not fetch from that site (LinkedIn, Indeed and Glassdoor do not "
+        "allow it). Pass the ad text as job_text, with the link as source_url."
+    ),
+    "disabled": "Fetching links is switched off right now. Pass the ad text as job_text.",
+    "bad_url": "That is not a valid link. Pass an http(s) link or the ad text as job_text.",
+}
+
+
 @mcp.tool(
     title="Add a job for assessment",
     annotations=ToolAnnotations(
@@ -326,30 +383,60 @@ def _detail_message(detail: Any, fallback: str) -> str:
         read_only_hint=False,
         destructive_hint=False,
         idempotent_hint=False,
-        open_world_hint=False,
+        open_world_hint=True,
     ),
 )
-async def add_job(ctx: Context, job_text: str, source_url: str = "") -> dict[str, Any]:
-    """Add a job ad to the user's Clarumen job list. Clarumen extracts the
-    details and assesses the fit against the user's profile in the background
-    (usually under a minute); read the result with get_job. Pass the full ad
-    text (at least a few sentences) and, when known, the link to the ad. Each
-    add uses one of the user's job allowance, so only add jobs the user wants
-    assessed."""
-    try:
-        body = JobCreate(raw_text=job_text, source_url=source_url or "")
-    except Exception:
-        raise ToolError(
-            "The job text must be between 10 and 50,000 characters."
-        ) from None
+async def add_job(
+    ctx: Context,
+    source_url: str = "",
+    job_text: str = "",
+    add_even_if_duplicate: bool = False,
+) -> dict[str, Any]:
+    """Add a job ad to the user's Clarumen job list for assessment against
+    their profile. Pass the link to the ad as `source_url`: Clarumen fetches
+    the ad itself (Greenhouse, Lever, Ashby, Workday and most company career
+    pages). For LinkedIn, Indeed or Glassdoor, or when you already have the
+    text, also pass the full ad as `job_text`. If the job is already in the
+    list, nothing is added and the existing job comes back
+    (already_in_your_list). The assessment takes about a minute; then call
+    get_job with wait_seconds. Each new job uses one of the user's job
+    allowance, so only add jobs the user wants assessed."""
+    url = safe_http_url(source_url)
+    text = (job_text or "").strip()
+    if not url and not text:
+        raise ToolError("Pass the link to the job ad as source_url, or the ad text as job_text.")
 
     def run(db: Session, aid: UUID) -> dict[str, Any]:
         account = db.get(Account, aid)
         if account is None:
             raise _ToolFailure("not_found", "Account not found.")
+        # Same posting already there: answer before fetching anything.
+        if url and not add_even_if_duplicate:
+            dup = job_dedup.find_by_url(db, aid, url)
+            if dup is not None:
+                return _existing(dup.detail())
+        ad_text = text
+        if not ad_text:
+            fetched = url_fetch.fetch_job_ad(url)
+            if not fetched.ok or len(fetched.text.strip()) < 10:
+                raise _ToolFailure(
+                    f"fetch_{fetched.reason or 'empty'}",
+                    _FETCH_REASONS.get(fetched.reason or "", _FETCH_FAILED),
+                )
+            ad_text = fetched.text
+        try:
+            body = JobCreate(
+                raw_text=ad_text, source_url=url, allow_duplicate=add_even_if_duplicate
+            )
+        except ValidationError:
+            raise _ToolFailure(
+                "bad_input", "The job text must be between 10 and 50,000 characters."
+            ) from None
         try:
             created = create_job(body, aid=aid, account=account, db=db, source="mcp")
         except HTTPException as e:
+            if e.status_code == 409 and isinstance(e.detail, dict):
+                return _existing(e.detail)
             if e.status_code == 402:
                 raise _ToolFailure(
                     "quota",
@@ -369,12 +456,18 @@ async def add_job(ctx: Context, job_text: str, source_url: str = "") -> dict[str
                 f"http_{e.status_code}", _detail_message(e.detail, "Clarumen refused that job.")
             ) from None
         return {
+            "added": True,
+            "already_in_your_list": False,
             "id": str(created.id),
             "title": created.title,
             "company": created.company,
             "status": created.status,
             "assessment_status": created.assessment_status,
             "where_it_landed": "Clarumen, Jobs list. The assessment is being written now.",
+            "next_step": (
+                f"The assessment usually takes under a minute. Call get_job with this id "
+                f"and wait_seconds={MAX_WAIT_SECONDS}."
+            ),
         }
 
     return await _call(ctx, "add_job", "jobs:write", run)

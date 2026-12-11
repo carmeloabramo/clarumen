@@ -9682,3 +9682,13 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Decision.** The owner decided on 2026-12-11 that access is an admin decision: `accounts.mcp_access`, ticked per user in Admin -> Users and audited as `mcp_access_changed`, independent of `plan_tier` and billing. A platform kill switch `platform_config.mcp_enabled` sits above it. Both ship off (migration 0288), and every MCP PR merges dark.
 
 **Consequences.** Testers can be given access without touching their plan. Whether paying users should get it automatically is open until payments go live. The MCP endpoint (Phase 0, PR 3) must check both flags on every call, plus good standing.
+
+## 2026-12-11 — Adding a job that is already in the list returns the existing one
+
+**Status.** Accepted
+
+**Context.** Testing the MCP spike on a real account (153 jobs) found the same Adyen posting four times and repeats for seven other employers. Each copy had spent a slot of the lifetime job allowance and an assessment. The owner asked for the fix on both doors: the website's Add job and MCP `add_job`.
+
+**Decision.** `POST /jobs` checks `services/job_dedup.py` twice. Before the allowance is reserved or the LLM runs, it looks for the same posting by link: job boards with a posting id (Greenhouse, Lever, Ashby, Workday, LinkedIn, Indeed, SmartRecruiters, Workable, Recruitee) match on that id, and any other link on host + path. After the ad is read, it looks for the same title and company (case and punctuation folded) added in the last 60 days. A match answers 409 `duplicate_job` with the existing job, and the reserved allowance rolls back with the transaction. `allow_duplicate: true` skips both checks. The website shows "Already in your list" with Open it / Add anyway; MCP returns the existing job as `already_in_your_list`. No column or migration: a scan of one account's jobs is cheap at current sizes.
+
+**Consequences.** A title + company match still pays for the normalize LLM call (not the allowance). Existing duplicates stay until the user removes them. A genuinely new posting with the same title and company inside 60 days needs Add anyway. Move the posting key into an indexed column if accounts grow past a few thousand jobs.

@@ -219,7 +219,11 @@
       "fetching": "Fetching…",
       "fetchUnsupported": "This site can't be auto-imported (e.g. LinkedIn, Indeed). Paste the description below.",
       "fetchFailed": "Couldn't read that page. Paste the description below.",
-      "fetchTruncated": "The job ad was long and has been trimmed — review it before adding."
+      "fetchTruncated": "The job ad was long and has been trimmed — review it before adding.",
+      "duplicateTitle": "Already in your list",
+      "duplicateBody": "{{job}}, added {{date}}. Nothing was added and your allowance wasn't used.",
+      "duplicateOpen": "Open it",
+      "duplicateAddAnyway": "Add anyway"
     },
     "passwordGate": {
       "placeholder": "Access password",

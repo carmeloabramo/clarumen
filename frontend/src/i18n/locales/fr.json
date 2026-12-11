@@ -219,7 +219,11 @@
       "fetching": "Récupération…",
       "fetchUnsupported": "Ce site ne peut pas être importé automatiquement (ex. LinkedIn, Indeed). Collez l'annonce ci-dessous.",
       "fetchFailed": "Impossible de lire cette page. Collez l'annonce ci-dessous.",
-      "fetchTruncated": "L'annonce était longue et a été raccourcie — vérifiez-la avant d'ajouter."
+      "fetchTruncated": "L'annonce était longue et a été raccourcie — vérifiez-la avant d'ajouter.",
+      "duplicateTitle": "Déjà dans votre liste",
+      "duplicateBody": "{{job}}, ajouté le {{date}}. Rien n'a été ajouté et votre quota n'a pas été utilisé.",
+      "duplicateOpen": "L'ouvrir",
+      "duplicateAddAnyway": "Ajouter quand même"
     },
     "passwordGate": {
       "placeholder": "Mot de passe d'accès",
