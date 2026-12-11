@@ -267,8 +267,89 @@ def test_prompt_seeded_with_haiku_pin(db):
     row = db.execute(
         text("SELECT model, version FROM prompt_templates WHERE kind = 'profile_consolidate'")
     ).one()
-    # Seeded on Haiku 4.5; 0272 moved it.
-    assert row.model == "claude-haiku-5-5" and row.version == 1
+    # Seeded on Haiku 4.5; 0272 moved it; 0292 is v2 (notes and test results).
+    assert row.model == "claude-haiku-5-5" and row.version == 2
+
+
+def test_prompt_v2_describes_notes_and_outside_tests(db):
+    body = db.execute(
+        text("SELECT content FROM prompt_templates WHERE kind = 'profile_consolidate'")
+    ).scalar_one()
+    for kind in ("`note_saved`", "`job_note_saved`", "`test_result_added`"):
+        assert kind in body
+    assert "A test result alone never becomes a preference." in body
+    assert "never paste the note" in body
+    assert "a note the candidate saved mentions it" in body
+    # v1 rules stay intact.
+    assert "Never touch a [PINNED] entry." in body
+    assert "A DISMISSED idea stays dismissed." in body
+
+
+def test_note_and_test_signals_render_for_the_prompt():
+    day = datetime(2026, 12, 5, tzinfo=UTC)
+    note = ProfileSignal(
+        kind="note_saved", created_at=day,
+        payload={"text": "I won't relocate; Milan or remote only.", "client": "Claude"},
+    )
+    job_note = ProfileSignal(
+        kind="job_note_saved", created_at=day,
+        payload={"text": "Recruiter said the team is 4 people.", "title": "PM",
+                 "company": "Acme"},
+    )
+    test = ProfileSignal(
+        kind="test_result_added", created_at=day,
+        payload={"test": "CliftonStrengths", "provider": "Gallup", "taken_on": "2025-03-01",
+                 "text": "Top 3: Strategic, Achiever, Learner", "scores": {"Strategic": 1}},
+    )
+    assert pc._render_signal("S1", note) == (
+        "S1 [2026-12-05] note_saved: the user's own note (saved from Claude): "
+        '"I won\'t relocate; Milan or remote only."'
+    )
+    assert "about PM at Acme" in pc._render_signal("S2", job_note)
+    rendered = pc._render_signal("S3", test)
+    assert rendered.startswith(
+        "S3 [2026-12-05] test_result_added: external test result, CliftonStrengths by Gallup "
+        "taken 2025-03-01:"
+    )
+    assert "Strategic=1" in rendered
+
+
+def test_saved_note_and_test_result_reach_the_nightly_pass(db, accounts, llm):
+    from app.services import capture
+
+    a = accounts()
+    capture.save_note(
+        db, a.id, text="I won't relocate. Milan or fully remote only.",
+        source="mcp", client_name="Claude",
+    )
+    capture.add_test_result(
+        db, a.id, test_name="CliftonStrengths", summary="Strategic, Achiever, Learner top 3",
+        taken_on=date(2025, 3, 1), source="app",
+    )
+    db.commit()
+    sigs = _signals(db, a.id)
+    assert {s.kind for s in sigs} == {"note_saved", "test_result_added"}
+    note_key = "S1" if sorted(sigs, key=lambda s: s.created_at)[0].kind == "note_saved" else "S2"
+
+    llm.replies = [{
+        "operations": [{"op": "add", "layer": "core",
+                        "text": "CliftonStrengths, Mar 2025: Strategic, Achiever, Learner top 3."}],
+        "preference_suggestions": [{
+            "text": "Won't relocate; roles in Milan or fully remote only.",
+            "rationale": "Your own note says you won't relocate.",
+            "signals": [note_key],
+        }],
+    }]
+    pc.consolidate_account(db, a.id, today=TODAY)
+    prompt = llm.prompts[0]
+    assert "note_saved: the user's own note (saved from Claude)" in prompt
+    assert "test_result_added: external test result, CliftonStrengths" in prompt
+    assert [e.text for e in _core(db, a.id)] == [
+        "CliftonStrengths, Mar 2025: Strategic, Achiever, Learner top 3."
+    ]
+    prefs = _prefs(db, a.id)
+    assert len(prefs) == 1 and prefs[0].status == "suggested"
+    assert all(s.consumed_at is not None for s in _signals(db, a.id))
 
 
 def test_old_pending_signals_are_ordered_first(db, accounts, llm):
