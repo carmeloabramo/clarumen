@@ -34,6 +34,7 @@ import logging
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -54,10 +55,11 @@ from app.api.jobs import VALID_STATUS, JobCreate, create_job
 from app.db import SessionLocal
 from app.models.account import Account
 from app.models.career_role import CareerRole
-from app.models.job import Job
+from app.models.job import Job, JobEvent
 from app.models.mcp_tool_call import MCPToolCall
+from app.models.platform import PlatformConfig
 from app.models.strategy import PositioningDoc
-from app.services import job_dedup, mcp_auth, profile_preferences, rate_limit, url_fetch
+from app.services import capture, job_dedup, mcp_auth, profile_preferences, rate_limit, url_fetch
 from app.services.url_safety import safe_http_url
 
 log = logging.getLogger(__name__)
@@ -71,6 +73,8 @@ LIST_JOBS_MAX = 100
 MAX_WAIT_SECONDS = 25
 WAIT_POLL_SECONDS = 3.0
 _IN_PROGRESS = frozenset({"pending", "running"})
+PROFILE_NOTES = 20
+NOTE_PREVIEW_CHARS = 1_000
 
 #: Job statuses a client may filter on: the app's own set (api/jobs.py).
 JOB_STATUSES = tuple(sorted(VALID_STATUS))
@@ -97,12 +101,15 @@ mcp = MCPServer("Clarumen", instructions=INSTRUCTIONS, version="0.1.0")
 
 
 class _Identity:
-    __slots__ = ("account_id", "token_id", "scopes")
+    __slots__ = ("account_id", "token_id", "scopes", "client_name")
 
-    def __init__(self, account_id: UUID, token_id: UUID, scopes: frozenset[str]):
+    def __init__(
+        self, account_id: UUID, token_id: UUID, scopes: frozenset[str], client_name: str = ""
+    ):
         self.account_id = account_id
         self.token_id = token_id
         self.scopes = scopes
+        self.client_name = client_name
 
 
 def _identity(ctx: Context) -> _Identity:
@@ -232,6 +239,25 @@ def _profile(db: Session, aid: UUID) -> dict[str, Any]:
             for r in roles
         ],
         "jobs_by_status": {k: int(v) for k, v in counts.items()},
+        "recent_notes": [
+            {
+                "id": str(n.id),
+                "job_id": str(n.job_id) if n.job_id else None,
+                "text": _clip(n.body, NOTE_PREVIEW_CHARS),
+                "saved_on": _iso(n.created_at),
+            }
+            for n in capture.list_notes(db, aid, limit=PROFILE_NOTES)
+        ],
+        "other_test_results": [
+            {
+                "test": r.test_name,
+                "provider": r.provider,
+                "taken_on": _iso(r.taken_on),
+                "summary": _clip(r.summary, NOTE_PREVIEW_CHARS),
+                "scores": r.scores,
+            }
+            for r in capture.list_test_results(db, aid)
+        ],
     }
 
 
@@ -243,8 +269,9 @@ def _profile(db: Session, aid: UUID) -> dict[str, Any]:
 )
 async def get_my_profile(ctx: Context) -> dict[str, Any]:
     """The user's career profile as Clarumen knows it: goal, positioning
-    statement, confirmed preferences, career history and how many jobs sit in
-    each status. Use it to ground any career or job-search help."""
+    statement, confirmed preferences, career history, how many jobs sit in
+    each status, their latest notes and tests they took outside Clarumen. Use
+    it to ground any career or job-search help."""
     return await _call(ctx, "get_my_profile", "profile:read", _profile)
 
 
@@ -415,6 +442,13 @@ async def add_job(
             dup = job_dedup.find_by_url(db, aid, url)
             if dup is not None:
                 return _existing(dup.detail())
+        cap = _daily_cap(db)
+        if _mcp_jobs_today(db, aid) >= cap:
+            raise _ToolFailure(
+                "daily_cap",
+                f"Outside apps can add up to {cap} jobs a day for this user, and today's are "
+                "used. Try again tomorrow, or add the job in Clarumen itself.",
+            )
         ad_text = text
         if not ad_text:
             fetched = url_fetch.fetch_job_ad(url)
@@ -473,6 +507,147 @@ async def add_job(
     return await _call(ctx, "add_job", "jobs:write", run)
 
 
+def _mcp_jobs_today(db: Session, aid: UUID) -> int:
+    start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(
+        db.execute(
+            select(func.count())
+            .select_from(JobEvent)
+            .join(Job, Job.id == JobEvent.job_id)
+            .where(
+                Job.account_id == aid,
+                JobEvent.event_type == "created",
+                JobEvent.created_at >= start,
+                JobEvent.payload_json["source"].astext == "mcp",
+            )
+        ).scalar_one()
+    )
+
+
+def _daily_cap(db: Session) -> int:
+    row = db.get(PlatformConfig, 1)
+    return int(row.mcp_daily_job_cap) if row is not None else 15
+
+
+@mcp.tool(
+    title="Save a note to Clarumen",
+    annotations=ToolAnnotations(
+        title="Save a note to Clarumen",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
+)
+async def save_note(ctx: Context, text: str, job_id: str = "") -> dict[str, Any]:
+    """Save something the user wants Clarumen to remember about their career:
+    thoughts after a conversation, what they want next, a debrief after an
+    interview, feedback they received. Write it in the user's own words, as
+    one self-contained note (up to 8,000 characters). Pass `job_id` (from
+    list_jobs) when it is about one job: it then lands on that job's timeline.
+    The note is kept until the user deletes it, and Clarumen's nightly profile
+    pass learns from it. Tell the user where it landed."""
+    ident = _identity(ctx)
+    jid: UUID | None = None
+    if job_id:
+        try:
+            jid = UUID(job_id)
+        except (ValueError, TypeError):
+            raise ToolError("That is not a valid job id.") from None
+
+    def run(db: Session, aid: UUID) -> dict[str, Any]:
+        try:
+            _, landed = capture.save_note(
+                db, aid, text=text, job_id=jid, source="mcp", client_name=ident.client_name
+            )
+        except capture.CaptureError as e:
+            raise _ToolFailure(e.code, e.message) from None
+        db.commit()
+        return landed.as_dict()
+
+    return await _call(ctx, "save_note", "profile:write", run)
+
+
+@mcp.tool(
+    title="Add an outside test result",
+    annotations=ToolAnnotations(
+        title="Add an outside test result",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
+)
+async def add_test_result(
+    ctx: Context,
+    test_name: str,
+    result_summary: str,
+    provider: str = "",
+    taken_on: str = "",
+    scores: dict[str, float | str] | None = None,
+) -> dict[str, Any]:
+    """Store the result of a test the user took outside Clarumen: a strengths
+    or personality report (CliftonStrengths, Hogan, DISC), an employer's online
+    assessment, a language or skills certificate. `result_summary` is what the
+    report says, in plain text (up to 4,000 characters). `taken_on` is a date
+    (YYYY-MM-DD) if known. `scores` is optional, for named scores such as
+    {"Strategic": 1, "Achiever": 2}. It shows under Personality tests, Other
+    test results, and feeds the user's profile."""
+    ident = _identity(ctx)
+    when: date | None = None
+    if taken_on:
+        try:
+            when = date.fromisoformat(taken_on.strip()[:10])
+        except ValueError:
+            raise ToolError("taken_on must be a date like 2026-11-30.") from None
+
+    def run(db: Session, aid: UUID) -> dict[str, Any]:
+        try:
+            _, landed = capture.add_test_result(
+                db, aid, test_name=test_name, summary=result_summary, provider=provider,
+                taken_on=when, scores=scores, source="mcp", client_name=ident.client_name,
+            )
+        except capture.CaptureError as e:
+            raise _ToolFailure(e.code, e.message) from None
+        db.commit()
+        return landed.as_dict()
+
+    return await _call(ctx, "add_test_result", "profile:write", run)
+
+
+@mcp.tool(
+    title="List my notes",
+    annotations=ToolAnnotations(title="List my notes", read_only_hint=True, open_world_hint=False),
+)
+async def list_notes(ctx: Context, job_id: str = "", limit: int = 50) -> dict[str, Any]:
+    """The user's notes in Clarumen, newest first. Pass `job_id` for the notes
+    on one job; without it, all notes. `limit` is 1 to 200 (default 50)."""
+    jid: UUID | None = None
+    if job_id:
+        try:
+            jid = UUID(job_id)
+        except (ValueError, TypeError):
+            raise ToolError("That is not a valid job id.") from None
+    limit = max(1, min(int(limit), 200))
+
+    def run(db: Session, aid: UUID) -> dict[str, Any]:
+        rows = capture.list_notes(db, aid, job_id=jid, limit=limit)
+        return {
+            "notes": [
+                {
+                    "id": str(n.id),
+                    "job_id": str(n.job_id) if n.job_id else None,
+                    "text": n.body,
+                    "saved_from": n.client_name or n.source,
+                    "saved_on": _iso(n.created_at),
+                }
+                for n in rows
+            ]
+        }
+
+    return await _call(ctx, "list_notes", "profile:read", run)
+
+
 # ── HTTP endpoint ─────────────────────────────────────────────────────────────
 
 # One stateless JSON session manager per app lifespan (the SDK allows run()
@@ -508,7 +683,7 @@ def _resolve(raw: str) -> tuple[str, _Identity | None]:
         if found is None:
             return "unauthorized", None
         token, account = found
-        ident = _Identity(account.id, token.id, frozenset(token.scope_set))
+        ident = _Identity(account.id, token.id, frozenset(token.scope_set), token.name)
     finally:
         db.close()
     try:

@@ -19,6 +19,7 @@ type Config = {
   coach_max_turns_per_session: number
   coach_auto_synthesis: boolean
   mcp_enabled?: boolean
+  mcp_daily_job_cap?: number
   free_limits: Record<string, number>
   free_limit_defaults: Record<string, number>
   updated_at: string
@@ -46,6 +47,7 @@ type Form = {
   maxTurns: string
   autoSynthesis: boolean
   mcpEnabled: boolean
+  mcpDailyJobCap: string
   limits: Record<string, string>
 }
 
@@ -77,6 +79,7 @@ function formFrom(c: Config): Form {
     maxTurns: String(c.coach_max_turns_per_session),
     autoSynthesis: c.coach_auto_synthesis === true,
     mcpEnabled: c.mcp_enabled === true,
+    mcpDailyJobCap: String(c.mcp_daily_job_cap ?? 15),
     limits: Object.fromEntries(Object.entries(c.free_limits).map(([k, v]) => [k, String(v)])),
   }
 }
@@ -165,6 +168,7 @@ export default function AdminSettings() {
         coach_max_turns_per_session: parseInt0(form.maxTurns, 50),
         coach_auto_synthesis: form.autoSynthesis,
         mcp_enabled: form.mcpEnabled,
+        mcp_daily_job_cap: parseInt0(form.mcpDailyJobCap, 15),
         free_limits: Object.fromEntries(
           FREE_LIMIT_FIELDS.map(({ key }) => [
             key,
@@ -388,6 +392,29 @@ export default function AdminSettings() {
             checked={form.mcpEnabled}
             onCheckedChange={(v) => set('mcpEnabled', v)}
           />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="mcp-daily-job-cap" className="text-sm text-foreground">
+            Jobs an outside AI may add per day
+          </Label>
+          <div className="flex items-center gap-2">
+            <Input
+              id="mcp-daily-job-cap"
+              type="number"
+              min="0"
+              max="500"
+              step="1"
+              inputMode="numeric"
+              value={form.mcpDailyJobCap}
+              onChange={(e) => set('mcpDailyJobCap', e.target.value)}
+              className="w-40 tabular-nums"
+            />
+            <span className="text-sm text-muted-foreground">per user, per day (UTC)</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Stops a runaway routine from using up someone&apos;s job allowance in one go. Jobs added
+            in the app itself are not counted. 0 stops adding jobs over MCP.
+          </p>
         </div>
       </Section>
 

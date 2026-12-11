@@ -2698,7 +2698,7 @@
   },
   "settingsConnectedApps": {
     "heading": "Connected apps",
-    "intro": "Connect Claude, ChatGPT or your own agents to Clarumen. They can read your profile and jobs, and add jobs for Clarumen to assess. Each token is a key for one app: treat it like a password.",
+    "intro": "Connect Claude, ChatGPT or your own agents to Clarumen. They can read your profile and jobs, add jobs for Clarumen to assess, and save notes and outside test results to your profile. Each token is a key for one app: treat it like a password.",
     "switchedOff": "Connected apps are switched off for your account right now. Your tokens are kept and work again once they are switched back on.",
     "serverAddress": "Server address",
     "copyAddress": "Copy server address",
@@ -2709,6 +2709,7 @@
     "copyCommand": "Copy command",
     "done": "Done",
     "canAddJobs": "Can add jobs",
+    "canSaveNotes": "Can save notes",
     "createdOn": "Created {{date}}",
     "lastUsed": "last used {{date}}",
     "neverUsed": "not used yet",
@@ -3143,5 +3144,35 @@
     "lastName": "Last name",
     "save": "Continue",
     "saving": "Saving…"
+  },
+  "notesCard": {
+    "title": "Notes",
+    "hint": "Anything you want Clarumen to remember about your career: thoughts, debriefs, feedback. Notes from your own AI land here too. They stay until you delete them, and the nightly profile pass learns from them.",
+    "jobTitle": "Notes on this job",
+    "jobHint": "Calls, impressions and debriefs, from you or your own AI. Kept until you delete them.",
+    "placeholder": "What should Clarumen remember?",
+    "jobPlaceholder": "How did it go? What did you learn?",
+    "add": "Save note",
+    "saved": "Note saved",
+    "deleted": "Note deleted",
+    "empty": "No notes yet.",
+    "edit": "Edit note",
+    "delete": "Delete note",
+    "fromApp": "From {{name}}",
+    "yourAi": "your AI",
+    "fromCoach": "From the coach"
+  },
+  "otherTests": {
+    "title": "Other test results",
+    "hint": "Tests you took outside Clarumen, such as a strengths report, an employer assessment or a language certificate. They feed your profile.",
+    "add": "Add result",
+    "name": "Test name",
+    "provider": "Provider (optional)",
+    "takenOn": "Date taken (optional)",
+    "summary": "Result",
+    "summaryPlaceholder": "What did the report say? Paste the key findings.",
+    "saved": "Test result saved",
+    "empty": "No outside test results yet.",
+    "delete": "Delete result"
   }
 }

@@ -39,7 +39,7 @@ class MCPToken(Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     token_prefix: Mapped[str] = mapped_column(String(16), nullable=False)
-    #: Space-separated, OAuth style: "profile:read jobs:read jobs:write".
+    #: Space-separated, OAuth style: "profile:read profile:write jobs:read jobs:write".
     scopes: Mapped[str] = mapped_column(String(200), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

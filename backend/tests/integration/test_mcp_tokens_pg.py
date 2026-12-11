@@ -75,7 +75,7 @@ def test_only_the_hash_is_stored_and_the_token_resolves(db, account) -> None:
     assert raw.startswith("clm_") and len(raw) > 40
     assert row.token_hash == mcp_auth.hash_token(raw) and raw not in row.token_hash
     assert row.token_prefix == raw[:12]
-    assert row.scopes == "profile:read jobs:read jobs:write"
+    assert row.scopes == "profile:read profile:write jobs:read jobs:write"
     tok, acct = mcp_auth.resolve_token(db, raw)
     assert tok.id == row.id and acct.id == account.id
     assert tok.last_used_at is not None

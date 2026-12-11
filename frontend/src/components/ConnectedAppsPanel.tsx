@@ -177,6 +177,9 @@ export default function ConnectedAppsPanel({
                   {tok.scopes.includes('jobs:write') && (
                     <Badge variant="secondary">{t('settingsConnectedApps.canAddJobs')}</Badge>
                   )}
+                  {tok.scopes.includes('profile:write') && (
+                    <Badge variant="secondary">{t('settingsConnectedApps.canSaveNotes')}</Badge>
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   {t('settingsConnectedApps.createdOn', { date: formatDate(tok.created_at) })}

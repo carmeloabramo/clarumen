@@ -38,6 +38,12 @@ KINDS: frozenset[str] = frozenset(
         "tailored_cv_edited",  # the user edited a tailored CV
         "cover_letter_edited",  # the user edited a cover letter
         "proposal_dismissed",  # the user rejected a coach suggestion
+        # Capture layer (services/capture.py, MCP plan Phase 1a): the durable
+        # row lives in user_notes / external_test_results; this is the
+        # learning copy.
+        "note_saved",  # the user saved a note about their career
+        "job_note_saved",  # the user saved a note on one job
+        "test_result_added",  # a result from a test taken outside Clarumen
     }
 )
 

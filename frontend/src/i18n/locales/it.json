@@ -2698,7 +2698,7 @@
   },
   "settingsConnectedApps": {
     "heading": "App collegate",
-    "intro": "Collega Claude, ChatGPT o i tuoi agenti a Clarumen. Potranno leggere il tuo profilo e le tue offerte, e aggiungere offerte da far valutare a Clarumen. Ogni token è una chiave per una sola app: trattalo come una password.",
+    "intro": "Collega Claude, ChatGPT o i tuoi agenti a Clarumen. Potranno leggere il tuo profilo e le tue offerte, aggiungere offerte da far valutare a Clarumen e salvare note e risultati di test esterni nel tuo profilo. Ogni token è una chiave per una sola app: trattalo come una password.",
     "switchedOff": "Le app collegate sono disattivate per il tuo account in questo momento. I tuoi token restano salvati e torneranno a funzionare quando verranno riattivate.",
     "serverAddress": "Indirizzo del server",
     "copyAddress": "Copia l'indirizzo del server",
@@ -2709,6 +2709,7 @@
     "copyCommand": "Copia il comando",
     "done": "Fatto",
     "canAddJobs": "Può aggiungere offerte",
+    "canSaveNotes": "Può salvare note",
     "createdOn": "Creato il {{date}}",
     "lastUsed": "ultimo uso il {{date}}",
     "neverUsed": "mai usato",
@@ -3143,5 +3144,35 @@
     "lastName": "Cognome",
     "save": "Continua",
     "saving": "Salvataggio…"
+  },
+  "notesCard": {
+    "title": "Note",
+    "hint": "Tutto ciò che vuoi che Clarumen ricordi della tua carriera: pensieri, resoconti, feedback. Anche le note dalla tua AI arrivano qui. Restano finché non le elimini e l’analisi notturna del profilo ne tiene conto.",
+    "jobTitle": "Note su questa offerta",
+    "jobHint": "Chiamate, impressioni e resoconti, da te o dalla tua AI. Restano finché non le elimini.",
+    "placeholder": "Cosa deve ricordare Clarumen?",
+    "jobPlaceholder": "Com’è andata? Cosa hai imparato?",
+    "add": "Salva nota",
+    "saved": "Nota salvata",
+    "deleted": "Nota eliminata",
+    "empty": "Ancora nessuna nota.",
+    "edit": "Modifica nota",
+    "delete": "Elimina nota",
+    "fromApp": "Da {{name}}",
+    "yourAi": "la tua AI",
+    "fromCoach": "Dal coach"
+  },
+  "otherTests": {
+    "title": "Altri risultati di test",
+    "hint": "Test fatti fuori da Clarumen, come un report sui punti di forza, una valutazione di un’azienda o un certificato di lingua. Arricchiscono il tuo profilo.",
+    "add": "Aggiungi risultato",
+    "name": "Nome del test",
+    "provider": "Fornitore (facoltativo)",
+    "takenOn": "Data (facoltativa)",
+    "summary": "Risultato",
+    "summaryPlaceholder": "Cosa diceva il report? Incolla i punti chiave.",
+    "saved": "Risultato salvato",
+    "empty": "Ancora nessun risultato esterno.",
+    "delete": "Elimina risultato"
   }
 }
