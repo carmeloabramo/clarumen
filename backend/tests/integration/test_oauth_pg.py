@@ -168,7 +168,19 @@ def test_discovery_documents(client) -> None:
 
 @pytest.mark.parametrize(
     "uris",
-    [[], ["http://evil.example/cb"], ["https://x.example/cb#frag"], ["javascript:alert(1)"]],
+    [
+        [],
+        ["http://evil.example/cb"],
+        ["https://x.example/cb#frag"],
+        ["javascript:alert(1)"],
+        # Python reads these hosts as claude.ai; a browser does not.
+        ["https://evil.example\\@claude.ai/cb"],
+        ["https://evil.example\\.claude.ai/cb"],
+        ["https://user@claude.ai/cb"],
+        ["https://claude.ai%2f@evil.example/cb"],
+        ["https://claude.ai\t/cb"],
+        ["https://claude.ai /cb"],
+    ],
 )
 def test_registration_rejects_bad_redirect_uris(client, uris) -> None:
     r = client.post("/oauth/register", json={"client_name": "oauth-test", "redirect_uris": uris})
@@ -399,7 +411,7 @@ def test_disconnect_from_settings(client, db, account) -> None:
         text("SELECT event_type FROM auth_events WHERE account_id = :a ORDER BY created_at"),
         {"a": str(account.id)},
     ).scalars().all()
-    assert events == ["oauth_app_approved", "oauth_app_disconnected"]
+    assert events == ["oauth_app_approved", "oauth_token_issued", "oauth_app_disconnected"]
 
 
 def test_only_hashes_are_stored(client, db) -> None:
@@ -426,3 +438,68 @@ def test_retention_sweeps_dead_rows(client, db, account) -> None:
     assert db.execute(
         select(OAuthGrant).where(OAuthGrant.account_id == account.id)
     ).scalar_one_or_none() is None
+
+
+def test_stored_lookalike_redirect_is_never_used(client, db) -> None:
+    """A client registered before the stricter check must not get a code."""
+    reg = _register(client)
+    row = db.execute(
+        select(OAuthClient).where(OAuthClient.client_id == reg["client_id"])
+    ).scalar_one()
+    bad = "https://evil.example\\@claude.ai/cb"
+    row.redirect_uris = [bad]
+    db.commit()
+    _, challenge = _pkce()
+    params = _params(reg["client_id"], challenge, redirect_uri=bad)
+    r = client.post("/api/oauth/authorize/preview", json={"params": params, "approve": False})
+    assert r.status_code == 400
+    r = client.post("/api/oauth/authorize", json={"params": params, "approve": True})
+    assert r.status_code == 400
+
+
+def test_token_events_are_audited(client, db, account) -> None:
+    reg, tokens = _connect(client)
+    form = {"grant_type": "refresh_token", "client_id": reg["client_id"]}
+    assert client.post(
+        "/oauth/token", data={**form, "refresh_token": tokens["refresh_token"]}
+    ).status_code == 200
+    assert client.post(
+        "/oauth/token", data={**form, "refresh_token": tokens["refresh_token"]}
+    ).status_code == 400
+    db.expire_all()
+    rows = db.execute(
+        text(
+            "SELECT event_type, meta->>'client_id' FROM auth_events "
+            "WHERE account_id = :a AND event_type LIKE 'oauth_%' ORDER BY created_at, id"
+        ),
+        {"a": str(account.id)},
+    ).all()
+    kinds = [r[0] for r in rows]
+    assert kinds == [
+        "oauth_app_approved",
+        "oauth_token_issued",
+        "oauth_token_refreshed",
+        "oauth_refresh_reuse",
+    ]
+    assert all(r[1] == reg["client_id"] for r in rows)
+
+
+def test_trailing_dot_mcp_url_works(client) -> None:
+    """A connector saved as ".../mcp." (pasted from a sentence) still works."""
+    _, challenge = _pkce()
+    reg = _register(client)
+    params = _params(reg["client_id"], challenge, resource="http://testserver/mcp.")
+    r = client.post("/api/oauth/authorize/preview", json={"params": params, "approve": False})
+    assert r.status_code == 200, r.text
+    assert client.get("/.well-known/oauth-protected-resource/mcp.").status_code == 200
+    _, tokens = _connect(client)
+    r = client.post(
+        "/mcp.",
+        headers={
+            "Authorization": f"Bearer {tokens['access_token']}",
+            "Accept": "application/json, text/event-stream",
+            "MCP-Protocol-Version": PROTO,
+        },
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+    )
+    assert r.status_code == 200, r.text

@@ -42,6 +42,9 @@ public_router = APIRouter(tags=["oauth"])
 router = APIRouter(prefix="/oauth", tags=["oauth"])
 
 REGISTRATIONS_PER_HOUR_PER_IP = 20
+# The per-IP cap trusts X-Forwarded-For, which a caller can set, so a
+# global cap bounds how many client rows a script can create in an hour.
+REGISTRATIONS_PER_HOUR_GLOBAL = 200
 TOKEN_CALLS_PER_MINUTE_PER_CLIENT = 30
 _NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
 
@@ -62,6 +65,7 @@ def _error(err: svc.OAuthError) -> JSONResponse:
 
 @public_router.get("/.well-known/oauth-protected-resource")
 @public_router.get("/.well-known/oauth-protected-resource/mcp")
+@public_router.get("/.well-known/oauth-protected-resource/mcp.")
 def protected_resource(request: Request) -> JSONResponse:
     return JSONResponse(svc.protected_resource_metadata(_iss(request)))
 
@@ -79,6 +83,7 @@ async def register(request: Request, db: Session = Depends(get_db)) -> JSONRespo
     rate_limit.check_keyed(
         "oauth_register", rate_limit.client_ip(request), REGISTRATIONS_PER_HOUR_PER_IP, 3600
     )
+    rate_limit.check_keyed("oauth_register_all", "all", REGISTRATIONS_PER_HOUR_GLOBAL, 3600)
     try:
         meta = await request.json()
     except ValueError:
@@ -233,6 +238,7 @@ def _client(db: Session, request: Request, form: dict[str, str]):
 @public_router.post("/oauth/token")
 async def token(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     form = await _form(request)
+    audit: list[svc.AuditEvent] = []
     try:
         client = _client(db, request, form)
         grant_type = form.get("grant_type")
@@ -244,19 +250,33 @@ async def token(request: Request, db: Session = Depends(get_db)) -> JSONResponse
                 redirect_uri=form.get("redirect_uri"),
                 code_verifier=form.get("code_verifier", ""),
                 resource=form.get("resource"),
+                audit=audit,
             )
         elif grant_type == "refresh_token":
             out = svc.refresh(
-                db, client, refresh_token=form.get("refresh_token", ""), scope=form.get("scope")
+                db,
+                client,
+                refresh_token=form.get("refresh_token", ""),
+                scope=form.get("scope"),
+                audit=audit,
             )
         else:
             raise svc.OAuthError("unsupported_grant_type", "Unsupported grant_type.")
     except svc.OAuthError as e:
         # Keep what the failure changed: a spent code, a revoked grant.
+        _audit(db, request, audit)
         db.commit()
         return _error(e)
+    _audit(db, request, audit)
     db.commit()
     return JSONResponse(out, headers=_NO_STORE)
+
+
+def _audit(db: Session, request: Request, events: list[svc.AuditEvent]) -> None:
+    for ev in events:
+        _emit_auth_event(
+            db, account_id=ev.account_id, event_type=ev.event_type, request=request, meta=ev.meta
+        )
 
 
 @public_router.post("/oauth/revoke")

@@ -6,7 +6,7 @@ import { api, ApiError } from '../api'
 import AuthShell from '@/components/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { safeHttpUrl } from '@/lib/safeUrl'
+import { safeHttpUrl, sameHost } from '@/lib/safeUrl'
 import { saveOAuthReturn } from '@/lib/oauthReturn'
 
 /** The consent screen for apps connecting over OAuth (MCP plan, PR 9).
@@ -68,7 +68,7 @@ export default function OAuthConsent() {
     try {
       const res = await api.post<{ redirect_to: string }>('/oauth/authorize', { params, approve })
       const target = safeHttpUrl(res.redirect_to)
-      if (!target) throw new Error('bad redirect')
+      if (!target || !sameHost(target, preview?.redirect_host)) throw new Error('bad redirect')
       window.location.assign(target)
     } catch {
       setBusy(false)
