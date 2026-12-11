@@ -136,6 +136,7 @@ def test_every_account_fk_uses_allowed_ondelete() -> None:
             "mcp_token.py",  # MCPToken (0289) CASCADE
             "mcp_tool_call.py",  # MCPToolCall (0290) CASCADE
             "mock_interview.py",
+            "oauth.py",  # OAuthCode, OAuthGrant (0293) CASCADE
             "model_lab.py",  # ModelLabRun.created_by SET NULL (admin model lab, 0210)
             "moderation_label.py",  # ModerationLabel (guardrail feedback, 0171)
             "pay_survey.py",  # PaySurveyResponse (beta "would you pay?", 0209) CASCADE

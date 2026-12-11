@@ -25,6 +25,8 @@ EXCLUDED = {
     "email_change_tokens": "short-lived credential hashes",
     "mcp_tokens": "credential hashes; listed live on Settings -> Connected apps",
     "mcp_tool_calls": "internal audit log (tool name and outcome only, no content)",
+    "oauth_grants": "connected-app grants; listed live on Settings -> Connected apps",
+    "oauth_codes": "credential hashes that live 5 minutes",
     "llm_usage": "internal cost accounting",
     "events": "internal product analytics",
     "agent_refusals": "safety-moderation record",

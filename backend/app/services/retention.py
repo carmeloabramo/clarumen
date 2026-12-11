@@ -60,6 +60,7 @@ Idempotent and safe to run on any schedule — the worker calls it daily. If the
 worker is scaled to N replicas each runs it; the second pass simply matches
 zero rows.
 """
+
 from __future__ import annotations
 
 import logging
@@ -76,6 +77,7 @@ from app.models.coach_session import CoachSession
 from app.models.event import Event
 from app.models.mcp_token import MCPToken
 from app.models.mcp_tool_call import MCPToolCall
+from app.models.oauth import OAuthClient, OAuthCode, OAuthGrant, OAuthToken
 from app.models.profile_preference import ProfilePreference
 from app.models.profile_signal import ProfileSignal
 from app.services.injection_filter import ERASED_MARKER, EXPIRED_MARKER
@@ -107,6 +109,41 @@ PREFERENCE_SUGGESTION_RETENTION_DAYS = 90
 # Flags an admin marked `escalated` are an open investigation and are kept
 # until that status changes.
 API_WRITE_FLAG_TEXT_RETENTION_DAYS = 90
+
+
+def _sweep_oauth(db: Session, *, now: datetime, revoked_cutoff: datetime) -> int:
+    """OAuth (0293): codes a day after they expire; tokens a day after they
+    expire or were revoked; revoked grants after 90 days (their tokens
+    cascade); registered clients nobody connected within 30 days."""
+    day_ago = now - timedelta(days=1)
+    n = db.execute(delete(OAuthCode).where(OAuthCode.expires_at < day_ago)).rowcount or 0
+    n += (
+        db.execute(
+            delete(OAuthToken).where(
+                or_(OAuthToken.expires_at < day_ago, OAuthToken.revoked_at < day_ago)
+            )
+        ).rowcount
+        or 0
+    )
+    n += (
+        db.execute(
+            delete(OAuthGrant).where(
+                OAuthGrant.revoked_at.is_not(None), OAuthGrant.revoked_at < revoked_cutoff
+            )
+        ).rowcount
+        or 0
+    )
+    n += (
+        db.execute(
+            delete(OAuthClient).where(
+                OAuthClient.created_at < now - timedelta(days=30),
+                ~select(OAuthGrant.id).where(OAuthGrant.client_pk == OAuthClient.id).exists(),
+                ~select(OAuthCode.id).where(OAuthCode.client_pk == OAuthClient.id).exists(),
+            )
+        ).rowcount
+        or 0
+    )
+    return n
 
 
 def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
@@ -159,6 +196,8 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         ).rowcount
         or 0
     )
+
+    oauth_deleted = _sweep_oauth(db, now=now, revoked_cutoff=session_cutoff)
 
     analytics_cutoff = now - timedelta(days=EVENTS_RETENTION_DAYS)
     analytics_anonymised = (
@@ -224,9 +263,7 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
     # GDPR Art. 5(1)(e) — cross-tab learning signals (0226).
     signal_cutoff = now - timedelta(days=PROFILE_SIGNAL_RETENTION_DAYS)
     profile_signals_deleted = (
-        db.execute(
-            delete(ProfileSignal).where(ProfileSignal.created_at < signal_cutoff)
-        ).rowcount
+        db.execute(delete(ProfileSignal).where(ProfileSignal.created_at < signal_cutoff)).rowcount
         or 0
     )
 
@@ -265,6 +302,7 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         "revoked_sessions_deleted": deleted_sessions,
         "revoked_mcp_tokens_deleted": deleted_mcp_tokens,
         "mcp_tool_calls_deleted": mcp_calls_deleted,
+        "oauth_rows_deleted": oauth_deleted,
         "analytics_events_anonymised": analytics_anonymised,
         "coach_sessions_deleted": coach_sessions_deleted,
         "coach_memory_entries_deleted": memory_entries_deleted,

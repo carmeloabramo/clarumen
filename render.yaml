@@ -91,6 +91,9 @@ envVarGroups:
       # ── Domain / auth / email ──
       - key: BASE_URL
         value: https://clarumen.com
+      # OAuth issuer and MCP resource origin (app/services/oauth.py).
+      - key: API_BASE_URL
+        value: https://api.clarumen.com
       - key: COOKIE_DOMAIN
         value: .clarumen.com
       - key: CORS_ORIGINS

@@ -29,6 +29,7 @@ drift silently.
 | `STORAGE_BUCKET` | `clarumen-artifacts` | Cloudflare R2, EU jurisdiction. |
 | `RETENTION_IN_WORKER` | `false` | Moves the retention sweep out of the worker's in-process loop and into the `clarumen-cron` service. Default `true` keeps the NAS/compose behaviour. |
 | `BASE_URL` | `https://clarumen.com` | Baked into magic-link hrefs. **Wrong value here silently breaks login** — the email arrives, the link goes nowhere. |
+| `API_BASE_URL` | `https://api.clarumen.com` | The API's own public origin: the OAuth issuer and the `/mcp` resource in the well-known documents (`services/oauth.py`). Unset = taken from the request, which behind Render's proxy can come out as `http://`; MCP clients then fail discovery. |
 | `COOKIE_DOMAIN` | `.clarumen.com` | Load-bearing for the `clarumen.com` ↔ `api.clarumen.com` split. Unset (the default) makes the cookie host-only and cross-origin auth fails. |
 | `CORS_ORIGINS` | `https://clarumen.com` | Comma-separated. Read in `main.py`, not `Settings`. Must be an explicit origin — `*` is invalid with credentials. |
 | `TRUST_CF_CONNECTING_IP` | `true` | Safe **only** because Render fronts the service with its own Cloudflare, which overwrites the header. See `07-deployment.md`. |

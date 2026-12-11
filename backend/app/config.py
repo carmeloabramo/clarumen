@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     # Public base URL of the app. Local default; set BASE_URL=https://clarumen.com
     # on Render. Used to build absolute links (magic-link emails, etc.).
     base_url: str = "http://localhost:8080"
+    # Public base URL of the API itself (OAuth issuer and the /mcp resource).
+    # Set API_BASE_URL=https://api.clarumen.com on Render. Empty = derive it
+    # from the request, which is fine locally and in tests.
+    api_base_url: str = ""
     # Envelope-from for outbound mail. Must be an SES-verified identity or
     # sending fails. Default targets the cloud domain; override via MAIL_FROM
     # if a different verified sender is needed. Was hardcoded to

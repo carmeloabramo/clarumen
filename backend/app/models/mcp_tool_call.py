@@ -31,6 +31,12 @@ class MCPToolCall(Base):
         ForeignKey("mcp_tokens.id", ondelete="SET NULL"),
         nullable=True,
     )
+    #: Set instead of token_id when the call came through an OAuth grant (0293).
+    grant_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("oauth_grants.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     tool: Mapped[str] = mapped_column(String(60), nullable=False)
     ok: Mapped[bool] = mapped_column(Boolean, nullable=False)
     error_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
