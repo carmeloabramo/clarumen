@@ -9713,3 +9713,11 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 
 **Consequences.** No new vendor or data processor. Client ID metadata documents and browser CORS on `/oauth/*` are not supported yet; both are additive. A security-auditor pass on the flow is due before launch.
 
+
+## 2026-12-11 — DNS rebinding in url_fetch closed; OAuth connection limits
+
+**Context.** The 2026-06-17 url_fetch ADR accepted DNS rebinding between the private-IP check and httpx's own resolution. MCP's `add_job` changed that trade-off: the fetched body is stored and `get_job` returns it, so a rebinding host would turn the fetch into a full-read SSRF against Render's private network. The OAuth security review (2026-12-11) also listed four low items.
+
+**Decision.** `url_fetch` now uses `_PinnedBackend`, an httpcore backend that resolves and checks the host at connect time and opens the socket to that checked address (TLS SNI and Host keep the name). `trust_env=False` so an environment proxy cannot bypass it. OAuth: a connection ends 90 days after the user's last approval; a refresh can narrow (never widen) the connection's scopes; the token request must repeat `redirect_uri` unless the client registered one; `get_job` waits are capped at 2 per account per process.
+
+**Consequences.** The residual risk in the 2026-06-17 ADR is closed. Users reconnect Claude or ChatGPT every 90 days. The pinned backend sets a private attribute on httpx's pool (httpx 0.28 has no public hook); a test fails if an httpx upgrade moves it.

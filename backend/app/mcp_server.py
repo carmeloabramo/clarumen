@@ -29,6 +29,7 @@ data.
 
 from __future__ import annotations
 
+import collections
 import json
 import logging
 import time
@@ -82,6 +83,12 @@ LIST_JOBS_MAX = 100
 #: get_job may wait this long for a running assessment (stays under client timeouts).
 MAX_WAIT_SECONDS = 25
 WAIT_POLL_SECONDS = 3.0
+# Waits in progress per account in this process. A wait holds a request open
+# and polls the database, so a loop of get_job(wait_seconds=25) calls could
+# otherwise pile up. Past the cap the call answers at once (security review
+# 2026-12-11, L5).
+MAX_CONCURRENT_WAITS = 2
+_waits: collections.Counter[UUID] = collections.Counter()
 _IN_PROGRESS = frozenset({"pending", "running"})
 PROFILE_NOTES = 20
 NOTE_PREVIEW_CHARS = 1_000
@@ -397,13 +404,22 @@ async def get_job(ctx: Context, job_id: str, wait_seconds: int = 0) -> dict[str,
 
     if wait:
         ident = _identity(ctx)
-        if "jobs:read" in ident.scopes:
-            deadline = time.monotonic() + wait
-            while time.monotonic() < deadline:
-                current = await anyio.to_thread.run_sync(_run_sync, ident, status)
-                if current not in _IN_PROGRESS:
-                    break
-                await anyio.sleep(min(WAIT_POLL_SECONDS, max(0.0, deadline - time.monotonic())))
+        aid = ident.account_id
+        if "jobs:read" in ident.scopes and _waits[aid] < MAX_CONCURRENT_WAITS:
+            _waits[aid] += 1
+            try:
+                deadline = time.monotonic() + wait
+                while time.monotonic() < deadline:
+                    current = await anyio.to_thread.run_sync(_run_sync, ident, status)
+                    if current not in _IN_PROGRESS:
+                        break
+                    await anyio.sleep(
+                        min(WAIT_POLL_SECONDS, max(0.0, deadline - time.monotonic()))
+                    )
+            finally:
+                _waits[aid] -= 1
+                if _waits[aid] <= 0:
+                    del _waits[aid]
 
     def run(db: Session, aid: UUID) -> dict[str, Any]:
         job = db.execute(

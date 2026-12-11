@@ -16,10 +16,12 @@ Scope is deliberate (per the 2026-06-17 ADR in docs/13-decisions.md):
 Because the endpoint fetches a URL the *user* supplies, this is an SSRF surface.
 The guards below (scheme allow-list, deny-list, resolve-and-reject-private-IPs
 re-checked on every redirect hop, byte cap, timeout) bound the blast radius.
-Residual risk: DNS rebinding between our `getaddrinfo` check and httpx's own
-resolution at connect time — accepted for an authenticated, subscription-gated
-endpoint and flagged for the security-auditor pass (see ADR). This module is
-pure (no DB) so it unit-tests against httpx.MockTransport.
+DNS rebinding (a host that resolves public for our check and private when
+httpx connects) is closed by `_PinnedBackend`: the socket connects to the very
+address that passed the check, while TLS SNI and the Host header keep the
+name. That mattered once MCP's add_job stored the fetched body where get_job
+returns it (security review 2026-12-11, M1). This module is pure (no DB) so
+it unit-tests against httpx.MockTransport.
 """
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
+import httpcore
 import httpx
 from selectolax.parser import HTMLParser
 
@@ -150,10 +153,11 @@ def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     )
 
 
-def _assert_public_host(host: str) -> None:
+def _assert_public_host(host: str) -> str:
     """Resolve `host` and raise _Blocked unless every address is public.
     Rejecting on *any* private result closes the dual-A-record trick (one
-    public, one private) — we never connect if a private address is in play."""
+    public, one private) — we never connect if a private address is in play.
+    Returns the first address, which is the one to connect to."""
     try:
         infos = socket.getaddrinfo(host, None, proto=socket.IPPROTO_TCP)
     except socket.gaierror as e:
@@ -164,6 +168,37 @@ def _assert_public_host(host: str) -> None:
         ip = ipaddress.ip_address(info[4][0])
         if not _is_public(ip):
             raise _Blocked("blocked_private")
+    return str(infos[0][4][0])
+
+
+class _PinnedBackend(httpcore.SyncBackend):
+    """Resolves and checks the host at connect time, then connects to that
+    checked address. httpcore does TLS afterwards with the URL's host name, so
+    SNI and certificate checks are unchanged. Without this, httpx resolved the
+    name a second time and a rebinding DNS server could answer private."""
+
+    def connect_tcp(  # type: ignore[override]
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options=None,  # noqa: ANN001
+    ) -> httpcore.NetworkStream:
+        ip = _assert_public_host(host)
+        return super().connect_tcp(
+            ip, port, timeout=timeout, local_address=local_address, socket_options=socket_options
+        )
+
+
+def _pinned_transport() -> httpx.HTTPTransport:
+    transport = httpx.HTTPTransport(retries=0)
+    # httpx 0.28 does not take a network backend, so set it on its pool.
+    pool = transport._pool  # noqa: SLF001
+    if not isinstance(pool, httpcore.ConnectionPool):
+        raise RuntimeError("url_fetch: unexpected httpx transport pool")
+    pool._network_backend = _PinnedBackend()  # noqa: SLF001
+    return transport
 
 
 # ── fetch (manual redirect loop, guard re-checked per hop) ───────────────────
@@ -182,7 +217,15 @@ def _fetch(url: str, *, check_robots: bool = True) -> tuple[str, str]:
     timeout = httpx.Timeout(connect=5.0, read=10.0, write=5.0, pool=5.0)
     deadline = time.monotonic() + _TOTAL_DEADLINE_SECONDS
     current = url
-    with httpx.Client(follow_redirects=False, timeout=timeout, headers=headers) as client:
+    # trust_env=False: a proxy from the environment would resolve the name
+    # itself and skip the pinned backend.
+    with httpx.Client(
+        follow_redirects=False,
+        timeout=timeout,
+        headers=headers,
+        transport=_pinned_transport(),
+        trust_env=False,
+    ) as client:
         for _ in range(_MAX_REDIRECTS + 1):
             parsed = urlparse(current)
             host = (parsed.hostname or "").lower()
