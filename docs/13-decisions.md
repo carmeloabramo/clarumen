@@ -9702,3 +9702,14 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Decision.** `services/capture.py` is the one way in for notes and outside test results, used by the app (`/api/notes`, `/api/test-results`), the MCP tools `save_note` / `add_test_result`, and later the coach. Each save writes a durable row (`user_notes`, optionally on a job's timeline; `external_test_results`), runs the injection filter (flag, never block), stages a learning signal for the nightly pass, and answers with where it landed. Notes are kept until the user deletes them (owner decision 2026-12-11). MCP writes need a new `profile:write` scope; existing all-scope tokens were upgraded in 0291. Outside apps may add at most `mcp_daily_job_cap` jobs per user per day (15, owner decision 2026-12-11).
 
 **Consequences.** The nightly pass now sees the user's notes and test results through code-side rendering in `agents/profile_consolidator.py`; the consolidator prompt itself is unchanged until prompt sign-off #1 (PR 6). Per-account caps (2,000 notes, 200 test results) bound a runaway agent.
+
+## 2026-12-11 — MCP OAuth: Clarumen is its own authorization server
+
+**Status.** Accepted
+
+**Context.** claude.ai and ChatGPT connect to remote MCP servers only through OAuth (discovery, dynamic client registration, PKCE). Personal tokens work for Claude Desktop, Claude Code and agents, but not for those two.
+
+**Decision.** Build a small OAuth 2.1 server inside `clarumen-api` (`services/oauth.py`, migration 0293) on top of magic-link login, rather than adding an identity provider. Public clients with PKCE S256 only, single-use 5-minute codes, 1-hour access tokens, 30-day refresh tokens rotated on use with reuse detection, SHA-256 storage, exact redirect URI match, and the same `may_use_mcp` check as personal tokens on consent and every call. The consent screen names an app only from its redirect host. Consent wording approved by the owner on 2026-12-11, with a legal read of the outside-the-EU disclosure before anyone beyond the owner and a trusted tester connects.
+
+**Consequences.** No new vendor or data processor. Client ID metadata documents and browser CORS on `/oauth/*` are not supported yet; both are additive. A security-auditor pass on the flow is due before launch.
+

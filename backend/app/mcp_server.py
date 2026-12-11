@@ -61,7 +61,15 @@ from app.models.job import Job, JobEvent
 from app.models.mcp_tool_call import MCPToolCall
 from app.models.platform import PlatformConfig
 from app.models.strategy import CareerBaseDoc, CareerBrief, MasterCV, PositioningDoc
-from app.services import capture, job_dedup, mcp_auth, profile_preferences, rate_limit, url_fetch
+from app.services import (
+    capture,
+    job_dedup,
+    mcp_auth,
+    oauth,
+    profile_preferences,
+    rate_limit,
+    url_fetch,
+)
 from app.services.url_safety import safe_http_url
 
 log = logging.getLogger(__name__)
@@ -112,13 +120,21 @@ mcp = MCPServer("Clarumen", instructions=INSTRUCTIONS, version="0.2.0")
 
 
 class _Identity:
-    __slots__ = ("account_id", "token_id", "scopes", "client_name")
+    """Who is calling: a personal token (token_id) or an OAuth grant (grant_id)."""
+
+    __slots__ = ("account_id", "token_id", "grant_id", "scopes", "client_name")
 
     def __init__(
-        self, account_id: UUID, token_id: UUID, scopes: frozenset[str], client_name: str = ""
+        self,
+        account_id: UUID,
+        token_id: UUID | None,
+        scopes: frozenset[str],
+        client_name: str = "",
+        grant_id: UUID | None = None,
     ):
         self.account_id = account_id
         self.token_id = token_id
+        self.grant_id = grant_id
         self.scopes = scopes
         self.client_name = client_name
 
@@ -141,6 +157,7 @@ def _audit(ident: _Identity, tool: str, ok: bool, error_code: str | None, starte
             MCPToolCall(
                 account_id=ident.account_id,
                 token_id=ident.token_id,
+                grant_id=ident.grant_id,
                 tool=tool,
                 ok=ok,
                 error_code=error_code,
@@ -1103,15 +1120,29 @@ def _resolve(raw: str) -> tuple[str, _Identity | None]:
     """('ok', identity) / ('unauthorized', None) / ('rate_limited', None)."""
     db = SessionLocal()
     try:
-        found = mcp_auth.resolve_token(db, raw)
-        if found is None:
-            return "unauthorized", None
-        token, account = found
-        ident = _Identity(account.id, token.id, frozenset(token.scope_set), token.name)
+        if raw.startswith(oauth.ACCESS_PREFIX):
+            resolved = oauth.resolve_access_token(db, raw)
+            if resolved is None:
+                return "unauthorized", None
+            name, _ = oauth.display_name(resolved.client)
+            ident = _Identity(
+                resolved.account.id,
+                None,
+                resolved.grant.scope_set,
+                name,
+                grant_id=resolved.grant.id,
+            )
+        else:
+            found = mcp_auth.resolve_token(db, raw)
+            if found is None:
+                return "unauthorized", None
+            token, account = found
+            ident = _Identity(account.id, token.id, frozenset(token.scope_set), token.name)
     finally:
         db.close()
+    bucket = str(ident.token_id or ident.grant_id)
     try:
-        rate_limit.check_keyed("mcp_token", str(ident.token_id), MAX_REQUESTS_PER_MINUTE, 60)
+        rate_limit.check_keyed("mcp_token", bucket, MAX_REQUESTS_PER_MINUTE, 60)
     except HTTPException:
         return "rate_limited", None
     return "ok", ident
@@ -1133,6 +1164,16 @@ async def _json(send: Send, status: int, body: dict, headers: list[tuple[bytes, 
     await send({"type": "http.response.body", "body": payload})
 
 
+def _base_url(scope: Scope) -> str:
+    """scheme://host of this request, used only when API_BASE_URL is unset."""
+    host = ""
+    for key, value in scope.get("headers") or []:
+        if key == b"host":
+            host = value.decode("latin-1")
+            break
+    return f"{scope.get('scheme', 'https')}://{host or 'localhost'}"
+
+
 class MCPAuthApp:
     """ASGI endpoint for /mcp: bearer token in, MCP session manager out."""
 
@@ -1147,7 +1188,7 @@ class MCPAuthApp:
         scheme, _, raw = auth.partition(" ")
         raw = raw.strip()
         if scheme.lower() != "bearer" or not raw:
-            await self._unauthorized(send)
+            await self._unauthorized(scope, send)
             return
         outcome, ident = await anyio.to_thread.run_sync(_resolve, raw)
         if outcome == "rate_limited":
@@ -1159,7 +1200,7 @@ class MCPAuthApp:
             )
             return
         if ident is None:
-            await self._unauthorized(send)
+            await self._unauthorized(scope, send)
             return
         if _manager is None:  # app lifespan not running
             await _json(send, 503, {"error": "unavailable"}, [])
@@ -1168,7 +1209,10 @@ class MCPAuthApp:
         await _manager.handle_request(scope, receive, send)
 
     @staticmethod
-    async def _unauthorized(send: Send) -> None:
+    async def _unauthorized(scope: Scope, send: Send) -> None:
+        # resource_metadata lets an MCP client find the OAuth server (RFC 9728).
+        meta = f"{oauth.issuer(_base_url(scope))}/.well-known/oauth-protected-resource/mcp"
+        challenge = f'Bearer realm="clarumen", error="invalid_token", resource_metadata="{meta}"'
         await _json(
             send,
             401,
@@ -1176,7 +1220,7 @@ class MCPAuthApp:
                 "error": "invalid_token",
                 "message": "Missing, unknown or revoked Clarumen token, or MCP access is off.",
             },
-            [(b"www-authenticate", b'Bearer realm="clarumen", error="invalid_token"')],
+            [(b"www-authenticate", challenge.encode("latin-1"))],
         )
 
 

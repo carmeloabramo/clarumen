@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import _emit_auth_event
 from app.api.deps import current_account
+from app.api.oauth import OAuthAppOut, list_apps
 from app.db import get_db
 from app.models.account import Account
 from app.models.mcp_token import MCPToken
@@ -45,6 +46,8 @@ class ConnectedAppsOut(BaseModel):
     available: bool
     scopes: list[str]
     tokens: list[TokenOut]
+    #: Apps connected through the consent screen (OAuth, 0293).
+    oauth_apps: list[OAuthAppOut] = []
 
 
 class TokenCreate(BaseModel):
@@ -76,6 +79,7 @@ def list_connected_apps(
         available=mcp_auth.may_use_mcp(db, account),
         scopes=list(mcp_auth.SCOPES),
         tokens=[_out(t) for t in mcp_auth.active_tokens(db, account.id)],
+        oauth_apps=list_apps(db, account.id),
     )
 
 

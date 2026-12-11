@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0292`.**
+**Current migration head: `0293`.**
+
+> `0293` (2026-12-11) OAuth 2.1 for `/mcp`: `oauth_clients` (dynamic registration, not personal data), `oauth_codes` (5 min, single use, PKCE S256), `oauth_grants` (one live per account and client, partial unique index), `oauth_tokens` (access 1 h, refresh 30 d, rotated; SHA-256 only). Codes and grants CASCADE on `accounts.id`, tokens on their grant. `mcp_tool_calls.grant_id` (SET NULL). Phase 1b, PR 8.
 
 > `0292` (2026-12-11) `profile_consolidate` v2: the nightly pass prompt now describes the `note_saved`, `job_note_saved` and `test_result_added` signals (a saved note counts as an explicit statement; one dated core entry per outside test, newest replaces older; a test result alone never becomes a preference; the sensitive-topics ban names notes). Owner sign-off 2026-12-11. Hash-guarded like 0285, but a hand-edited live body is skipped with a warning instead of failing the deploy. Model pin unchanged. Phase 1a, PR 6.
 

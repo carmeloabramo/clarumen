@@ -27,6 +27,8 @@ from app.api.jobs import router as jobs_router
 from app.api.leads import router as leads_router
 from app.api.mock_interview import router as mock_interview_router
 from app.api.model_lab import router as model_lab_router
+from app.api.oauth import public_router as oauth_public_router
+from app.api.oauth import router as oauth_router
 from app.api.personality import router as personality_router
 from app.api.practice import actions_router as practice_actions_router
 from app.api.practice import client_router as practice_client_router
@@ -271,6 +273,9 @@ app.include_router(jobs_router, prefix="/api")
 app.include_router(leads_router, prefix="/api")
 app.include_router(mock_interview_router, prefix="/api")
 app.include_router(profile_router, prefix="/api")
+app.include_router(oauth_router, prefix="/api")
+# OAuth 2.1 for /mcp: well-known metadata and /oauth/* at the API root.
+app.include_router(oauth_public_router)
 # MCP server (Phase 0, dark until platform_config.mcp_enabled + per-account
 # checkbox). A plain route, not a Mount, so "/mcp" never redirects to "/mcp/".
 # Bearer token only; see app/mcp_server.py.
