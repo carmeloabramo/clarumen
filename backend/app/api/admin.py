@@ -475,6 +475,10 @@ class AdminAccountOut(BaseModel):
     llm_cost_cents_30d: int = 0
     jobs_total: int = 0
     last_active_at: datetime | None = None
+    #: When the account first opened a sign-in link. NULL = the address was
+    #: typed into the sign-up form but the link was never clicked (the row is
+    #: created at /auth/request), so the person has never been inside the app.
+    first_verified_at: datetime | None = None
 
 
 class AccountDeletePreview(BaseModel):
@@ -562,6 +566,7 @@ def list_accounts(
             llm_cost_cents_30d=usage_30d.get(a.id, (0, 0))[1],
             jobs_total=jobs_totals.get(a.id, 0),
             last_active_at=last_active.get(a.id),
+            first_verified_at=a.first_verified_at,
         )
         for a in accounts
     ]
@@ -672,8 +677,9 @@ def update_account(
         subscription_status=a.subscription_status,
         plan_tier=a.plan_tier,
         billing_exempt=a.billing_exempt,
-            mcp_access=a.mcp_access,
+        mcp_access=a.mcp_access,
         created_at=a.created_at,
+        first_verified_at=a.first_verified_at,
     )
 
 

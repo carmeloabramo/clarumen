@@ -288,6 +288,12 @@ def update_me(
         raise HTTPException(status_code=404, detail="Account not found")
     # Name parts: a provided empty/whitespace string clears the part; None leaves
     # it unchanged. `name` is re-derived from the parts whenever either is touched.
+    # The first name is required once set: a blank one can't clear it (the app
+    # asks every nameless account for one, so clearing it would only bring the
+    # prompt back). A blank first name on an account that has none is a no-op,
+    # so a profile form saved before the name is filled in still saves the rest.
+    if body.first_name is not None and not body.first_name.strip() and (a.first_name or "").strip():
+        raise HTTPException(status_code=422, detail="First name is required.")
     name_touched = False
     for attr in ("first_name", "last_name"):
         val = getattr(body, attr)

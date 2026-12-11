@@ -3131,5 +3131,13 @@
     "allowanceNoDate": "Hai esaurito la disponibilità AI di questo mese. Candidature, note, CV ed export continuano a funzionare.",
     "platform": "Le funzioni AI sono in pausa per poco. Riprova più tardi.",
     "runningLow": "Hai usato gran parte della disponibilità AI di questo mese. Si rinnova il {{date}}."
+  },
+  "nameGate": {
+    "title": "Come ti chiami?",
+    "body": "Il tuo nome compare in cima a ogni CV e lettera di presentazione che Clarumen scrive per te. Puoi cambiarlo in seguito in La tua carriera.",
+    "firstName": "Nome",
+    "lastName": "Cognome",
+    "save": "Continua",
+    "saving": "Salvataggio…"
   }
 }

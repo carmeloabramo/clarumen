@@ -3131,5 +3131,13 @@
     "allowanceNoDate": "You've used this month's AI allowance. Your applications, notes, CVs and exports keep working.",
     "platform": "AI features are paused for a short while. Please try again later.",
     "runningLow": "You've used most of this month's AI allowance. It renews on {{date}}."
+  },
+  "nameGate": {
+    "title": "What should we call you?",
+    "body": "Your name goes at the top of every CV and cover letter Clarumen writes for you. You can change it later in Your Career.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "save": "Continue",
+    "saving": "Saving…"
   }
 }

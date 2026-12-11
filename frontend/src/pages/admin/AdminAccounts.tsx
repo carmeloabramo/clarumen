@@ -45,6 +45,7 @@ export type AdminAccount = {
   llm_cost_cents_30d: number
   jobs_total: number
   last_active_at: string | null
+  first_verified_at?: string | null
 }
 
 type DeletePreview = {
@@ -287,7 +288,17 @@ export default function AdminAccounts() {
   ) => {
     try {
       const updated = await api.patch<AdminAccount>(`/admin/accounts/${id}`, body)
-      setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...updated } : a)))
+      // Merge only the flags this PATCH can change. The PATCH response carries
+      // no usage stats, so spreading the whole object reset the row's calls,
+      // cost, jobs and last-active to their 0/"Never" defaults until reload.
+      const { is_admin, is_practitioner, subscription_status, plan_tier, billing_exempt, mcp_access } = updated
+      setAccounts((prev) =>
+        prev.map((a) =>
+          a.id === id
+            ? { ...a, is_admin, is_practitioner, subscription_status, plan_tier, billing_exempt, mcp_access }
+            : a,
+        ),
+      )
       toast.success('Updated')
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Update failed')
@@ -373,7 +384,23 @@ export default function AdminAccounts() {
                 {expanded.has(a.id) ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </TableCell>
               <TableCell>
-                <span className="font-medium text-foreground">{a.name || '(no name)'}</span>
+                {a.name ? (
+                  <span className="font-medium text-foreground">{a.name}</span>
+                ) : (
+                  // No name yet: the app asks for one on their next visit. The
+                  // email local part is a stand-in so the row stays readable.
+                  <span className="text-muted-foreground italic" title="No name yet. They'll be asked for one on their next visit.">
+                    {a.email.split('@')[0]}
+                  </span>
+                )}
+                {!a.first_verified_at && (
+                  <span
+                    className="ml-2 inline-block rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground"
+                    title="Asked for a sign-in link but never opened it, so they have never been inside the app."
+                  >
+                    link not opened
+                  </span>
+                )}
               </TableCell>
               <TableCell className="text-muted-foreground text-xs">{a.email}</TableCell>
               <TableCell className="text-muted-foreground">{formatDate(a.created_at)}</TableCell>
