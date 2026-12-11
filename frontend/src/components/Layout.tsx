@@ -35,6 +35,7 @@ import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import FeedbackDialog from './FeedbackDialog'
 import DemoBanner from './DemoBanner'
+import NameGate, { needsName } from './NameGate'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -321,6 +322,8 @@ export default function Layout() {
         initialKind={feedbackKind}
         defaultEmail={ctx.account?.email}
       />
+
+      {me && needsName(me) && <NameGate account={me} onSaved={setMe} />}
 
       <Toaster />
     </div>

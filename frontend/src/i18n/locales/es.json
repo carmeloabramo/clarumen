@@ -3131,5 +3131,13 @@
     "allowanceNoDate": "Has usado la asignación de IA de este mes. Tus candidaturas, notas, CV y exportaciones siguen funcionando.",
     "platform": "Las funciones de IA están en pausa un momento. Inténtalo de nuevo más tarde.",
     "runningLow": "Has usado la mayor parte de la asignación de IA de este mes. Se renueva el {{date}}."
+  },
+  "nameGate": {
+    "title": "¿Cómo te llamas?",
+    "body": "Tu nombre aparece en la parte superior de cada CV y carta de presentación que Clarumen escribe para ti. Puedes cambiarlo más adelante en Tu carrera.",
+    "firstName": "Nombre",
+    "lastName": "Apellidos",
+    "save": "Continuar",
+    "saving": "Guardando…"
   }
 }
