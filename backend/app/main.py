@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.routing import Route
 
 from app.api.accounts import router as accounts_router
 from app.api.admin import router as admin_router
@@ -15,6 +16,7 @@ from app.api.background import router as background_router
 from app.api.billing import router as billing_router
 from app.api.career_base import router as career_base_router
 from app.api.coach import router as coach_router
+from app.api.connected_apps import router as connected_apps_router
 from app.api.demo import admin_router as demo_admin_router
 from app.api.demo import router as demo_router
 from app.api.feedback import router as feedback_router
@@ -30,6 +32,7 @@ from app.api.practice import client_router as practice_client_router
 from app.api.practice import router as practice_router
 from app.api.profile import router as profile_router
 from app.api.strategy import router as strategy_router
+from app.mcp_server import mcp_endpoint, run_session_manager
 from app.observability import init_sentry
 
 # ── Structured logging (Bucket A A13) ─────────────────────────────────────────
@@ -116,8 +119,10 @@ async def lifespan(_: FastAPI):
     reaper re-queues expired leases (services/assessment_queue.py) —
     instead of depending on this API process restarting.
     """
-    yield
-    # No startup/shutdown work today. Add here if/when needed.
+    # The MCP endpoint's session manager owns a task group for the life of
+    # the process (app/mcp_server.py). Stateless, so nothing to drain.
+    async with run_session_manager():
+        yield
 
 
 # The interactive docs and the OpenAPI schema publish the full route map —
@@ -251,6 +256,7 @@ app.include_router(background_router, prefix="/api")
 app.include_router(billing_router, prefix="/api")
 app.include_router(career_base_router, prefix="/api")
 app.include_router(coach_router, prefix="/api")
+app.include_router(connected_apps_router, prefix="/api")
 app.include_router(feedback_router, prefix="/api")
 app.include_router(funnel_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
@@ -263,6 +269,10 @@ app.include_router(jobs_router, prefix="/api")
 app.include_router(leads_router, prefix="/api")
 app.include_router(mock_interview_router, prefix="/api")
 app.include_router(profile_router, prefix="/api")
+# MCP server (Phase 0, dark until platform_config.mcp_enabled + per-account
+# checkbox). A plain route, not a Mount, so "/mcp" never redirects to "/mcp/".
+# Bearer token only; see app/mcp_server.py.
+app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint, methods=["GET", "POST", "DELETE"]))
 
 
 @app.get("/")

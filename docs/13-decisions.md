@@ -9672,3 +9672,13 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Decision.** `_extract_json(repair=True)` retries a failed parse through `_repair_json`, which fixes only those three slips, each at the parser's error position, keeping every word, and logs a warning naming the fixes. Opt-in: only the three coach summary parse points pass it; the other ~10 callers still raise. A missing comma (the parser stops on the next key's quote) is not repaired, because escaping there merges two fields.
 
 **Consequences.** All five real failures parse with every field intact (checked against the batch outputs). A wrong repair could save altered text instead of showing an error; the guard above and the log line (`_extract_json repaired malformed JSON`) are the mitigations. Schema-enforced output (Phase 4) remains the root fix; drop this path once that lands.
+
+## 2026-12-11 — MCP server: access is a per-account admin checkbox
+
+**Status.** Accepted
+
+**Context.** Clarumen is getting an MCP server so users can read and add to their Clarumen data from their own AI (Claude, ChatGPT, agents such as Hermes). Plan: https://claude.ai/artifact/VUNjeT5h7m2XryLocLMvrA. Access was first scoped as Pro-only, then as paying subscribers only. Neither works during the invite-only beta: `PAYMENTS_ENABLED` is off, so nobody can pay, and `require_plan` lets `billing_exempt` (beta and comp) accounts through.
+
+**Decision.** The owner decided on 2026-12-11 that access is an admin decision: `accounts.mcp_access`, ticked per user in Admin -> Users and audited as `mcp_access_changed`, independent of `plan_tier` and billing. A platform kill switch `platform_config.mcp_enabled` sits above it. Both ship off (migration 0288), and every MCP PR merges dark.
+
+**Consequences.** Testers can be given access without touching their plan. Whether paying users should get it automatically is open until payments go live. The MCP endpoint (Phase 0, PR 3) must check both flags on every call, plus good standing.

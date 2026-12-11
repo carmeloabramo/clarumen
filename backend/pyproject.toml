@@ -46,6 +46,10 @@ dependencies = [
     # Model lab test-suite fixtures (app/model_lab_fixtures/*.yaml). Already in
     # the lock via uvicorn[standard]; declared because we import it directly.
     "pyyaml>=6.0",
+    # MCP server (Phase 0, 2026-12-11): the official Python SDK, mounted at
+    # /mcp in app/mcp_server.py. Capped below the next major so a lock refresh
+    # cannot pull a breaking release.
+    "mcp>=2.3,<3",
 ]
 
 [project.optional-dependencies]

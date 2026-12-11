@@ -7,6 +7,7 @@ import { WithdrawalFunction } from '../components/WithdrawalFunction'
 import { invalidateAccount } from '../hooks/useAccount'
 import { MyCoachSection } from '../components/practice/MyCoachSection'
 import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
+import ConnectedAppsPanel, { useConnectedApps } from '../components/ConnectedAppsPanel'
 import { isDemoAccountError } from '@/lib/demo'
 import DeleteAccountModal from '../components/DeleteAccountModal'
 import { Account } from '../types'
@@ -39,7 +40,7 @@ import { PageHeader } from '@/components/app/PageHeader'
 import { SectionCard } from '@/components/app/SectionCard'
 import { cn } from '@/lib/utils'
 
-type SectionId = 'profile' | 'language' | 'privacy' | 'sessions' | 'billing' | 'danger'
+type SectionId = 'profile' | 'language' | 'privacy' | 'sessions' | 'connected' | 'billing' | 'danger'
 
 /** One settings card. The canvas draws each group as its own sheet; `danger`
  * tints the only one whose action cannot be undone. `id` feeds both the
@@ -87,6 +88,7 @@ export default function Settings() {
   const [revokingCoachConsent, setRevokingCoachConsent] = useState(false)
   const [savingProfileLearning, setSavingProfileLearning] = useState(false)
   const [portalPending, setPortalPending] = useState(false)
+  const connectedApps = useConnectedApps()
 
   // Granting lived only inside the mood check-in card on Today, which hides
   // itself once you have logged or skipped for the day — so after a
@@ -481,6 +483,14 @@ export default function Settings() {
           <SettingsSection id="sessions" title={t('settingsSessions.heading')}>
             <ActiveSessionsPanel />
           </SettingsSection>
+
+          {/* Connected apps (MCP). Only for accounts an admin gave MCP access,
+              or that still hold tokens from when they had it. */}
+          {connectedApps.data && (connectedApps.data.available || connectedApps.data.tokens.length > 0) && (
+            <SettingsSection id="connected" title={t('settingsConnectedApps.heading')}>
+              <ConnectedAppsPanel data={connectedApps.data} reload={connectedApps.reload} />
+            </SettingsSection>
+          )}
 
           {/* Billing. The portal link is not a convenience: Dutch consumer law
               (Wet van Dam) requires cancellation to be available in the same

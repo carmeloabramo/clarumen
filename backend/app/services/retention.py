@@ -74,6 +74,8 @@ from app.models.auth_session import AuthSession
 from app.models.coach_memory import CoachMemoryEntry
 from app.models.coach_session import CoachSession
 from app.models.event import Event
+from app.models.mcp_token import MCPToken
+from app.models.mcp_tool_call import MCPToolCall
 from app.models.profile_preference import ProfilePreference
 from app.models.profile_signal import ProfileSignal
 from app.services.injection_filter import ERASED_MARKER, EXPIRED_MARKER
@@ -130,6 +132,29 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
             delete(AuthSession).where(
                 AuthSession.revoked_at.is_not(None),
                 AuthSession.revoked_at < session_cutoff,
+            )
+        ).rowcount
+        or 0
+    )
+
+    # Revoked MCP personal access tokens (0289): same 90-day window as
+    # revoked sessions; the create/revoke events stay in auth_events.
+    deleted_mcp_tokens = (
+        db.execute(
+            delete(MCPToken).where(
+                MCPToken.revoked_at.is_not(None),
+                MCPToken.revoked_at < session_cutoff,
+            )
+        ).rowcount
+        or 0
+    )
+
+    # MCP tool-call audit rows (0290): tool name and outcome only, kept as
+    # long as auth events.
+    mcp_calls_deleted = (
+        db.execute(
+            delete(MCPToolCall).where(
+                MCPToolCall.created_at < now - timedelta(days=EVENTS_RETENTION_DAYS)
             )
         ).rowcount
         or 0
@@ -238,6 +263,8 @@ def sweep(db: Session, *, now: datetime | None = None) -> dict[str, int]:
     counts = {
         "auth_events_anonymised": anonymised,
         "revoked_sessions_deleted": deleted_sessions,
+        "revoked_mcp_tokens_deleted": deleted_mcp_tokens,
+        "mcp_tool_calls_deleted": mcp_calls_deleted,
         "analytics_events_anonymised": analytics_anonymised,
         "coach_sessions_deleted": coach_sessions_deleted,
         "coach_memory_entries_deleted": memory_entries_deleted,

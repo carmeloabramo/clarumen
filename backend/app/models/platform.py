@@ -73,6 +73,11 @@ class PlatformConfig(Base):
     coach_auto_synthesis: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # MCP kill switch (migration 0288). Off = the MCP endpoint serves nobody,
+    # whatever accounts.mcp_access says. Admin -> Settings.
+    mcp_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now(), nullable=False
     )
