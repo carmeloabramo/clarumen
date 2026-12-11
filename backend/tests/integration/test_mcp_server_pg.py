@@ -160,6 +160,8 @@ def test_initialize_and_list_tools_with_a_token(db, make_account, client) -> Non
     assert names == {
         "get_my_profile", "list_jobs", "get_job", "add_job",
         "save_note", "add_test_result", "list_notes",
+        "add_jobs", "get_career_base", "list_achievements", "get_master_cv",
+        "get_career_brief", "get_job_documents", "list_commitments",
     }
 
 
@@ -449,3 +451,224 @@ def test_get_job_waits_for_a_running_assessment(db, make_account, client, monkey
     out, _ = _call(client, raw, "get_job", job_id=str(job.id), wait_seconds=25)
     assert time.monotonic() - started < 2
     assert out["assessment"] == "Strong fit." and "next_step" not in out
+
+
+# ── PR 7: read tools, add_jobs, resources, prompts ────────────────────────────
+
+
+def _rpc(client, raw: str, method: str, params: dict | None = None) -> dict:
+    r = client.post(
+        "/mcp",
+        headers=_headers(raw),
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}},
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _career(db, acct, tag: str):
+    from datetime import date
+
+    from app.models.achievement import Achievement
+    from app.models.career_role import CareerRole
+    from app.models.coach_commitment import CoachCommitment
+    from app.models.coach_session import CoachSession
+    from app.models.strategy import CareerBaseDoc, CareerBrief, MasterCV, PositioningDoc
+
+    role = CareerRole(
+        account_id=acct.id, title=f"Head of Ops {tag}", company="Acme",
+        start_date=date(2020, 1, 1), summary="Ran ops.", summary_bullets=["Cut costs 20%"],
+    )
+    db.add(role)
+    db.flush()
+    db.add(Achievement(
+        account_id=acct.id, role_id=role.id, title=f"Cut costs {tag}",
+        context="Budget squeeze", metric="20% in a year", skills=["ops"],
+    ))
+    db.add(CareerBaseDoc(account_id=acct.id, content_md=f"Career base {tag}"))
+    db.add(PositioningDoc(account_id=acct.id, content_md=f"Positioning {tag}"))
+    db.add(MasterCV(account_id=acct.id, variant="ops", title=f"Ops CV {tag}",
+                    content_md=f"# CV {tag}"))
+    db.add(CareerBrief(account_id=acct.id, content_md=f"Brief {tag}"))
+    session = CoachSession(account_id=acct.id)
+    db.add(session)
+    db.flush()
+    db.add(CoachCommitment(
+        account_id=acct.id, coach_session_id=session.id, context="career",
+        next_step=f"Call Anna {tag}", due="Friday",
+    ))
+    db.add(CoachCommitment(
+        account_id=acct.id, coach_session_id=session.id, context="career",
+        next_step=f"Old step {tag}", status="reviewed", review_kind="done",
+    ))
+    db.commit()
+
+
+def test_read_tools_return_only_the_callers_data(db, make_account, client) -> None:
+    me, other = make_account(), make_account()
+    _career(db, me, "mine")
+    _career(db, other, "theirs")
+    raw = _token(db, me)
+
+    base, err = _call(client, raw, "get_career_base")
+    assert err is None
+    assert [r["title"] for r in base["roles"]] == ["Head of Ops mine"]
+    assert base["roles"][0]["bullets"] == ["Cut costs 20%"]
+    assert base["career_base"] == "Career base mine" and base["positioning"] == "Positioning mine"
+
+    ach, _ = _call(client, raw, "list_achievements")
+    assert [(a["title"], a["role"], a["result"]) for a in ach["achievements"]] == [
+        ("Cut costs mine", "Head of Ops mine at Acme", "20% in a year")
+    ]
+
+    listing, _ = _call(client, raw, "get_master_cv")
+    assert [m["title"] for m in listing["master_cvs"]] == ["Ops CV mine"]
+    cv, _ = _call(client, raw, "get_master_cv", variant="ops")
+    assert cv["cv_markdown"] == "# CV mine"
+    _, err = _call(client, raw, "get_master_cv", variant="nope")
+    assert "No master CV" in err
+
+    brief, _ = _call(client, raw, "get_career_brief")
+    assert brief["career_brief"] == "Brief mine"
+
+    steps, _ = _call(client, raw, "list_commitments")
+    assert [s["next_step"] for s in steps["next_steps"]] == ["Call Anna mine"]
+    steps, _ = _call(client, raw, "list_commitments", include_reviewed=True)
+    assert {s["next_step"] for s in steps["next_steps"]} == {"Call Anna mine", "Old step mine"}
+
+
+def test_empty_account_gets_empty_answers(db, make_account, client) -> None:
+    raw = _token(db, make_account())
+    base, _ = _call(client, raw, "get_career_base")
+    assert base == {"roles": [], "career_base": None, "positioning": None}
+    brief, _ = _call(client, raw, "get_career_brief")
+    assert brief["career_brief"] is None and "no career brief" in brief["note"]
+
+
+def test_job_documents_are_scoped_and_need_jobs_read(db, make_account, client) -> None:
+    me, other = make_account(), make_account()
+    mine = _job(db, me, tailored_cv_md="# Tailored", cover_letter_md="Dear team")
+    theirs = _job(db, other)
+    raw = _token(db, me)
+    docs, err = _call(client, raw, "get_job_documents", job_id=str(mine.id))
+    assert err is None
+    assert docs["tailored_cv"] == "# Tailored" and docs["cover_letter"] == "Dear team"
+    assert docs["interview_prep"] is None
+    _, err = _call(client, raw, "get_job_documents", job_id=str(theirs.id))
+    assert "No job" in err
+    profile_only = _token(db, me, scopes=["profile:read"])
+    _, err = _call(client, profile_only, "get_job_documents", job_id=str(mine.id))
+    assert "jobs:read" in err
+    _, err = _call(client, profile_only, "list_achievements")
+    assert err is None
+
+
+def test_list_jobs_added_since_and_assessment_status(db, make_account, client) -> None:
+    from datetime import UTC, datetime
+
+    acct = make_account()
+    old = _job(db, acct, title="Old", assessment_status="succeeded")
+    old.created_at = datetime(2026, 1, 1, tzinfo=UTC)
+    db.commit()
+    _job(db, acct, title="New", assessment_status="failed")
+    raw = _token(db, acct)
+    out, _ = _call(client, raw, "list_jobs", added_since="2026-06-01")
+    assert [j["title"] for j in out["jobs"]] == ["New"]
+    out, _ = _call(client, raw, "list_jobs", assessment_status="succeeded")
+    assert [j["title"] for j in out["jobs"]] == ["Old"]
+    _, err = _call(client, raw, "list_jobs", assessment_status="done")
+    assert "Unknown assessment_status" in err
+    _, err = _call(client, raw, "list_jobs", added_since="last week")
+    assert "added_since" in err
+
+
+@pytest.fixture()
+def numbered_normalizer(monkeypatch):
+    from app.api import jobs as jobs_api
+
+    def _norm(_db, _aid, text_):
+        return {"title": text_.split(".")[0], "company": "Acme"}
+
+    monkeypatch.setattr(jobs_api.normalizer, "normalize_ad", _norm)
+
+
+@pytest.fixture()
+def daily_cap(db):
+    row = db.get(PlatformConfig, 1)
+    saved = row.mcp_daily_job_cap
+
+    def _set(n: int) -> None:
+        db.get(PlatformConfig, 1).mcp_daily_job_cap = n
+        db.commit()
+
+    yield _set
+    db.get(PlatformConfig, 1).mcp_daily_job_cap = saved
+    db.commit()
+
+
+def test_add_jobs_reports_each_item_in_order(db, make_account, client, numbered_normalizer):
+    acct = make_account()
+    raw = _token(db, acct)
+    first, _ = _call(client, raw, "add_job", source_url=GH, job_text="Role zero. " * 3)
+    out, err = _call(
+        client, raw, "add_jobs",
+        jobs=[
+            {"job_text": "Role one. A product job in Milan."},
+            {"source_url": "https://boards.greenhouse.io/adyen/jobs/8360175"},
+            {},
+            {"job_text": "Role two. A strategy job in Rome."},
+        ],
+    )
+    assert err is None
+    assert (out["added"], out["already_in_your_list"], out["failed"]) == (2, 1, 1)
+    r = out["results"]
+    assert r[0]["added"] and r[0]["title"] == "Role one"
+    assert r[1]["already_in_your_list"] and r[1]["id"] == first["id"]
+    assert r[2]["error_code"] == "bad_input"
+    assert r[3]["added"] and r[3]["title"] == "Role two"
+    assert _jobs_added(db, acct) == (3, 3)
+    assert _audit(db, acct)[-1] == ("add_jobs", True, None)
+
+
+def test_add_jobs_stops_at_the_daily_cap(
+    db, make_account, client, numbered_normalizer, daily_cap
+):
+    daily_cap(2)
+    acct = make_account()
+    out, err = _call(
+        client, _token(db, acct), "add_jobs",
+        jobs=[{"job_text": f"Role {i}. A job ad with enough text."} for i in range(4)],
+    )
+    assert err is None
+    assert out["added"] == 2
+    assert [x.get("error_code") for x in out["results"]] == [None, None, "daily_cap", "daily_cap"]
+    assert _jobs_added(db, acct) == (2, 2)
+
+
+def test_add_jobs_takes_at_most_ten(db, make_account, client) -> None:
+    acct = make_account()
+    _, err = _call(
+        client, _token(db, acct), "add_jobs", jobs=[{"job_text": "x" * 20}] * 11
+    )
+    assert "at most 10" in err
+    assert _jobs_added(db, acct) == (0, 0)
+
+
+def test_prompts_and_job_resource(db, make_account, client) -> None:
+    me, other = make_account(), make_account()
+    raw = _token(db, me)
+    names = {p["name"] for p in _rpc(client, raw, "prompts/list")["result"]["prompts"]}
+    assert names == {"interview_debrief", "save_my_thoughts", "weekly_review"}
+    got = _rpc(client, raw, "prompts/get",
+               {"name": "interview_debrief", "arguments": {"company": "Adyen"}})
+    assert "with Adyen" in got["result"]["messages"][0]["content"]["text"]
+
+    job = _job(db, me, assessment_md="Strong fit.", fit_score=8, tier="A")
+    res = _rpc(client, raw, "resources/read", {"uri": f"clarumen://jobs/{job.id}"})
+    body = res["result"]["contents"][0]["text"]
+    assert body.startswith("# Head of Product at Acme")
+    assert "Strong fit." in body and "<job_ad>" in body
+
+    theirs = _job(db, other)
+    res = _rpc(client, raw, "resources/read", {"uri": f"clarumen://jobs/{theirs.id}"})
+    assert "error" in res
