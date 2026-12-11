@@ -96,7 +96,7 @@ const PAGE_TITLE_KEY = {
 type AdminPath = keyof typeof PAGE_TITLE_KEY
 
 // Admin pages that use the whole main area instead of the centred column.
-const FULL_WIDTH_PATHS = new Set(['/admin/prompts', '/admin/settings'])
+const FULL_WIDTH_PATHS = new Set(['/admin/prompts', '/admin/settings', '/admin/accounts'])
 
 export default function AdminShell() {
   const { t } = useTranslation()
@@ -211,8 +211,9 @@ export default function AdminShell() {
         </header>
         <main className="flex-1 overflow-auto p-6">
           {/* One readable max-width for most admin pages. Prompts (a
-              master-detail editor) and Settings (label column + field grid)
-              lay themselves out and use the full width. */}
+              master-detail editor), Settings (label column + field grid) and
+              Accounts (a 14-column table) lay themselves out and use the full
+              width; the table scrolls only when the viewport is too narrow. */}
           <div className={FULL_WIDTH_PATHS.has(location.pathname) ? undefined : 'mx-auto w-full max-w-6xl'}>
             <Suspense fallback={<AdminContentFallback />}>
               <Outlet />
