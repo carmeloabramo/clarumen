@@ -2,8 +2,10 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0288`.**
+**Current migration head: `0289`.**
 
+> `0289` (2026-12-11) `mcp_tokens`: personal access tokens for the MCP server (Settings -> Connected apps). `token_hash` (SHA-256, unique; the raw `clm_…` token is shown once and never stored), `token_prefix` for display, space-separated `scopes` (`profile:read jobs:read jobs:write`), `last_used_at` (bumped at most once a minute), `revoked_at`. CASCADE on `accounts.id`; revoked rows swept after 90 days. Excluded from the GDPR export (credential hashes, listed live in Settings). Phase 0, PR 2.
+>
 > `0288` (2026-12-11) MCP access: `accounts.mcp_access` (bool, default false; the "MCP" checkbox in Admin -> Users, audited as `mcp_access_changed`) and `platform_config.mcp_enabled` (bool, default false; the kill switch in Admin -> Settings). Both ship off. Access is an admin decision, deliberately not derived from `plan_tier` or billing. Phase 0, PR 1 of the MCP server plan.
 >
 > `0287` (2026-12-09) `llm_usage.prompt_kind` (VARCHAR(40), nullable) and `llm_usage.prompt_version` (INT, nullable): which prompt and which `prompt_templates.version` a call ran, filled by `call()` / `call_stream()` when the caller passes `prompt_kind`; NULL for bypass agents and older rows. Ties cost / failure-rate changes to prompt bumps (eval-driven prompts plan, Phase 1). Additive, nullable, no default, `lock_timeout 5s`.

@@ -23,6 +23,7 @@ EXCLUDED = {
     "auth_sessions": "listed live on the Settings sessions screen",
     "magic_tokens": "short-lived credential hashes",
     "email_change_tokens": "short-lived credential hashes",
+    "mcp_tokens": "credential hashes; listed live on Settings -> Connected apps",
     "llm_usage": "internal cost accounting",
     "events": "internal product analytics",
     "agent_refusals": "safety-moderation record",

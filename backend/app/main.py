@@ -15,6 +15,7 @@ from app.api.background import router as background_router
 from app.api.billing import router as billing_router
 from app.api.career_base import router as career_base_router
 from app.api.coach import router as coach_router
+from app.api.connected_apps import router as connected_apps_router
 from app.api.demo import admin_router as demo_admin_router
 from app.api.demo import router as demo_router
 from app.api.feedback import router as feedback_router
@@ -251,6 +252,7 @@ app.include_router(background_router, prefix="/api")
 app.include_router(billing_router, prefix="/api")
 app.include_router(career_base_router, prefix="/api")
 app.include_router(coach_router, prefix="/api")
+app.include_router(connected_apps_router, prefix="/api")
 app.include_router(feedback_router, prefix="/api")
 app.include_router(funnel_router, prefix="/api")
 app.include_router(health_router, prefix="/api")

@@ -164,7 +164,7 @@ Append-only `auth_events` table records authentication-related actions:
 - `verify_success` / `verify_failure` — every `/auth/verify` outcome.
 - `logout` — every `/auth/logout`.
 - `signup_refused` (`meta.reason` `invite_required` | `invite_invalid`), `verify_confirmation_required`, `session_replaced` — A4 sign-in hardening.
-- `is_admin_changed`, `is_practitioner_changed`, `plan_tier_changed`, `billing_exempt_changed`, `mcp_access_changed` — admin edits, `meta.by_admin`. `admin_deleted_account` is written on the **admin's** account (`meta.target_account_id`), because a row on the deleted account would lose its `account_id` to the SET NULL.
+- `is_admin_changed`, `is_practitioner_changed`, `plan_tier_changed`, `billing_exempt_changed`, `mcp_access_changed`; `mcp_token_created` / `mcp_token_revoked` (Settings -> Connected apps, `meta.token_id`) — admin edits, `meta.by_admin`. `admin_deleted_account` is written on the **admin's** account (`meta.target_account_id`), because a row on the deleted account would lose its `account_id` to the SET NULL.
 - Future: `key_decrypt` (once `crypto.encrypt/decrypt` has callers), `admin_action`.
 
 Each row carries `account_id` (nullable; SET NULL on account delete so the trail survives Art. 17 erasure in anonymised form), `event_type`, `ip` (INET), `ua`, `request_id` (correlates with structlog output — see `docs/07-deployment.md`), `meta` (JSONB free-form), `created_at`. Indexed on `(account_id, created_at)` and `(event_type, created_at)`.
@@ -328,3 +328,9 @@ Operational rules that remain in force:
 4. When the first `crypto.encrypt` caller lands, `DATA_ENCRYPTION_KEY`
    rotation stops being free — it will require a re-encryption migration
    (or the planned KMS envelope wrap — described in the historical `docs/11-cloud-architecture.md`; live status and trigger are in `09-roadmap.md` §5).
+
+## MCP personal access tokens (Phase 0, 2026-12-11)
+
+Outside clients (Claude Desktop or Code, agents such as Hermes, scheduled routines) reach the MCP server with a bearer token, never the session cookie. Tokens are created in Settings -> Connected apps (`api/connected_apps.py`): `clm_` + 32 random bytes, shown once, only the SHA-256 stored in `mcp_tokens`. At most 10 live tokens per account; each carries scopes (`profile:read`, `jobs:read`, `jobs:write`).
+
+A token works only while `services/mcp_auth.may_use_mcp` holds: `platform_config.mcp_enabled` on, `accounts.mcp_access` ticked by an admin, account in good standing, not a demo account. Unticking the box or flipping the switch stops every token at once and keeps them, so access returns when it is switched back on. Revoked tokens are swept after 90 days. OAuth 2.1 for claude.ai and ChatGPT is Phase 1b.
