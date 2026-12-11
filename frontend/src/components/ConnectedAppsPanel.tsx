@@ -23,10 +23,21 @@ export type ConnectedToken = {
   last_used_at: string | null
 }
 
+/** An app connected through the consent screen (OAuth). */
+export type OAuthApp = {
+  id: string
+  app_name: string
+  verified: boolean
+  scopes: string[]
+  created_at: string
+  last_used_at: string | null
+}
+
 export type ConnectedApps = {
   available: boolean
   scopes: string[]
   tokens: ConnectedToken[]
+  oauth_apps: OAuthApp[]
 }
 
 type Created = ConnectedToken & { token: string }
@@ -114,6 +125,19 @@ export default function ConnectedAppsPanel({
     }
   }
 
+  const disconnect = async (id: string) => {
+    setBusy(true)
+    try {
+      await api.delete(`/oauth/apps/${id}`)
+      await reload()
+      toast.success(t('settingsConnectedApps.disconnected'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const cliCommand = created
     ? `claude mcp add --transport http clarumen ${endpoint} --header "Authorization: Bearer ${created.token}"`
     : ''
@@ -160,6 +184,42 @@ export default function ConnectedAppsPanel({
           <Button variant="ghost" size="sm" onClick={() => setCreated(null)}>
             {t('settingsConnectedApps.done')}
           </Button>
+        </div>
+      )}
+
+      {data.oauth_apps.length > 0 && (
+        <div className="space-y-2">
+          {data.oauth_apps.map((a) => (
+            <div
+              key={a.id}
+              className="flex items-start justify-between gap-4 rounded-md border border-hairline bg-card px-4 py-3"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium text-foreground truncate">{a.app_name}</p>
+                  {!a.verified && (
+                    <Badge variant="outline">{t('settingsConnectedApps.unverified')}</Badge>
+                  )}
+                  {a.scopes.includes('jobs:write') && (
+                    <Badge variant="secondary">{t('settingsConnectedApps.canAddJobs')}</Badge>
+                  )}
+                  {a.scopes.includes('profile:write') && (
+                    <Badge variant="secondary">{t('settingsConnectedApps.canSaveNotes')}</Badge>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t('settingsConnectedApps.connectedOn', { date: formatDate(a.created_at) })}
+                  {' · '}
+                  {a.last_used_at
+                    ? t('settingsConnectedApps.lastUsed', { date: formatDate(a.last_used_at) })
+                    : t('settingsConnectedApps.neverUsed')}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => disconnect(a.id)} className="shrink-0">
+                {t('settingsConnectedApps.disconnect')}
+              </Button>
+            </div>
+          ))}
         </div>
       )}
 

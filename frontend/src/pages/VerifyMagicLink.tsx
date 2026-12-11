@@ -4,6 +4,7 @@ import { AlertCircle, Loader2, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import AuthShell from '@/components/auth/AuthShell'
+import { takeOAuthReturn } from '@/lib/oauthReturn'
 import { Button } from '@/components/ui/button'
 
 type VerifyResponse = { ok: boolean; is_new_account: boolean }
@@ -28,7 +29,9 @@ export default function VerifyMagicLink() {
         // Phase 1.8: no more profile picker. Route on is_new_account from
         // the verify response — signups get onboarding, the rest land on
         // /home directly.
-        nav(res.is_new_account ? '/onboarding' : '/home', { replace: true })
+        // Signed in from an app's connect screen: go back there (MCP OAuth).
+        const back = res.is_new_account ? null : takeOAuthReturn()
+        nav(back ?? (res.is_new_account ? '/onboarding' : '/home'), { replace: true })
       })
       .catch((err) => {
         const detail = err instanceof ApiError

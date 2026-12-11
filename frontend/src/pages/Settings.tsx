@@ -486,7 +486,7 @@ export default function Settings() {
 
           {/* Connected apps (MCP). Only for accounts an admin gave MCP access,
               or that still hold tokens from when they had it. */}
-          {connectedApps.data && (connectedApps.data.available || connectedApps.data.tokens.length > 0) && (
+          {connectedApps.data && (connectedApps.data.available || connectedApps.data.tokens.length > 0 || connectedApps.data.oauth_apps.length > 0) && (
             <SettingsSection id="connected" title={t('settingsConnectedApps.heading')}>
               <ConnectedAppsPanel data={connectedApps.data} reload={connectedApps.reload} />
             </SettingsSection>

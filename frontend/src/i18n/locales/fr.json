@@ -2718,7 +2718,11 @@
     "newTokenLabel": "Nouveau jeton",
     "newTokenPlaceholder": "Donnez-lui le nom de l'application, ex. Claude Desktop",
     "create": "Créer un jeton",
-    "allowanceNote": "Les offres ajoutées depuis une application comptent dans votre quota d'offres, comme celles que vous ajoutez ici."
+    "allowanceNote": "Les offres ajoutées depuis une application comptent dans votre quota d'offres, comme celles que vous ajoutez ici.",
+    "disconnect": "Déconnecter",
+    "disconnected": "App déconnectée",
+    "unverified": "App non vérifiée",
+    "connectedOn": "Connectée le {{date}}"
   },
   "settingsPrivacy": {
     "heading": "Confidentialité",
@@ -3174,5 +3178,30 @@
     "saved": "Résultat enregistré",
     "empty": "Pas encore de résultats externes.",
     "delete": "Supprimer le résultat"
+  },
+  "oauthConsent": {
+    "title": "{{app}} souhaite utiliser votre compte Clarumen",
+    "verified": "Connexion depuis {{host}}. App vérifiée.",
+    "unverified": "App non vérifiée. Elle vous renvoie vers {{host}}.",
+    "canTitle": "Elle pourra",
+    "scope": {
+      "profile_read": "Voir votre profil, votre parcours, vos réalisations, vos CV, vos notes et les prochaines étapes du coach",
+      "profile_write": "Enregistrer des notes et des résultats de tests externes dans votre profil",
+      "jobs_read": "Voir vos offres, leurs évaluations et les documents rédigés pour chacune",
+      "jobs_write": "Ajouter des offres à évaluer. Chacune utilise votre quota d'offres, jusqu'à {{cap}} par jour."
+    },
+    "cannotTitle": "Elle ne pourra pas",
+    "cannot": "lire vos conversations avec le coach, votre humeur ou vos résultats de personnalité, modifier vos paramètres, votre e-mail ou vos consentements, ni supprimer quoi que ce soit.",
+    "dataTitle": "Où vont vos données.",
+    "data": "Ce qu'elle lit est transmis à {{app}}, gérée par une autre entreprise selon ses propres conditions et sa propre politique de confidentialité. Ces données peuvent être traitées hors de l'UE. Le dispositif de Clarumen, limité à l'UE et sans conservation, ne les couvre pas.",
+    "disconnect": "Vous pouvez la déconnecter à tout moment dans Paramètres, Apps connectées.",
+    "cancel": "Annuler",
+    "allow": "Autoriser",
+    "signedInAs": "Connecté en tant que {{email}}. Ce n'est pas vous ?",
+    "switchAccount": "Changer de compte",
+    "unavailable": "La connexion d'apps n'est pas encore activée pour votre compte.",
+    "back": "Retour",
+    "invalid": "Cette demande de connexion n'est pas valide. Revenez à l'app et réessayez de vous connecter.",
+    "failed": "Une erreur s'est produite. Revenez à l'app et réessayez de vous connecter."
   }
 }

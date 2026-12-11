@@ -228,6 +228,7 @@ def test_consent_preview_names_only_verified_hosts(client) -> None:
     body = r.json()
     assert body["app_name"] == "Claude" and body["verified"] is True
     assert body["redirect_host"] == "claude.ai" and body["available"] is True
+    assert body["daily_job_cap"] >= 0
 
     other = _register(
         client, client_name="oauth-test Claude", redirect_uris=["https://claude.evil.example/cb"]
