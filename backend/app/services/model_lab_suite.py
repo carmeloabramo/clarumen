@@ -57,7 +57,7 @@ from app.agents.coach import SYNTHESIS_MODE_NOTE
 from app.agents.cv_provenance import split_experience_bullets
 from app.agents.enrich import ENRICH_VERBATIM
 from app.agents.interview_mock import MOCK_FEEDBACK_VERBATIM
-from app.services import coach_playback, model_lab
+from app.services import coach_playback, coach_tidy, model_lab
 from app.services.model_classes import class_for
 
 log = logging.getLogger(__name__)
@@ -214,6 +214,9 @@ class Case(BaseModel):
     shown_directions: list[str] = []
     depth_hint: str | None = None
     turns_left: int | None = None
+    # Open tidy-up cards (coach_tidy.py), one line each in the production
+    # format ("- duplicate job: ..."): adds the coach_tidy_addendum block.
+    tidy_cards: list[str] = []
     # Jobs in 'offer' status (offer-decision and negotiation cases).
     offers: list[OfferFixture] = []
     checks: list[Check] = []
@@ -276,6 +279,10 @@ def load_suite() -> Suite:
         if c.playback and (c.kind != "coach_system" or (c.context or "coach") != "coach"):
             # coach_playback.is_active: the main career coach only.
             raise SuiteError(f"{c.id}: playback applies to coach_system in the coach context only")
+        if c.tidy_cards and (
+            c.kind != "coach_system" or (c.context or "coach") not in coach_tidy.CONTEXTS
+        ):
+            raise SuiteError(f"{c.id}: tidy_cards apply to coach_system in the coach context only")
         if c.offers and c.kind != "coach_system" and c.kind not in SYNTHESIS_CONTEXT:
             # Only the coach path renders the strategy block with offers.
             raise SuiteError(f"{c.id}: offers apply to coach chat and summary cases only")
@@ -870,6 +877,8 @@ def kinds_exercised(case: Case) -> set[str]:
             kinds.add(_COACH_ADDENDUM_KIND[context])
         if case.kind == "coach_system" and case.playback:
             kinds.add(coach_playback.PLAYBACK_PROMPT_KIND)
+        if case.kind == "coach_system" and case.tidy_cards:
+            kinds.add(coach_tidy.ADDENDUM_KIND)
     return kinds
 
 
@@ -897,6 +906,11 @@ def build_case(db: Session, case: Case, suite: Suite | None = None) -> Built:
             # addendum, before the language directive.
             system.append(get_prompt(db, coach_playback.PLAYBACK_PROMPT_KIND))
             system.extend(playback_notes(case))
+        if case.kind == "coach_system" and case.tidy_cards:
+            # api/coach.py: the tidy block follows the playback blocks.
+            system.append(
+                coach_tidy.render_block(get_prompt(db, coach_tidy.ADDENDUM_KIND), case.tidy_cards)
+            )
         d = _coach_language_directive(p.language)
         if d:
             system.append(d)

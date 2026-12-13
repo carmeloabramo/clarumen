@@ -1280,7 +1280,10 @@
         "credential": "Aggiungi certificazione",
         "testResult": "Salva risultato di un test esterno",
         "note": "Salva nota",
-        "jobNote": "Salva nota su un'offerta"
+        "jobNote": "Salva nota su un'offerta",
+        "tidyDuplicate": "Salvato due volte",
+        "tidyNote": "Nota vecchia",
+        "tidyPreference": "In attesa della tua risposta"
       },
       "accept": {
         "job": "Aggiungi offerta",
@@ -1288,11 +1291,20 @@
         "credential": "Aggiungi",
         "testResult": "Salva risultato",
         "note": "Salva nota",
-        "jobNote": "Salva nota"
+        "jobNote": "Salva nota",
+        "tidyDuplicate": "Rimuovi la copia",
+        "tidyNote": "Elimina nota",
+        "tidyPreference": "Conferma"
       },
       "untitledJob": "Offerta dalla chat",
       "jobHint": "Clarumen la valuta appena aggiunta. Conta nel tuo limite di offerte.",
-      "saved": "Salvato"
+      "saved": "Salvato",
+      "tidy": {
+        "duplicateHint": "Questa copia è stata aggiunta il {{added}}. Quella che tieni è del {{keptAdded}} e le eventuali note passano a quella.",
+        "noteHint": "Non modificata dal {{date}}. Tienila se ti è ancora utile.",
+        "preferenceHint": "Una volta confermata, tutto Clarumen ne tiene conto. Puoi cambiarla in seguito dal tuo profilo.",
+        "stale": "Era già stato modificato altrove, quindi la scheda è stata rimossa."
+      }
     }
   },
   "floatingCoach": {

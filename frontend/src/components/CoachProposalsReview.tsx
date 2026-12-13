@@ -250,7 +250,19 @@ function ProposalCard({
       toast.success(t(capture ? 'coachProposals.capture.saved' : 'coachProposals.accepted'))
       onResolved()
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : t('coachProposals.error'))
+      // A tidy card whose target changed elsewhere is retired server-side
+      // (409 tidy_stale); refresh so it leaves the sheet.
+      const stale =
+        e instanceof ApiError &&
+        (e.detail as { code?: string } | undefined)?.code === 'tidy_stale'
+      toast.error(
+        stale
+          ? t('coachProposals.capture.tidy.stale')
+          : e instanceof ApiError
+            ? e.message
+            : t('coachProposals.error'),
+      )
+      if (stale) onResolved()
     } finally {
       setBusy(false)
     }

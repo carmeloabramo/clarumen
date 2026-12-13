@@ -8,7 +8,16 @@ import { safeHttpUrl } from '@/lib/safeUrl'
  * the same accept/dismiss card as the other proposals; this file owns the
  * label, the accept button text and the card body for them.
  */
-export type CaptureKind = 'job' | 'outcome' | 'credential' | 'testResult' | 'note' | 'jobNote'
+export type CaptureKind =
+  | 'job'
+  | 'outcome'
+  | 'credential'
+  | 'testResult'
+  | 'note'
+  | 'jobNote'
+  | 'tidyDuplicate'
+  | 'tidyNote'
+  | 'tidyPreference'
 
 const PLACEHOLDER = '00000000-0000-0000-0000-000000000000'
 
@@ -21,6 +30,12 @@ export function captureKind(p: {
   if (p.target_table === 'credentials') return 'credential'
   if (p.target_table === 'external_test_results') return 'testResult'
   if (p.target_table === 'user_notes') return p.target_id === PLACEHOLDER ? 'note' : 'jobNote'
+  // Tidy-up cards the coach offers when a session opens (coach_tidy.py).
+  if (p.target_table === 'tidy') {
+    if (p.field === 'duplicate_job') return 'tidyDuplicate'
+    if (p.field === 'stale_note') return 'tidyNote'
+    if (p.field === 'pending_preference') return 'tidyPreference'
+  }
   return null
 }
 
@@ -31,6 +46,9 @@ export const CAPTURE_LABEL_KEYS = {
   testResult: 'coachProposals.capture.label.testResult',
   note: 'coachProposals.capture.label.note',
   jobNote: 'coachProposals.capture.label.jobNote',
+  tidyDuplicate: 'coachProposals.capture.label.tidyDuplicate',
+  tidyNote: 'coachProposals.capture.label.tidyNote',
+  tidyPreference: 'coachProposals.capture.label.tidyPreference',
 } as const
 
 export const CAPTURE_ACCEPT_KEYS = {
@@ -40,6 +58,9 @@ export const CAPTURE_ACCEPT_KEYS = {
   testResult: 'coachProposals.capture.accept.testResult',
   note: 'coachProposals.capture.accept.note',
   jobNote: 'coachProposals.capture.accept.jobNote',
+  tidyDuplicate: 'coachProposals.capture.accept.tidyDuplicate',
+  tidyNote: 'coachProposals.capture.accept.tidyNote',
+  tidyPreference: 'coachProposals.capture.accept.tidyPreference',
 } as const
 
 type Payload = Record<string, unknown>
@@ -130,6 +151,45 @@ export default function CoachCaptureBody({
         <p className="text-sm text-foreground whitespace-pre-wrap line-clamp-6">
           {str(v.summary)}
         </p>
+      </div>
+    )
+  }
+
+  if (kind === 'tidyDuplicate') {
+    return (
+      <div className="mt-1 space-y-1">
+        <p className="text-sm text-foreground font-medium">{jobLabel(v.title, v.company)}</p>
+        <p className="text-xs text-muted-foreground">
+          {t('coachProposals.capture.tidy.duplicateHint', {
+            added: str(v.added_on),
+            keptAdded: str(v.keep_added_on),
+          })}
+        </p>
+      </div>
+    )
+  }
+
+  if (kind === 'tidyNote') {
+    const onJobLabel = jobLabel(v.job_title, v.job_company)
+    return (
+      <div className="mt-1 space-y-1">
+        {onJobLabel && <p className="text-xs text-muted-foreground">{onJobLabel}</p>}
+        <p className="text-sm text-foreground whitespace-pre-wrap line-clamp-4">{str(v.excerpt)}</p>
+        <p className="text-xs text-muted-foreground">
+          {t('coachProposals.capture.tidy.noteHint', { date: str(v.updated_on) })}
+        </p>
+      </div>
+    )
+  }
+
+  if (kind === 'tidyPreference') {
+    return (
+      <div className="mt-1 space-y-1">
+        <p className="text-sm text-foreground font-medium">{str(v.text)}</p>
+        {str(v.rationale) && (
+          <p className="text-xs text-muted-foreground italic">{str(v.rationale)}</p>
+        )}
+        <p className="text-xs text-muted-foreground">{t('coachProposals.capture.tidy.preferenceHint')}</p>
       </div>
     )
   }

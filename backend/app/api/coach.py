@@ -43,7 +43,13 @@ from app.models.coach_commitment import CoachCommitment
 from app.models.coach_extraction import CoachExtractionProposal
 from app.models.coach_memory import CoachMemory, CoachMemoryEntry
 from app.models.coach_session import CoachSession
-from app.services import coach_playback, injection_filter, profile_signals, rate_limit
+from app.services import (
+    coach_playback,
+    coach_tidy,
+    injection_filter,
+    profile_signals,
+    rate_limit,
+)
 from app.services.agent_refusals import log_refusal
 from app.services.coach_config import get_coach_config
 from app.services.coach_library import save_synthesis_to_library
@@ -432,6 +438,15 @@ def create_session(
     db.commit()
     db.refresh(session)
 
+    # Tidy-up cards (duplicate jobs, stale notes, unanswered preference
+    # suggestions). Best effort: a failure here must never block a session.
+    try:
+        if coach_tidy.offer(db, session):
+            db.commit()
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        log.exception("coach tidy offer failed for session %s", session.id)
+
     # B18 funnel event. Mirrors coach_message_sent fire-and-forget shape further
     # down in this file. Admin Funnel page derives first_coach_session via
     # MIN(created_at) per (account_id, event).
@@ -627,6 +642,15 @@ async def send_message(
         ):
             if note:
                 extra_blocks.append(note)
+
+    # Tidy-up cards open on this session: the coach may mention them once.
+    tidy_block = (
+        coach_tidy.addendum_block(db, session)
+        if session_context in coach_tidy.CONTEXTS
+        else None
+    )
+    if tidy_block:
+        extra_blocks.append(tidy_block)
 
     async def event_generator():
         # Local bindings so we don't capture the outer `db`/`session`
@@ -2171,6 +2195,8 @@ def accept_proposal(
         coach_capture.apply_test_result(db, p, aid)
     elif p.target_table == "user_notes" and p.field == "note":
         coach_capture.apply_note(db, p, aid)
+    elif p.target_table == coach_tidy.TARGET:
+        coach_tidy.apply(db, p, aid)
     else:
         raise HTTPException(
             status_code=422,
@@ -2205,21 +2231,25 @@ def reject_proposal(
         raise HTTPException(status_code=409, detail=f"Proposal is {p.status}, not pending")
     p.status = "rejected"
     p.resolved_at = datetime.now(UTC)
-    # Cross-tab learning: a dismissed suggestion says what NOT to propose.
-    profile_signals.record(
-        db,
-        aid,
-        source="coach",
-        source_id=p.id,
-        kind="proposal_dismissed",
-        payload={
-            "target": p.target_table,
-            "field": p.field,
-            "intent": p.intent,
-            "proposed": profile_signals.clip(p.proposed_value),
-            "rationale": profile_signals.clip(p.rationale, 300),
-        },
-    )
+    if p.target_table == coach_tidy.TARGET:
+        # "Keep it" on a tidy card is housekeeping, not a career signal.
+        coach_tidy.on_reject(db, p, aid)
+    else:
+        # Cross-tab learning: a dismissed suggestion says what NOT to propose.
+        profile_signals.record(
+            db,
+            aid,
+            source="coach",
+            source_id=p.id,
+            kind="proposal_dismissed",
+            payload={
+                "target": p.target_table,
+                "field": p.field,
+                "intent": p.intent,
+                "proposed": profile_signals.clip(p.proposed_value),
+                "rationale": profile_signals.clip(p.rationale, 300),
+            },
+        )
     db.commit()
     db.refresh(p)
     role = db.get(CareerRole, p.target_id) if p.target_table == "career_roles" else None

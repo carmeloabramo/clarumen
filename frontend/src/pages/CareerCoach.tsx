@@ -412,6 +412,8 @@ export default function CareerCoach() {
     try {
       const session = await api.post<CoachSession>('/coach/sessions', { focus_notes: notes })
       setSessionId(session.id)
+      // A new session may come with tidy-up cards (duplicate jobs, old notes).
+      void refreshProposals()
       setResumedAt(null)
       setTitle(session.title)
       setToneState(session.tone)

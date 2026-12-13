@@ -13,6 +13,13 @@ describe('captureKind', () => {
     expect(captureKind({ target_table: 'user_notes', field: 'note', target_id: 'j1' })).toBe('jobNote')
   })
 
+  it('maps the tidy-up cards', () => {
+    expect(captureKind({ target_table: 'tidy', field: 'duplicate_job', target_id: 'j' })).toBe('tidyDuplicate')
+    expect(captureKind({ target_table: 'tidy', field: 'stale_note', target_id: 'n' })).toBe('tidyNote')
+    expect(captureKind({ target_table: 'tidy', field: 'pending_preference', target_id: 'p' })).toBe('tidyPreference')
+    expect(captureKind({ target_table: 'tidy', field: 'unknown', target_id: 'x' })).toBeNull()
+  })
+
   it('leaves the strategy-library proposals alone', () => {
     expect(captureKind({ target_table: 'career_roles', field: 'summary_bullets', target_id: 'r' })).toBeNull()
     expect(captureKind({ target_table: 'master_cvs', field: 'configuration', target_id: 'c' })).toBeNull()

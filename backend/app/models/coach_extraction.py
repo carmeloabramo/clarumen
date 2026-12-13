@@ -38,7 +38,7 @@ class CoachExtractionProposal(Base):
             name="coach_extraction_proposals_status_check",
         ),
         CheckConstraint(
-            "source IN ('extractor', 'user_saved')",
+            "source IN ('extractor', 'user_saved', 'tidy')",
             name="coach_extraction_proposals_source_check",
         ),
         Index("ix_coach_extraction_proposals_account_status", "account_id", "status"),

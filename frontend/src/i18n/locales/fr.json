@@ -1280,7 +1280,10 @@
         "credential": "Ajouter une certification",
         "testResult": "Enregistrer un résultat de test externe",
         "note": "Enregistrer une note",
-        "jobNote": "Enregistrer une note sur une offre"
+        "jobNote": "Enregistrer une note sur une offre",
+        "tidyDuplicate": "Enregistré deux fois",
+        "tidyNote": "Note ancienne",
+        "tidyPreference": "En attente de votre réponse"
       },
       "accept": {
         "job": "Ajouter l'offre",
@@ -1288,11 +1291,20 @@
         "credential": "Ajouter",
         "testResult": "Enregistrer",
         "note": "Enregistrer",
-        "jobNote": "Enregistrer"
+        "jobNote": "Enregistrer",
+        "tidyDuplicate": "Supprimer la copie",
+        "tidyNote": "Supprimer la note",
+        "tidyPreference": "Confirmer"
       },
       "untitledJob": "Offre de votre discussion",
       "jobHint": "Clarumen l'évalue dès l'ajout. Elle compte dans votre quota d'offres.",
-      "saved": "Enregistré"
+      "saved": "Enregistré",
+      "tidy": {
+        "duplicateHint": "Cette copie a été ajoutée le {{added}}. Celle que vous gardez date du {{keptAdded}}, et les notes y sont déplacées.",
+        "noteHint": "Pas modifiée depuis le {{date}}. Gardez-la si elle vous sert encore.",
+        "preferenceHint": "Une fois confirmée, tout Clarumen en tient compte. Vous pourrez la modifier plus tard dans votre profil.",
+        "stale": "Cela a déjà été modifié ailleurs, la carte a donc été retirée."
+      }
     }
   },
   "floatingCoach": {

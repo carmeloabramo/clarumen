@@ -1280,7 +1280,10 @@
         "credential": "Añadir credencial",
         "testResult": "Guardar resultado de un test externo",
         "note": "Guardar nota",
-        "jobNote": "Guardar nota en una oferta"
+        "jobNote": "Guardar nota en una oferta",
+        "tidyDuplicate": "Guardado dos veces",
+        "tidyNote": "Nota antigua",
+        "tidyPreference": "Esperando tu respuesta"
       },
       "accept": {
         "job": "Añadir oferta",
@@ -1288,11 +1291,20 @@
         "credential": "Añadir",
         "testResult": "Guardar resultado",
         "note": "Guardar nota",
-        "jobNote": "Guardar nota"
+        "jobNote": "Guardar nota",
+        "tidyDuplicate": "Quitar la copia",
+        "tidyNote": "Eliminar nota",
+        "tidyPreference": "Confirmar"
       },
       "untitledJob": "Oferta de tu chat",
       "jobHint": "Clarumen la evalúa al añadirla. Cuenta para tu límite de ofertas.",
-      "saved": "Guardado"
+      "saved": "Guardado",
+      "tidy": {
+        "duplicateHint": "Esta copia se añadió el {{added}}. La que conservas se añadió el {{keptAdded}} y las notas pasan a ella.",
+        "noteHint": "Sin cambios desde el {{date}}. Consérvala si todavía te sirve.",
+        "preferenceHint": "Una vez confirmada, todo Clarumen la tiene en cuenta. Puedes cambiarla más tarde en tu perfil.",
+        "stale": "Ya se había cambiado en otro sitio, así que se ha quitado la tarjeta."
+      }
     }
   },
   "floatingCoach": {

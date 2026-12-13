@@ -205,6 +205,15 @@ PROMPT_USAGE: dict[str, PromptUsageMeta] = {
         description="Playback mode: the coach decides when to reflect back directions",
         user_facing=True,
     ),
+    "coach_tidy_addendum": PromptUsageMeta(
+        agent="coach",
+        route="POST /api/coach/sessions/{id}/messages",
+        backend="app/services/coach_tidy.py",
+        trigger="Coach turn in the career coach while the session has open tidy-up cards",
+        frontend="pages/CareerCoach.tsx",
+        description="Tidy-up cards: duplicate jobs, stale notes, unanswered suggestions",
+        user_facing=True,
+    ),
     "coach_promotion_addendum": PromptUsageMeta(
         agent="coach",
         route="POST /api/coach/sessions/{id}/messages",

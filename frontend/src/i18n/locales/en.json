@@ -1280,7 +1280,10 @@
         "credential": "Add credential",
         "testResult": "Save outside test result",
         "note": "Save note",
-        "jobNote": "Save note on a job"
+        "jobNote": "Save note on a job",
+        "tidyDuplicate": "Saved twice",
+        "tidyNote": "Old note",
+        "tidyPreference": "Waiting for your answer"
       },
       "accept": {
         "job": "Add job",
@@ -1288,11 +1291,20 @@
         "credential": "Add credential",
         "testResult": "Save result",
         "note": "Save note",
-        "jobNote": "Save note"
+        "jobNote": "Save note",
+        "tidyDuplicate": "Remove the copy",
+        "tidyNote": "Delete note",
+        "tidyPreference": "Confirm"
       },
       "untitledJob": "Job from your chat",
       "jobHint": "Clarumen assesses it once it's added. It counts toward your job allowance.",
-      "saved": "Saved"
+      "saved": "Saved",
+      "tidy": {
+        "duplicateHint": "This copy was added on {{added}}. The one you keep was added on {{keptAdded}}, and any notes move to it.",
+        "noteHint": "Not changed since {{date}}. Keep it if it's still useful.",
+        "preferenceHint": "Once confirmed, every part of Clarumen follows it. You can change it later on your profile.",
+        "stale": "This was already changed elsewhere, so the card has been removed."
+      }
     }
   },
   "floatingCoach": {
