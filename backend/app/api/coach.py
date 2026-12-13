@@ -28,6 +28,7 @@ from app.agents.coach_memory import (
     edit_fits_budget,
 )
 from app.agents.coach_wrapup import wrap_up_session
+from app.api import coach_capture
 from app.api.deps import (
     _quota_detail,
     account_in_good_standing,
@@ -2134,7 +2135,7 @@ def list_proposals(
 @router.post("/proposals/{proposal_id}/accept", response_model=ProposalOut)
 def accept_proposal(
     proposal_id: UUID,
-    aid: UUID = Depends(current_account_id),
+    account: Account = Depends(current_account),
     db: Session = Depends(get_db),
 ) -> ProposalOut:
     """Apply a pending proposal to the relevant target table.
@@ -2143,6 +2144,7 @@ def accept_proposal(
     semantics are symmetric — accepting a proposal counts as "the user
     just touched this field" and prevents the next conversation from
     immediately proposing changes to it again)."""
+    aid = account.id
     p = db.get(CoachExtractionProposal, proposal_id)
     if not p or p.account_id != aid:
         raise HTTPException(status_code=404, detail="Proposal not found")
@@ -2158,6 +2160,17 @@ def accept_proposal(
         _apply_positioning_paragraph(db, p, aid)
     elif p.target_table == "master_cvs" and p.field == "configuration":
         _apply_master_cv_config(db, p, aid)
+    elif p.target_table == "jobs" and p.field == "job":
+        # Point the card at the job it created, so the UI can link to it.
+        p.target_id = coach_capture.apply_job(db, p, account)
+    elif p.target_table == "jobs" and p.field == "outcome":
+        coach_capture.apply_outcome(db, p, aid)
+    elif p.target_table == "credentials" and p.field == "credential":
+        coach_capture.apply_credential(db, p, aid)
+    elif p.target_table == "external_test_results" and p.field == "test_result":
+        coach_capture.apply_test_result(db, p, aid)
+    elif p.target_table == "user_notes" and p.field == "note":
+        coach_capture.apply_note(db, p, aid)
     else:
         raise HTTPException(
             status_code=422,

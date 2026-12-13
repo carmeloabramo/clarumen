@@ -725,6 +725,10 @@ def _b_coach_extractor(c: Case, s: Suite, prompt: str) -> tuple[list[str], str]:
         parts.extend(f"[paragraph {k}] {para}" for k, para in enumerate(paragraphs))
     parts.append("\n# Current master CV slots\n")
     parts.append("(none)")
+    # Fixture personas have no jobs, credentials or outside test results.
+    for heading in ("jobs (most recent first)", "credentials", "outside test results"):
+        parts.append(f"\n# Current {heading}\n")
+        parts.append("(none)")
     return [prompt], "\n".join(parts)
 
 

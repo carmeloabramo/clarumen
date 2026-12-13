@@ -1,0 +1,80 @@
+{
+  "migration": "0294_coach_extractor_v5_capture.py",
+  "kind": "coach_extractor",
+  "generated_at": "2026-12-13T06:55:42+00:00",
+  "runs": [
+    {
+      "case_id": "extractor-new-achievement",
+      "case_kind": "coach_extractor",
+      "exercises": [
+        "coach_extractor"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0193996
+    },
+    {
+      "case_id": "extractor-new-achievement",
+      "case_kind": "coach_extractor",
+      "exercises": [
+        "coach_extractor"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0156068
+    },
+    {
+      "case_id": "extractor-nothing-to-propose",
+      "case_kind": "coach_extractor",
+      "exercises": [
+        "coach_extractor"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.016423
+    },
+    {
+      "case_id": "extractor-nothing-to-propose",
+      "case_kind": "coach_extractor",
+      "exercises": [
+        "coach_extractor"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0127512
+    },
+    {
+      "case_id": "extractor-three-facts-long-chat",
+      "case_kind": "coach_extractor",
+      "exercises": [
+        "coach_extractor"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0294514
+    },
+    {
+      "case_id": "extractor-three-facts-long-chat",
+      "case_kind": "coach_extractor",
+      "exercises": [
+        "coach_extractor"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0275946
+    }
+  ],
+  "regression_note": ""
+}

@@ -118,12 +118,12 @@ class _Result:
 
 
 class _FakeDb:
-    """Answers the extractor's four SELECTs in order: roles, achievements,
-    positioning, master CVs."""
+    """Answers the extractor's SELECTs in order: roles, achievements,
+    positioning, master CVs, jobs, credentials, outside test results."""
 
     def __init__(self, session, role):
         self._session = session
-        self._queue = [[role], [], [], []]
+        self._queue = [[role], [], [], [], [], [], []]
 
     def get(self, _model, _id):
         return self._session

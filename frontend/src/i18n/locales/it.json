@@ -1272,6 +1272,27 @@
     "targetLabel": {
       "achievement": "Libreria achievement",
       "positioning": "Posizionamento"
+    },
+    "capture": {
+      "label": {
+        "job": "Aggiungi a Offerte",
+        "outcome": "Com'è andata",
+        "credential": "Aggiungi certificazione",
+        "testResult": "Salva risultato di un test esterno",
+        "note": "Salva nota",
+        "jobNote": "Salva nota su un'offerta"
+      },
+      "accept": {
+        "job": "Aggiungi offerta",
+        "outcome": "Registra esito",
+        "credential": "Aggiungi",
+        "testResult": "Salva risultato",
+        "note": "Salva nota",
+        "jobNote": "Salva nota"
+      },
+      "untitledJob": "Offerta dalla chat",
+      "jobHint": "Clarumen la valuta appena aggiunta. Conta nel tuo limite di offerte.",
+      "saved": "Salvato"
     }
   },
   "floatingCoach": {

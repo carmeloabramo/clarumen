@@ -1,5 +1,7 @@
-"""Extract structured proposals from a coach session across three surfaces:
-career role bullets, achievements library, and the positioning doc.
+"""Extract structured proposals from a coach session: career role bullets,
+achievements, the positioning doc and master-CV slots, plus (coach parity
+with MCP, 2026-12-11) new jobs, credentials, outside test results, notes
+(on a job or general) and job outcomes.
 
 Reads the session's messages + the user's current data on each surface,
 asks Sonnet 5 to propose Add / Refine / Remove changes, and returns
@@ -43,10 +45,13 @@ from app.agents import (
     usage_cost_usd,
 )
 from app.models.achievement import Achievement
+from app.models.background import Credential
+from app.models.capture import ExternalTestResult
 from app.models.career_role import CareerRole
 from app.models.coach_session import CoachSession
+from app.models.job import Job
 from app.models.strategy import MasterCV, PositioningDoc
-from app.services import budget
+from app.services import budget, job_dedup, job_outcomes
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +70,19 @@ _PARAGRAPH_SEP_REGEX = r"\n\s*\n"
 _ACHIEVEMENT_FIELDS = {"title", "context", "metric", "skills", "role_id"}
 _PLACEHOLDER_UUID = "00000000-0000-0000-0000-000000000000"
 
+# Coach parity targets. All are add-only except a job outcome, which is a
+# refine of the job's status. The value shapes mirror the MCP tools.
+CAPTURE_TARGETS = frozenset({"jobs", "credentials", "external_test_results", "user_notes"})
+ALL_TARGETS = frozenset(
+    {"career_roles", "achievements", "positioning_docs", "master_cvs"} | CAPTURE_TARGETS
+)
+#: Jobs shown to the extractor so it can tell which one the user means.
+JOBS_IN_PROMPT = 40
+NOTE_MAX_CHARS = 2_000
+JOB_TEXT_MIN = 10
+JOB_TEXT_MAX = 50_000
+OUTCOME_NOTE_MAX = 200
+
 
 def _split_paragraphs(content_md: str) -> list[str]:
     """Split a positioning doc into paragraphs on blank-line boundaries.
@@ -81,6 +99,9 @@ def _build_user_prompt(
     achievements: list[Achievement],
     positioning: PositioningDoc | None,
     master_cvs: list[MasterCV],
+    jobs: list[Job] | None = None,
+    credentials: list[Credential] | None = None,
+    test_results: list[ExternalTestResult] | None = None,
 ) -> str:
     parts: list[str] = ["# Conversation\n"]
     transcript_lines: list[str] = []
@@ -150,6 +171,30 @@ def _build_user_prompt(
                 f"role_ids: [{role_ids_str}]\n"
                 f"achievement_ids_by_role: {ach_str}\n"
             )
+
+    parts.append("\n# Current jobs (most recent first)\n")
+    if not jobs:
+        parts.append("(none)")
+    for j in jobs or []:
+        outcome = f", outcome: {j.outcome_reason}" if j.outcome_reason else ""
+        parts.append(
+            f"job_id: {j.id} | {j.title or '(untitled)'} at {j.company or '(unknown)'}"
+            f" | status: {j.status}{outcome}"
+        )
+
+    parts.append("\n# Current credentials\n")
+    if not credentials:
+        parts.append("(none)")
+    for c in credentials or []:
+        issuer = f" ({c.issuer})" if c.issuer else ""
+        parts.append(f"- {c.kind}: {c.name}{issuer}")
+
+    parts.append("\n# Current outside test results\n")
+    if not test_results:
+        parts.append("(none)")
+    for t in test_results or []:
+        when = f", {t.taken_on.isoformat()}" if t.taken_on else ""
+        parts.append(f"- {t.test_name}{when}")
 
     return "\n".join(parts)
 
@@ -236,12 +281,25 @@ def extract_proposals(
         .order_by(MasterCV.variant)
     ).scalars().all()
 
-    if not roles and not achievements and positioning is None and not master_cvs:
-        return []
+    jobs = db.execute(
+        select(Job)
+        .where(Job.account_id == account_id)
+        .order_by(Job.created_at.desc())
+        .limit(JOBS_IN_PROMPT)
+    ).scalars().all()
+    credentials = db.execute(
+        select(Credential).where(Credential.account_id == account_id)
+    ).scalars().all()
+    test_results = db.execute(
+        select(ExternalTestResult).where(ExternalTestResult.account_id == account_id)
+    ).scalars().all()
+    # No early exit on an empty library any more: a new user can still
+    # mention a job, a certificate or a test result worth saving.
 
     role_by_id = {str(r.id): r for r in roles}
     achievement_by_id = {str(a.id): a for a in achievements}
     master_cv_by_id = {str(cv.id): cv for cv in master_cvs}
+    job_by_id = {str(j.id): j for j in jobs}
     positioning_paragraphs = _split_paragraphs(positioning.content_md) if positioning else []
 
     # This agent bypasses `call()` (pinned model, see module docstring), so it
@@ -273,7 +331,8 @@ def extract_proposals(
                     {
                         "role": "user",
                         "content": _build_user_prompt(
-                            messages, roles, achievements, positioning, master_cvs
+                            messages, roles, achievements, positioning, master_cvs,
+                            jobs, credentials, test_results,
                         ),
                     }
                 ],
@@ -310,10 +369,15 @@ def extract_proposals(
         if intent not in {"add", "refine", "remove"}:
             continue
         target = p.get("target")
-        if target not in {"career_roles", "achievements", "positioning_docs", "master_cvs"}:
+        if target not in ALL_TARGETS:
             continue
         # master_cvs is refine-only — slots are fixed-count, no add/remove.
         if target == "master_cvs" and intent != "refine":
+            continue
+        # Capture targets only add; a job outcome is the one refine (of a job).
+        if target in CAPTURE_TARGETS and intent != "add" and not (
+            target == "jobs" and intent == "refine"
+        ):
             continue
 
         source_idx = p.get("source_message_index")
@@ -327,8 +391,18 @@ def extract_proposals(
             entry = _clean_achievement_proposal(p, achievement_by_id, role_by_id)
         elif target == "positioning_docs":
             entry = _clean_positioning_proposal(p, positioning, positioning_paragraphs)
-        else:
+        elif target == "master_cvs":
             entry = _clean_master_cv_proposal(p, master_cv_by_id, role_by_id, achievement_by_id)
+        elif target == "jobs" and intent == "add":
+            entry = _clean_job_proposal(db, account_id, p, messages, source_idx)
+        elif target == "jobs":
+            entry = _clean_outcome_proposal(p, job_by_id)
+        elif target == "credentials":
+            entry = _clean_credential_proposal(p, credentials)
+        elif target == "external_test_results":
+            entry = _clean_test_result_proposal(p, test_results)
+        else:
+            entry = _clean_note_proposal(p, job_by_id)
 
         if entry is None:
             continue
@@ -625,5 +699,217 @@ def _clean_master_cv_proposal(
         # No cooldown: the manual configurator doesn't bump user_edited_at
         # on the master_cv row, and per-slot config edits aren't frequent
         # enough to warrant a hot-edit demotion.
+        "_edited_at": None,
+    }
+
+
+# ── Coach parity: jobs, credentials, test results, notes, outcomes ──────────
+
+
+def _as_dict(value) -> dict | None:  # noqa: ANN001
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except (json.JSONDecodeError, ValueError):
+            return None
+    return value if isinstance(value, dict) else None
+
+
+def _text(value, limit: int) -> str | None:  # noqa: ANN001
+    if not isinstance(value, str):
+        return None
+    cleaned = " ".join(value.split())[:limit].strip()
+    return cleaned or None
+
+
+def _iso_date(value) -> str | None:  # noqa: ANN001
+    """YYYY-MM-DD, or YYYY-MM (first of the month). Never in the future."""
+    from datetime import date
+
+    if not isinstance(value, str):
+        return None
+    raw = value.strip()
+    if len(raw) == 7:
+        raw += "-01"
+    try:
+        d = date.fromisoformat(raw)
+    except ValueError:
+        return None
+    return d.isoformat() if d <= date.today() else None
+
+
+def _placeholder() -> UUID:
+    return UUID(_PLACEHOLDER_UUID)
+
+
+def _clean_job_proposal(
+    db: Session, account_id: UUID, p: dict, messages: list[dict], source_idx: int | None
+) -> dict | None:
+    """A job the user pasted or linked in the chat. The ad text is copied from
+    the user's own message server-side, never from the model, so a long ad
+    is neither truncated nor rewritten."""
+    from app.services.url_safety import safe_http_url
+
+    value = _as_dict(p.get("value")) or {}
+    url = safe_http_url(str(value.get("url") or "").strip()[:2000])
+    text = ""
+    if value.get("from_message") and source_idx is not None and 0 <= source_idx < len(messages):
+        msg = messages[source_idx]
+        if msg.get("role") == "user":
+            text = str(msg.get("content") or "").strip()
+    if not url and not (JOB_TEXT_MIN <= len(text) <= JOB_TEXT_MAX):
+        return None
+    if len(text) > JOB_TEXT_MAX:
+        text = ""
+    if url and job_dedup.find_by_url(db, account_id, url) is not None:
+        return None  # already in the list
+    payload = {
+        "url": url or None,
+        "text": text or None,
+        "title": _text(value.get("title"), 300),
+        "company": _text(value.get("company"), 200),
+    }
+    return {
+        "target_table": "jobs",
+        "target_id": _placeholder(),
+        "field": "job",
+        "target_index": None,
+        "proposed_value": json.dumps(payload),
+        "previous_value": None,
+        "_edited_at": None,
+    }
+
+
+def _clean_outcome_proposal(p: dict, job_by_id: dict[str, Job]) -> dict | None:
+    job = job_by_id.get(str(p.get("target_id") or ""))
+    value = _as_dict(p.get("value"))
+    if job is None or value is None:
+        return None
+    status = value.get("status")
+    reason = value.get("outcome_reason")
+    driver = value.get("pass_driver") if reason == "passed" else None
+    if driver not in job_outcomes.PASS_DRIVERS:
+        driver = None
+    if reason is not None and reason not in job_outcomes.OUTCOME_REASONS:
+        return None
+    if status not in job_outcomes.TERMINAL_STATUSES:
+        return None
+    if job_outcomes.validate_outcome(status, reason, driver):
+        return None
+    if job.status == status and job.outcome_reason == reason:
+        return None  # already recorded
+    payload = {
+        "status": status,
+        "outcome_reason": reason,
+        "pass_driver": driver,
+        "note": _text(value.get("note"), OUTCOME_NOTE_MAX),
+        "title": job.title,
+        "company": job.company,
+    }
+    previous = {"status": job.status, "outcome_reason": job.outcome_reason}
+    return {
+        "target_table": "jobs",
+        "target_id": job.id,
+        "field": "outcome",
+        "target_index": None,
+        "proposed_value": json.dumps(payload),
+        "previous_value": json.dumps(previous),
+        "_edited_at": None,
+    }
+
+
+def _clean_credential_proposal(p: dict, existing: list[Credential]) -> dict | None:
+    value = _as_dict(p.get("value"))
+    if value is None:
+        return None
+    kind = value.get("kind")
+    name = _text(value.get("name"), 200)
+    if kind not in ("certification", "course") or not name:
+        return None
+    if any(c.name.strip().lower() == name.lower() for c in existing):
+        return None
+    payload = {
+        "kind": kind,
+        "name": name,
+        "issuer": _text(value.get("issuer"), 200),
+        "issue_date": _iso_date(value.get("issue_date")),
+    }
+    return {
+        "target_table": "credentials",
+        "target_id": _placeholder(),
+        "field": "credential",
+        "target_index": None,
+        "proposed_value": json.dumps(payload),
+        "previous_value": None,
+        "_edited_at": None,
+    }
+
+
+def _clean_test_result_proposal(p: dict, existing: list[ExternalTestResult]) -> dict | None:
+    value = _as_dict(p.get("value"))
+    if value is None:
+        return None
+    name = _text(value.get("test_name"), 120)
+    summary = value.get("summary")
+    summary = summary.strip()[:4000] if isinstance(summary, str) else ""
+    if not name or not summary:
+        return None
+    taken_on = _iso_date(value.get("taken_on"))
+    for t in existing:
+        same_day = (t.taken_on.isoformat() if t.taken_on else None) == taken_on
+        if t.test_name.strip().lower() == name.lower() and same_day:
+            return None
+    scores = value.get("scores")
+    if isinstance(scores, dict):
+        scores = {
+            str(k)[:60]: v for k, v in list(scores.items())[:50]
+            if isinstance(v, int | float | str) and not isinstance(v, bool)
+        } or None
+    else:
+        scores = None
+    payload = {
+        "test_name": name,
+        "provider": _text(value.get("provider"), 120),
+        "taken_on": taken_on,
+        "summary": summary,
+        "scores": scores,
+    }
+    return {
+        "target_table": "external_test_results",
+        "target_id": _placeholder(),
+        "field": "test_result",
+        "target_index": None,
+        "proposed_value": json.dumps(payload),
+        "previous_value": None,
+        "_edited_at": None,
+    }
+
+
+def _clean_note_proposal(p: dict, job_by_id: dict[str, Job]) -> dict | None:
+    """A note, on a job when target_id is one of the user's jobs, else a
+    general note (placeholder id)."""
+    value = _as_dict(p.get("value"))
+    if value is None:
+        return None
+    text = value.get("text")
+    text = text.strip()[:NOTE_MAX_CHARS] if isinstance(text, str) else ""
+    if not text:
+        return None
+    raw_id = str(p.get("target_id") or "")
+    job = job_by_id.get(raw_id)
+    if job is None and raw_id not in ("", _PLACEHOLDER_UUID):
+        return None  # names a job we do not know
+    payload = {
+        "text": text,
+        "job_title": job.title if job else None,
+        "job_company": job.company if job else None,
+    }
+    return {
+        "target_table": "user_notes",
+        "target_id": job.id if job else _placeholder(),
+        "field": "note",
+        "target_index": None,
+        "proposed_value": json.dumps(payload),
+        "previous_value": None,
         "_edited_at": None,
     }

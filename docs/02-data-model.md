@@ -2,7 +2,9 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0293`.**
+**Current migration head: `0294`.**
+
+> `0294` (2026-12-11) `coach_extractor` v5, prompt only (no schema change): the coach can now propose a new job, a job outcome, a credential, an outside test result and a note (on a job or general), each confirmed on a card. Accepted cards write through `api/coach_capture.py` (jobs via `create_job`/`update_status` with source `coach`; notes and test results via `services/capture.py` with source `coach`). Coach parity with MCP, plan PRs 11-12.
 
 > `0293` (2026-12-11) OAuth 2.1 for `/mcp`: `oauth_clients` (dynamic registration, not personal data), `oauth_codes` (5 min, single use, PKCE S256), `oauth_grants` (one live per account and client, partial unique index), `oauth_tokens` (access 1 h, refresh 30 d, rotated; SHA-256 only). Codes and grants CASCADE on `accounts.id`, tokens on their grant. `mcp_tool_calls.grant_id` (SET NULL). Phase 1b, PR 8.
 

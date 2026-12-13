@@ -213,6 +213,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # off-topic. The owner approved the fix after reviewing the refusals
     # ("yes" to the v7 prompt, eval cases and display fix).
     ("0285_topic_classifier_v7_continuations_app_career.py", "topic_classifier"),
+    # coach_extractor v5 (2026-12-11): MCP coach parity, five new proposal
+    # types (job, outcome, credential, outside test result, note). The owner
+    # chose "Approve" on the sign-off card for this migration's prompt.
+    ("0294_coach_extractor_v5_capture.py", "coach_extractor"),
 }
 
 

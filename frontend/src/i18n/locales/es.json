@@ -1272,6 +1272,27 @@
     "targetLabel": {
       "achievement": "Biblioteca de logros",
       "positioning": "Posicionamiento"
+    },
+    "capture": {
+      "label": {
+        "job": "Añadir a Ofertas",
+        "outcome": "Cómo terminó",
+        "credential": "Añadir credencial",
+        "testResult": "Guardar resultado de un test externo",
+        "note": "Guardar nota",
+        "jobNote": "Guardar nota en una oferta"
+      },
+      "accept": {
+        "job": "Añadir oferta",
+        "outcome": "Registrar resultado",
+        "credential": "Añadir",
+        "testResult": "Guardar resultado",
+        "note": "Guardar nota",
+        "jobNote": "Guardar nota"
+      },
+      "untitledJob": "Oferta de tu chat",
+      "jobHint": "Clarumen la evalúa al añadirla. Cuenta para tu límite de ofertas.",
+      "saved": "Guardado"
     }
   },
   "floatingCoach": {

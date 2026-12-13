@@ -1272,6 +1272,27 @@
       "summary": "Proposed: {{roles}} role(s), {{achievements}} achievement(s).",
       "replaces": "Replaces your current {{prevRoles}} role(s) and {{prevAchievements}} achievement(s).",
       "composeReminderInline": "After accepting, click Compose CV to regenerate the content."
+    },
+    "capture": {
+      "label": {
+        "job": "Add to Jobs",
+        "outcome": "How it ended",
+        "credential": "Add credential",
+        "testResult": "Save outside test result",
+        "note": "Save note",
+        "jobNote": "Save note on a job"
+      },
+      "accept": {
+        "job": "Add job",
+        "outcome": "Record outcome",
+        "credential": "Add credential",
+        "testResult": "Save result",
+        "note": "Save note",
+        "jobNote": "Save note"
+      },
+      "untitledJob": "Job from your chat",
+      "jobHint": "Clarumen assesses it once it's added. It counts toward your job allowance.",
+      "saved": "Saved"
     }
   },
   "floatingCoach": {

@@ -1272,6 +1272,27 @@
     "targetLabel": {
       "achievement": "Bibliothèque de réalisations",
       "positioning": "Positionnement"
+    },
+    "capture": {
+      "label": {
+        "job": "Ajouter aux offres",
+        "outcome": "Comment ça s'est terminé",
+        "credential": "Ajouter une certification",
+        "testResult": "Enregistrer un résultat de test externe",
+        "note": "Enregistrer une note",
+        "jobNote": "Enregistrer une note sur une offre"
+      },
+      "accept": {
+        "job": "Ajouter l'offre",
+        "outcome": "Enregistrer l'issue",
+        "credential": "Ajouter",
+        "testResult": "Enregistrer",
+        "note": "Enregistrer",
+        "jobNote": "Enregistrer"
+      },
+      "untitledJob": "Offre de votre discussion",
+      "jobHint": "Clarumen l'évalue dès l'ajout. Elle compte dans votre quota d'offres.",
+      "saved": "Enregistré"
     }
   },
   "floatingCoach": {

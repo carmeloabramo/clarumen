@@ -14,10 +14,24 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import CoachCaptureBody, {
+  CAPTURE_ACCEPT_KEYS,
+  CAPTURE_LABEL_KEYS,
+  captureKind,
+} from '@/components/CoachCaptureBody'
 
 export type Proposal = {
   id: string
-  target_table: 'career_roles' | 'achievements' | 'positioning_docs' | 'master_cvs' | string
+  target_table:
+    | 'career_roles'
+    | 'achievements'
+    | 'positioning_docs'
+    | 'master_cvs'
+    | 'jobs'
+    | 'credentials'
+    | 'external_test_results'
+    | 'user_notes'
+    | string
   target_id: string
   field: string
   intent: 'add' | 'refine' | 'remove'
@@ -233,7 +247,7 @@ function ProposalCard({
     setBusy(true)
     try {
       await api.post(`/coach/proposals/${proposal.id}/accept`, {})
-      toast.success(t('coachProposals.accepted'))
+      toast.success(t(capture ? 'coachProposals.capture.saved' : 'coachProposals.accepted'))
       onResolved()
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : t('coachProposals.error'))
@@ -284,8 +298,11 @@ function ProposalCard({
   // Per-surface intent label: roles use the original `intent.{add|refine|remove}`
   // keys; achievements + positioning have their own ("Add to library", etc.).
   const target = knownTarget(proposal.target_table)
-  const intentLabelKey = INTENT_LABEL_KEYS[target][proposal.intent]
-  const acceptKey = ACCEPT_CTA_KEYS[target][proposal.intent]
+  const capture = captureKind(proposal)
+  const intentLabelKey = capture
+    ? CAPTURE_LABEL_KEYS[capture]
+    : INTENT_LABEL_KEYS[target][proposal.intent]
+  const acceptKey = capture ? CAPTURE_ACCEPT_KEYS[capture] : ACCEPT_CTA_KEYS[target][proposal.intent]
 
   // The inline Edit-and-accept affordance is wired only for role bullets
   // today — achievement and positioning refines have richer payloads that
@@ -308,14 +325,16 @@ function ProposalCard({
         <div className="flex-1 min-w-0">
           <p className="text-xs text-muted-foreground">
             {t(intentLabelKey)}
-            {subtitleLabel ? ` · ${subtitleLabel}` : ''}
+            {!capture && subtitleLabel ? ` · ${subtitleLabel}` : ''}
           </p>
 
+          {capture && <CoachCaptureBody kind={capture} proposedValue={proposal.proposed_value} />}
+
           {/* Body — per-surface variants */}
-          {isRole && proposal.intent === 'add' && (
+          {!capture && isRole && proposal.intent === 'add' && (
             <p className="text-sm text-foreground mt-1">{proposal.proposed_value}</p>
           )}
-          {isRole && proposal.intent === 'refine' && (
+          {!capture && isRole && proposal.intent === 'refine' && (
             <div className="mt-1 space-y-1">
               <p className="text-xs text-muted-foreground">
                 {t('coachProposals.currentlyHave')}
@@ -338,7 +357,7 @@ function ProposalCard({
               )}
             </div>
           )}
-          {isRole && proposal.intent === 'remove' && (
+          {!capture && isRole && proposal.intent === 'remove' && (
             <p className="text-sm text-foreground line-through mt-1">
               {proposal.previous_value}
             </p>
