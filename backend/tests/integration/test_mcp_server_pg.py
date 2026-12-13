@@ -162,6 +162,8 @@ def test_initialize_and_list_tools_with_a_token(db, make_account, client) -> Non
         "save_note", "add_test_result", "list_notes",
         "add_jobs", "get_career_base", "list_achievements", "get_master_cv",
         "get_career_brief", "get_job_documents", "list_commitments",
+        "suggest_preference", "add_achievement", "add_credential", "add_career_role",
+        "update_job_status", "record_job_outcome",
     }
 
 

@@ -289,3 +289,186 @@ def list_test_results(db: Session, aid: UUID) -> list[ExternalTestResult]:
             .order_by(ExternalTestResult.created_at.desc())
         ).scalars()
     )
+
+
+# ── Preferences, achievements, credentials (MCP plan PR 14) ───────────────────
+#
+# These land in the tables the app already shows. A preference from an outside
+# app is only a SUGGESTION: it reaches no prompt until the user confirms it on
+# Your profile (profile_preferences.confirmed is the only path into an LLM).
+# Achievements and credentials land directly, like a note: the user sees,
+# edits and deletes them in the app.
+
+PREFERENCE_REASON_MAX = 300
+MAX_PENDING_SUGGESTIONS = 20
+#: A dismissed suggestion is not offered again for this long (the nightly
+#: sweep deletes dismissed rows after 90 days).
+SUGGESTION_MEMORY_DAYS = 90
+MAX_ACHIEVEMENTS = 500
+MAX_CREDENTIALS = 200
+
+
+def _line(text: str | None, limit: int) -> str:
+    return " ".join((text or "").split())[:limit]
+
+
+def suggest_preference(
+    db: Session,
+    aid: UUID,
+    *,
+    text: str,
+    rationale: str | None = None,
+    source: str,
+    client_name: str | None = None,
+) -> tuple[Any, Landed]:
+    from app.models.profile_preference import ProfilePreference
+    from app.services import profile_preferences as prefs
+
+    if _source(source) == "app":
+        raise ValueError("a preference typed in the app is confirmed, not suggested")
+    body = " ".join((text or "").split())
+    if not body:
+        raise CaptureError("empty", "The preference is empty.")
+    if len(body) > prefs.MAX_TEXT_CHARS:
+        raise CaptureError(
+            "too_long", f"Keep a preference under {prefs.MAX_TEXT_CHARS} characters."
+        )
+    folded = body.casefold()
+    rows = db.execute(
+        select(ProfilePreference).where(ProfilePreference.account_id == aid)
+    ).scalars().all()
+    for row in rows:
+        if " ".join(row.text.split()).casefold() == folded:
+            where = {
+                "confirmed": "Already in Clarumen, Your profile, Preferences (confirmed).",
+                "suggested": (
+                    "Already waiting for the user on Clarumen, Your profile, Preferences."
+                ),
+                "dismissed": "The user dismissed this suggestion before; it was not added again.",
+            }[row.status]
+            return row, Landed(row.id, "preference_existing", where)
+    pending = sum(1 for r in rows if r.status == "suggested")
+    if pending >= MAX_PENDING_SUGGESTIONS:
+        raise CaptureError(
+            "limit",
+            f"{MAX_PENDING_SUGGESTIONS} suggestions are already waiting for the user. "
+            "Ask them to review those on Your profile first.",
+        )
+    reason = _line(rationale, PREFERENCE_REASON_MAX) or None
+    client = _client(client_name)
+    row = ProfilePreference(
+        account_id=aid,
+        text=body,
+        status="suggested",
+        origin=source,
+        evidence=[{"source": source, "client": client}] if client else [{"source": source}],
+        rationale=reason,
+    )
+    db.add(row)
+    db.flush()
+    _flag(db, aid, f"capture.preference[{source}]", f"{body}\n{reason or ''}")
+    where = (
+        "Clarumen, Your profile, Preferences, as a suggestion. It takes effect only "
+        "once the user confirms it there."
+    )
+    return row, Landed(row.id, "preference_suggestion", where)
+
+
+def add_achievement(
+    db: Session,
+    aid: UUID,
+    *,
+    title: str,
+    context: str | None = None,
+    metric: str | None = None,
+    skills: list[str] | None = None,
+    role_id: UUID | None = None,
+    source: str,
+) -> tuple[Any, Landed]:
+    from app.models.achievement import Achievement
+    from app.models.career_role import CareerRole
+
+    _source(source)
+    name = _line(title, 300)
+    if not name:
+        raise CaptureError("empty", "Give the achievement a title.")
+    ctx = _tidy(context)[:2000] or None
+    met = _line(metric, 600) or None
+    tags = [t for t in (_line(s, 60) for s in (skills or [])) if t][:12]
+    role = None
+    if role_id is not None:
+        role = db.get(CareerRole, role_id)
+        if role is None or role.account_id != aid:
+            raise CaptureError("role_not_found", "No role with that id in this account.")
+    existing = db.execute(
+        select(Achievement).where(Achievement.account_id == aid)
+    ).scalars().all()
+    for a in existing:
+        if " ".join(a.title.split()).casefold() == name.casefold():
+            return a, Landed(
+                a.id,
+                "achievement_existing",
+                "Already in Clarumen, Strategy, Achievements. Nothing new was added.",
+            )
+    if len(existing) >= MAX_ACHIEVEMENTS:
+        raise CaptureError(
+            "limit", f"You have {MAX_ACHIEVEMENTS} achievements. Delete some before adding more."
+        )
+    row = Achievement(
+        account_id=aid,
+        role_id=role.id if role else None,
+        title=name,
+        context=ctx,
+        metric=met,
+        skills=tags,
+    )
+    db.add(row)
+    db.flush()
+    _flag(db, aid, f"capture.achievement[{source}]", "\n".join(x for x in (name, ctx, met) if x))
+    label = f" under {role.title} at {role.company}" if role else ""
+    where = f"Clarumen, Strategy, Achievements{label}. CVs and assessments use it from now on."
+    return row, Landed(row.id, "achievement", where)
+
+
+def add_credential(
+    db: Session,
+    aid: UUID,
+    *,
+    kind: str,
+    name: str,
+    issuer: str | None = None,
+    issue_date: date | None = None,
+    source: str,
+) -> tuple[Any, Landed]:
+    from app.models.background import Credential
+
+    _source(source)
+    if kind not in ("certification", "course"):
+        raise CaptureError("bad_kind", "kind must be certification or course.")
+    title = _line(name, 200)
+    if not title:
+        raise CaptureError("empty", "Give the credential a name.")
+    if issue_date is not None and issue_date > date.today():
+        raise CaptureError("bad_date", "The issue date is in the future.")
+    existing = db.execute(select(Credential).where(Credential.account_id == aid)).scalars().all()
+    for c in existing:
+        if c.name.casefold() == title.casefold():
+            return c, Landed(
+                c.id,
+                "credential_existing",
+                "Already in Clarumen, Career Base, Background. Nothing new was added.",
+            )
+    if len(existing) >= MAX_CREDENTIALS:
+        raise CaptureError("limit", f"You have {MAX_CREDENTIALS} credentials. Delete one first.")
+    row = Credential(
+        account_id=aid,
+        kind=kind,
+        name=title,
+        issuer=_line(issuer, 200) or None,
+        issue_date=issue_date,
+    )
+    db.add(row)
+    db.flush()
+    _flag(db, aid, f"capture.credential[{source}]", f"{title}\n{row.issuer or ''}")
+    where = "Clarumen, Career Base, Background, Certifications & Courses."
+    return row, Landed(row.id, kind, where)

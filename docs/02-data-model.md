@@ -2,8 +2,10 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0295`.**
+**Current migration head: `0296`.**
 
+> `0296` (2026-12-13) `profile_preferences.origin` also allows `'mcp'`: the MCP `suggest_preference` tool files suggestions the user confirms on Your profile. MCP plan PR 14.
+>
 > `0295` (2026-12-13) Coach tidy-up cards: `coach_extraction_proposals.source` also allows `'tidy'`, and a new prompt kind `coach_tidy_addendum` (v1) rides on `coach_system` only on turns where the session has open tidy cards. When a career coach session (context `coach`) opens, `services/coach_tidy.py` files up to 3 cards (`target_table='tidy'`, field `duplicate_job` / `stale_note` / `pending_preference`): accept removes the newer `to_assess` copy (its notes move to the kept job), deletes the note, or confirms the suggestion; dismissing a preference card dismisses the suggestion. A kept item is not offered again for 90 days. MCP plan PR 13.
 >
 > `0294` (2026-12-11) `coach_extractor` v5, prompt only (no schema change): the coach can now propose a new job, a job outcome, a credential, an outside test result and a note (on a job or general), each confirmed on a card. Accepted cards write through `api/coach_capture.py` (jobs via `create_job`/`update_status` with source `coach`; notes and test results via `services/capture.py` with source `coach`). Coach parity with MCP, plan PRs 11-12.

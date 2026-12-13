@@ -562,7 +562,7 @@
       },
       "connectApps": {
         "title": "Collega Claude o ChatGPT",
-        "body": "Se le app collegate sono attive per il tuo account, la tua IA può leggere il tuo profilo e le tue offerte su Clarumen, aggiungere offerte da valutare e salvare note. In claude.ai, aggiungi un connettore personalizzato con l'indirizzo https://api.clarumen.com/mcp e consentilo nella schermata di Clarumen. Per Claude Code o i tuoi agenti, crea un token in Impostazioni, App collegate, dove puoi anche disconnettere qualsiasi app."
+        "body": "Se le app collegate sono attive per il tuo account, la tua AI può leggere il tuo profilo e i tuoi lavori su Clarumen, aggiungere lavori da valutare, spostarli di fase e registrare come sono finiti, e salvare note, risultati, ruoli, certificazioni e risultati di test esterni. Le preferenze che sente da te arrivano come suggerimenti da confermare in Il tuo profilo. Su claude.ai aggiungi un connettore personalizzato con l'indirizzo https://api.clarumen.com/mcp e autorizzalo nella schermata di Clarumen. Per Claude Code o i tuoi agenti, crea un token in Impostazioni, App collegate, dove puoi anche scollegare qualsiasi app."
       }
     },
     "footer": {
@@ -2735,7 +2735,7 @@
   },
   "settingsConnectedApps": {
     "heading": "App collegate",
-    "intro": "Collega Claude, ChatGPT o i tuoi agenti a Clarumen. Potranno leggere il tuo profilo e le tue offerte, aggiungere offerte da far valutare a Clarumen e salvare note e risultati di test esterni nel tuo profilo. Ogni token è una chiave per una sola app: trattalo come una password.",
+    "intro": "Collega Claude, ChatGPT o i tuoi agenti a Clarumen. Possono leggere il tuo profilo e i tuoi lavori, aggiungere lavori da far valutare a Clarumen, aggiornarne la fase e salvare nel tuo profilo note, risultati, ruoli, certificazioni e risultati di test esterni. Ogni token è una chiave per una sola app: trattalo come una password.",
     "switchedOff": "Le app collegate sono disattivate per il tuo account in questo momento. I tuoi token restano salvati e torneranno a funzionare quando verranno riattivate.",
     "serverAddress": "Indirizzo del server",
     "copyAddress": "Copia l'indirizzo del server",
@@ -2746,7 +2746,7 @@
     "copyCommand": "Copia il comando",
     "done": "Fatto",
     "canAddJobs": "Può aggiungere offerte",
-    "canSaveNotes": "Può salvare note",
+    "canSaveNotes": "Può salvare nel tuo profilo",
     "createdOn": "Creato il {{date}}",
     "lastUsed": "ultimo uso il {{date}}",
     "neverUsed": "mai usato",
@@ -3223,9 +3223,9 @@
     "canTitle": "Potrà",
     "scope": {
       "profile_read": "Vedere il tuo profilo, il percorso professionale, i risultati, i CV, le note e i prossimi passi del coach",
-      "profile_write": "Salvare note e risultati di test esterni nel tuo profilo",
+      "profile_write": "Salvare nel tuo profilo note, risultati, ruoli, certificazioni e risultati di test esterni, e suggerire preferenze che confermi tu",
       "jobs_read": "Vedere le tue offerte di lavoro, le loro valutazioni e i documenti scritti per ciascuna",
-      "jobs_write": "Aggiungere offerte da valutare. Ognuna usa la tua quota di offerte, fino a {{cap}} al giorno."
+      "jobs_write": "Aggiungere lavori da valutare (ognuno usa la tua quota, fino a {{cap}} al giorno), spostarli di fase e registrare come sono finiti"
     },
     "cannotTitle": "Non potrà",
     "cannot": "leggere le tue conversazioni con il coach, l'umore o i risultati dei test di personalità, cambiare impostazioni, email o consensi, né eliminare nulla.",

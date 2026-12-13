@@ -562,7 +562,7 @@
       },
       "connectApps": {
         "title": "Conecta Claude o ChatGPT",
-        "body": "Si las apps conectadas están activadas para tu cuenta, tu propia IA puede leer tu perfil y tus ofertas de Clarumen, añadir ofertas para evaluar y guardar notas. En claude.ai, añade un conector personalizado con la dirección https://api.clarumen.com/mcp y permítelo en la pantalla de Clarumen. Para Claude Code o tus propios agentes, crea un token en Ajustes, Apps conectadas, donde también puedes desconectar cualquier app."
+        "body": "Si las apps conectadas están activadas en tu cuenta, tu propia IA puede leer tu perfil y tus empleos en Clarumen, añadir empleos para evaluar, cambiarlos de fase y registrar cómo terminaron, y guardar notas, logros, puestos, certificaciones y resultados de tests externos. Las preferencias que te oiga llegan como sugerencias que confirmas en Tu perfil. En claude.ai, añade un conector personalizado con la dirección https://api.clarumen.com/mcp y autorízalo en la pantalla de Clarumen. Para Claude Code o tus propios agentes, crea un token en Ajustes, Apps conectadas, donde también puedes desconectar cualquier app."
       }
     },
     "footer": {
@@ -2735,7 +2735,7 @@
   },
   "settingsConnectedApps": {
     "heading": "Apps conectadas",
-    "intro": "Conecta Claude, ChatGPT o tus propios agentes a Clarumen. Podrán leer tu perfil y tus ofertas, añadir ofertas para que Clarumen las evalúe y guardar notas y resultados de tests externos en tu perfil. Cada token es una llave para una sola app: trátalo como una contraseña.",
+    "intro": "Conecta Claude, ChatGPT o tus propios agentes a Clarumen. Pueden leer tu perfil y tus empleos, añadir empleos para que Clarumen los evalúe, actualizar su fase y guardar en tu perfil notas, logros, puestos, certificaciones y resultados de tests externos. Cada token es una llave para una sola app: trátalo como una contraseña.",
     "switchedOff": "Las apps conectadas están desactivadas para tu cuenta en este momento. Tus tokens se conservan y volverán a funcionar cuando se reactiven.",
     "serverAddress": "Dirección del servidor",
     "copyAddress": "Copiar la dirección del servidor",
@@ -2746,7 +2746,7 @@
     "copyCommand": "Copiar comando",
     "done": "Hecho",
     "canAddJobs": "Puede añadir ofertas",
-    "canSaveNotes": "Puede guardar notas",
+    "canSaveNotes": "Puede guardar en tu perfil",
     "createdOn": "Creado el {{date}}",
     "lastUsed": "último uso el {{date}}",
     "neverUsed": "aún sin usar",
@@ -3223,9 +3223,9 @@
     "canTitle": "Podrá",
     "scope": {
       "profile_read": "Ver tu perfil, tu trayectoria profesional, tus logros, tus CV, tus notas y los próximos pasos del coach",
-      "profile_write": "Guardar notas y resultados de pruebas externas en tu perfil",
+      "profile_write": "Guardar en tu perfil notas, logros, puestos, certificaciones y resultados de tests externos, y sugerir preferencias que confirmas tú",
       "jobs_read": "Ver tus ofertas, sus evaluaciones y los documentos escritos para ellas",
-      "jobs_write": "Añadir ofertas para evaluar. Cada una usa tu cupo de ofertas, hasta {{cap}} al día."
+      "jobs_write": "Añadir empleos para evaluar (cada uno usa tu cupo, hasta {{cap}} al día), cambiarlos de fase y registrar cómo terminaron"
     },
     "cannotTitle": "No podrá",
     "cannot": "leer tus conversaciones con el coach, tu estado de ánimo ni tus resultados de personalidad, cambiar tus ajustes, tu email o tus consentimientos, ni borrar nada.",

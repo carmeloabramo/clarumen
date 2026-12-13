@@ -30,7 +30,7 @@ class ProfilePreference(Base):
             name="profile_preferences_status_check",
         ),
         CheckConstraint(
-            "origin IN ('user','nightly','coach')",
+            "origin IN ('user','nightly','coach','mcp')",
             name="profile_preferences_origin_check",
         ),
         Index("ix_profile_preferences_account_status", "account_id", "status"),

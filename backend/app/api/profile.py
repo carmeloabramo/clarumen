@@ -32,7 +32,7 @@ class PreferenceOut(BaseModel):
     id: UUID
     text: str
     status: Literal["suggested", "confirmed", "dismissed"]
-    origin: Literal["user", "nightly", "coach"]
+    origin: Literal["user", "nightly", "coach", "mcp"]
     evidence: list[dict]
     rationale: str | None
     created_at: datetime

@@ -547,7 +547,7 @@ export interface ProfilePreference {
   id: string
   text: string
   status: 'suggested' | 'confirmed' | 'dismissed'
-  origin: 'user' | 'nightly' | 'coach'
+  origin: 'user' | 'nightly' | 'coach' | 'mcp'
   evidence: ProfilePreferenceEvidence[]
   rationale: string | null
   created_at: string

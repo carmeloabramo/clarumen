@@ -562,7 +562,7 @@
       },
       "connectApps": {
         "title": "Connect Claude or ChatGPT",
-        "body": "If connected apps are switched on for your account, your own AI can read your Clarumen profile and jobs, add jobs for assessment, and save notes. In claude.ai, add a custom connector with the address https://api.clarumen.com/mcp and allow it on the Clarumen screen. For Claude Code or your own agents, create a token in Settings, Connected apps, where you can also disconnect any app."
+        "body": "If connected apps are switched on for your account, your own AI can read your Clarumen profile and jobs, add jobs for assessment, move jobs and record how they ended, and save notes, achievements, roles, certifications and outside test results. Preferences it hears from you arrive as suggestions you confirm on Your profile. In claude.ai, add a custom connector with the address https://api.clarumen.com/mcp and allow it on the Clarumen screen. For Claude Code or your own agents, create a token in Settings, Connected apps, where you can also disconnect any app."
       }
     },
     "footer": {
@@ -2735,7 +2735,7 @@
   },
   "settingsConnectedApps": {
     "heading": "Connected apps",
-    "intro": "Connect Claude, ChatGPT or your own agents to Clarumen. They can read your profile and jobs, add jobs for Clarumen to assess, and save notes and outside test results to your profile. Each token is a key for one app: treat it like a password.",
+    "intro": "Connect Claude, ChatGPT or your own agents to Clarumen. They can read your profile and jobs, add jobs for Clarumen to assess, update their stage, and save notes, achievements, roles, certifications and outside test results to your profile. Each token is a key for one app: treat it like a password.",
     "switchedOff": "Connected apps are switched off for your account right now. Your tokens are kept and work again once they are switched back on.",
     "serverAddress": "Server address",
     "copyAddress": "Copy server address",
@@ -2746,7 +2746,7 @@
     "copyCommand": "Copy command",
     "done": "Done",
     "canAddJobs": "Can add jobs",
-    "canSaveNotes": "Can save notes",
+    "canSaveNotes": "Can save to your profile",
     "createdOn": "Created {{date}}",
     "lastUsed": "last used {{date}}",
     "neverUsed": "not used yet",
@@ -3223,9 +3223,9 @@
     "canTitle": "It will be able to",
     "scope": {
       "profile_read": "See your profile, career history, achievements, CVs, notes and coach next steps",
-      "profile_write": "Save notes and outside test results to your profile",
+      "profile_write": "Save notes, achievements, roles, certifications and outside test results to your profile, and suggest preferences for you to confirm",
       "jobs_read": "See your jobs, their assessments and the documents written for them",
-      "jobs_write": "Add jobs for assessment. Each one uses your job allowance, up to {{cap}} a day."
+      "jobs_write": "Add jobs for assessment (each uses your job allowance, up to {{cap}} a day), and move jobs and record how they ended"
     },
     "cannotTitle": "It will not be able to",
     "cannot": "read your coach conversations, mood or personality results, change your settings, email or consents, or delete anything.",
