@@ -696,7 +696,14 @@ def assess(
     not a new pricing decision.
     """
     aid = account.id
-    if is_free(account):
+    j = _job_for_account(db, job_id, aid)
+    # A first assessment that failed (malformed reply, provider outage) is
+    # not a re-assessment: the free plan paid for it with the job add, and
+    # the failure message tells the user to click Retry. Refusing it left
+    # free accounts with a job that could never be assessed (job f63f37fc,
+    # 2026-12-15). Only a job that has never had an assessment qualifies.
+    retry_of_failed_first = j.assessment_status == "failed" and j.assessment_json is None
+    if is_free(account) and not retry_of_failed_first:
         raise HTTPException(
             status_code=402,
             detail={
@@ -712,7 +719,6 @@ def assess(
     # Closes "burn budget via cheapest endpoint" by capping total LLM-triggering
     # POSTs to ~30/hr per account regardless of which heavy endpoint fires.
     rate_limit.check_keyed("heavy_llm", str(aid), max_calls=30, window_seconds=3600)
-    j = _job_for_account(db, job_id, aid)
     if j.assessment_status == "running":
         # 2026-06-06 stuck-assessment fix: an unconditional reset here
         # would let a click during a live run double-fire the Opus call

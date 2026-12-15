@@ -1690,7 +1690,29 @@ _STRAY_COMMA_QUOTE = re.compile(r'"\s*,\s*"(\s*[}\]])')
 _MAX_JSON_REPAIRS = 50
 
 
-def _repair_json(payload: str) -> tuple[Any, list[str]]:
+def _unclosed_containers(t: str) -> str:
+    """The closers (`}` / `]`) for every container still open at the end of
+    `t`, innermost first. Brackets inside strings are skipped."""
+    stack: list[str] = []
+    in_str = esc = False
+    for ch in t:
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch in "{[":
+            stack.append("}" if ch == "{" else "]")
+        elif ch in "}]" and stack:
+            stack.pop()
+    return "".join(reversed(stack))
+
+
+def _repair_json(payload: str, *, close_open: bool = False) -> tuple[Any, list[str]]:
     """Parse a payload that `json.loads` rejected, fixing the three slips
     Sonnet 5.5 made in long markdown fields of the coach summaries (Model lab
     batches 3781192d, 468b25a0, 2026-12-09):
@@ -1701,6 +1723,15 @@ def _repair_json(payload: str) -> tuple[Any, list[str]]:
       closes the string early, so the parser fails on the next character;
       that quote is escaped.
     - `"…","}`: a dangling `,"` before `}` or `]`, removed.
+
+    And one the assessor (Sonnet 5.5) made on 2026-12-11 and 2026-12-15: a
+    `}` left out mid-object, so the reply ends with a container still open
+    and the parser fails at the very end. With `close_open`, the missing
+    closers are appended. Opt-in because a reply cut off between two values
+    looks the same and would parse as a partial object.
+    Where the skipped `}` belonged is unknowable, so later keys can land one
+    level too deep; callers that use this fix check the shape (see
+    `assessor._lift_misplaced_keys`).
 
     Each fix is applied at the parser's error position and parsing retried,
     so text is only changed where the parser proved it broken; the words of
@@ -1717,6 +1748,13 @@ def _repair_json(payload: str) -> tuple[Any, list[str]]:
         except json.JSONDecodeError as e:
             if e.msg != "Expecting ',' delimiter":
                 raise
+            if close_open and e.pos >= len(t.rstrip()):
+                closers = _unclosed_containers(t)
+                if not closers:
+                    raise
+                t = t.rstrip() + closers
+                fixes.append(f"unclosed_container {closers}")
+                continue
             # The quote that closed the string just before the error.
             q = e.pos - 1
             while q >= 0 and t[q] in " \t\r\n":
@@ -1738,7 +1776,7 @@ def _repair_json(payload: str) -> tuple[Any, list[str]]:
     return json.loads(t, strict=False), fixes
 
 
-def _extract_json(text: str, *, repair: bool = False) -> dict:
+def _extract_json(text: str, *, repair: bool = False, close_open: bool = False) -> dict:
     """The JSON object in a model reply. With `repair`, a payload that fails
     to parse goes through `_repair_json` before raising, and every repair is
     logged. Opt-in: only the coach summary calls use it (2026-12-09); every
@@ -1777,7 +1815,7 @@ def _extract_json(text: str, *, repair: bool = False) -> dict:
         try:
             if not repair:
                 raise
-            value, fixes = _repair_json(t[start : end + 1])
+            value, fixes = _repair_json(t[start : end + 1], close_open=close_open)
         except json.JSONDecodeError:
             pass
         else:

@@ -101,3 +101,32 @@ def test_never_commits_the_session() -> None:
         run_to_terminal(db, account_id, uuid4())
 
     db.commit.assert_not_called()
+
+
+def test_schema_error_after_retry_stages_schema_message() -> None:
+    """When both assessor attempts parse but miss the schema, the job shows
+    the "malformed" error (not "service unavailable") and the schema_invalid
+    reason is tracked."""
+    from app.agents.assessor import AssessmentSchemaError
+
+    account_id = uuid4()
+    job = MagicMock()
+    job.account_id = account_id
+    db = MagicMock()
+    db.get.return_value = job
+
+    with (
+        patch("app.services.assessment_runner.budget_service"),
+        patch("app.services.assessment_runner.assessor") as mock_assessor,
+        patch("app.services.assessment_runner.track") as mock_track,
+    ):
+        mock_assessor.assess_job.side_effect = AssessmentSchemaError("bad")
+        ok, err = run_to_terminal(db, account_id, uuid4())
+
+    assert ok is False
+    assert err and "malformed" in err
+    assert job.assessment_status == "failed"
+    assert any(
+        c.kwargs.get("properties", {}).get("reason") == "schema_invalid"
+        for c in mock_track.call_args_list
+    )

@@ -96,6 +96,19 @@ def test_reassessment_is_refused_for_free_accounts() -> None:
     assert "402" in src
 
 
+def test_retry_of_a_failed_first_assessment_is_not_paid_gated() -> None:
+    """A first assessment that failed is not a re-assessment: the job add paid
+    for it, and the failure message says "Click Retry". Free accounts must be
+    able to retry it, or the job can never be assessed (2026-12-15)."""
+    import inspect
+
+    from app.api import jobs
+
+    src = inspect.getsource(jobs.assess)
+    assert 'j.assessment_status == "failed" and j.assessment_json is None' in src
+    assert "is_free(account) and not retry_of_failed_first" in src
+
+
 class TestPaidCoachContexts:
     def test_paid_contexts_are_a_subset_of_allowed_contexts(self) -> None:
         """A context must never be paid-gated without also being a valid one —

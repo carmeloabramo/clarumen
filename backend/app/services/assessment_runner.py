@@ -36,6 +36,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from app.agents import LLMError, assessor
+from app.agents.assessor import AssessmentSchemaError
 from app.models.job import Job, JobEvent
 from app.schemas.assessment import Assessment, ValidationError, render_markdown
 from app.services import budget as budget_service
@@ -86,6 +87,16 @@ def run_to_terminal(db, account_id: UUID, job_id: UUID) -> tuple[bool, str | Non
     # The actual LLM call (~60-110s, Opus).
     try:
         raw = assessor.assess_job(db, account_id, job.raw_text)
+    except AssessmentSchemaError as e:
+        # Both attempts parsed but neither matched the schema.
+        log.warning("Assessment schema invalid for job %s: %s", job_id, e)
+        _stage_failed(job, _ERROR_SCHEMA)
+        track(
+            "job_assessment_auto_failed",
+            account_id=account_id,
+            properties={"reason": "schema_invalid"},
+        )
+        return False, _ERROR_SCHEMA
     except LLMError as e:
         log.warning("LLM call failed for job %s: %s", job_id, e)
         _stage_failed(job, _ERROR_LLM)
