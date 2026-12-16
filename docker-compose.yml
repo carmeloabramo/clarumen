@@ -1,27 +1,61 @@
+# Clarumen, self-hosted: one command on a NAS, a home server or a VPS.
+#
+#   cp .env.example .env               # then fill it in (see the comments there)
+#   docker compose up -d --build
+#   docker compose run --rm api python -m app.cli create-admin you@example.com
+#
+# Full guide: docs/32-self-hosting.md. The optional Cloudflare Tunnel for the
+# Claude connector starts only with `--profile connector`.
+#
+# Services: Postgres, a one-shot migration, the API, the assessment worker,
+# a daily maintenance job (03:00 container time) and the web front end
+# (nginx), which serves the app and proxies /api to the API. Data lives under
+# DATA_ROOT (default ./data): put Postgres on fast storage if you can.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Shared by api, worker, cron and migrate: everything in .env, plus the
+# database URL built from the Postgres password.
+x-app: &app
+  build:
+    context: ./backend
+  image: clarumen-backend:local
+  env_file: .env
+  environment:
+    DB_URL: postgresql+psycopg://clarumen:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/clarumen
+    STORAGE_BACKEND: local
+    STORAGE_LOCAL_ROOT: /data/files
+    # The cron service below runs the retention sweep, not the worker.
+    RETENTION_IN_WORKER: "false"
+  volumes:
+    - ${DATA_ROOT:-./data}/files:/data/files
+  logging: *default-logging
+  restart: unless-stopped
+
 services:
   db:
     image: postgres:16-alpine
-    restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: clarumen
+      POSTGRES_DB: clarumen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
-      - ./data/postgres:/var/lib/postgresql/data
+      - ${DATA_ROOT:-./data}/postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U clarumen -d clarumen"]
       interval: 5s
       timeout: 5s
       retries: 10
+    mem_limit: 1g
+    logging: *default-logging
+    restart: unless-stopped
 
   migrate:
-    build:
-      context: ./backend
-    environment:
-      DB_URL: ${DB_URL}
-      SESSION_SECRET: ${SESSION_SECRET}
-      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
-      BASE_URL: ${BASE_URL}
+    <<: *app
     command: ["alembic", "upgrade", "head"]
     depends_on:
       db:
@@ -29,54 +63,77 @@ services:
     restart: "no"
 
   api:
-    build:
-      context: ./backend
-    environment:
-      DB_URL: ${DB_URL}
-      SESSION_SECRET: ${SESSION_SECRET}
-      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
-      BASE_URL: ${BASE_URL}
-      PDF_DIR: /data/pdfs
-      # Mirror prod (docker-compose.nas.yml): the api runs the synchronous
-      # agents (coach, tailoring, interview prep), so it needs the key too —
-      # not just the worker. `:-` keeps `up` working when it's unset.
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-    volumes:
-      - ./data/pdfs:/data/pdfs
+    <<: *app
     depends_on:
       db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=4)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 1500m
 
-  # Assessment worker (Stage 0 throughput design, 2026-06-06). Same
-  # image as the api; owns assessment execution so an api restart
-  # never drops in-flight work. Scale with `--scale worker=N` — the
-  # SKIP LOCKED claim needs no coordination between replicas.
+  # Runs job assessments from the queue. Without it, assessments stay pending.
   worker:
-    build:
-      context: ./backend
-    environment:
-      DB_URL: ${DB_URL}
-      SESSION_SECRET: ${SESSION_SECRET}
-      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
-      BASE_URL: ${BASE_URL}
-      # The worker makes the Opus calls — it needs the key the api has.
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    <<: *app
     command: ["python", "-m", "app.worker"]
     depends_on:
       db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    restart: unless-stopped
+    mem_limit: 1g
+
+  # Daily maintenance (retention, coach memory, nightly profile pass, and the
+  # off-site backup when BACKUP_* is set), at 03:00 in the container's time zone.
+  cron:
+    <<: *app
+    command:
+      - sh
+      - -c
+      - >-
+        while :; do
+        sleep $$(( $$(date -d 'tomorrow 03:00' +%s) - $$(date +%s) ));
+        python -m app.cron;
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
 
   web:
     build:
       context: ./frontend
     ports:
+      # The app, for your reverse proxy or browser.
       - "${WEB_PORT:-8080}:80"
     depends_on:
       - api
+    logging: *default-logging
+    restart: unless-stopped
+
+  # Optional: exposes ONLY the Claude connector's endpoints through a
+  # Cloudflare Tunnel (nginx's port 8081 serves nothing else). Start with
+  #   docker compose --profile connector up -d
+  # The tunnel's public hostname must point at http://web:8081 and match
+  # API_BASE_URL. See docs/32-self-hosting.md.
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    profiles: ["connector"]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - web
+    logging: *default-logging
     restart: unless-stopped

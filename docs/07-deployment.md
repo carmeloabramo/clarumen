@@ -149,6 +149,10 @@ The backend image needs `pandoc` installed (run as a sandboxed subprocess by `se
 
 ## Local development
 
+> **Self-hosting (2026-12-16):** `docker-compose.yml` and `.env.example` now target a self-hosted
+> install (password sign-in, local storage, no email service). Follow `docs/32-self-hosting.md`;
+> the same steps give a local development stack.
+
 ```bash
 git clone https://github.com/wealthyparrot/clarumen.git
 cd clarumen
