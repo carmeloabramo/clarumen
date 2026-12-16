@@ -5,8 +5,8 @@
 #   scripts/selfhost/restore.sh path/to/clarumen-YYYYMMDD-HHMMSS.dump
 #
 # The dump may come from another Clarumen install (for example the hosted
-# one). Set DATA_ENCRYPTION_KEY in .env to THAT install's key first, or the
-# encrypted columns will not decrypt.
+# one). No column is encrypted with DATA_ENCRYPTION_KEY yet (2026-12), so this
+# install's own key is fine; if that changes, use the source install's key.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

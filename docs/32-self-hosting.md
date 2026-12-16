@@ -24,8 +24,8 @@ Needs about 3 GB of RAM in total and an x86-64 or arm64 machine that runs Docker
 git clone <this repo> clarumen && cd clarumen
 cp .env.example .env && chmod 600 .env
 # Fill in POSTGRES_PASSWORD, SESSION_SECRET, DATA_ENCRYPTION_KEY (openssl rand -hex 32 each),
-# BASE_URL, CORS_ORIGINS and ANTHROPIC_API_KEY. Keep a copy of the three secrets in a
-# password manager: without DATA_ENCRYPTION_KEY a restored backup cannot be read.
+# BASE_URL, CORS_ORIGINS and ANTHROPIC_API_KEY. Keep a copy of the secrets in a password
+# manager (and of BACKUP_ENCRYPTION_KEY if you set one: off-site dumps need it to open).
 docker compose up -d --build
 docker compose run --rm api python -m app.cli create-admin you@example.com --name "Your Name"
 docker compose run --rm api python -m app.cli single-user
@@ -117,7 +117,9 @@ the backup taken first is the way back.
 ## Moving from another Clarumen install
 
 1. Take a `pg_dump -Fc` of the old database.
-2. In `.env`, set `DATA_ENCRYPTION_KEY` to the **old install's** key.
+2. Generate fresh secrets for `.env`. As of 2026-12 no column is encrypted with
+   `DATA_ENCRYPTION_KEY` (`services/crypto.py` has no callers yet), so the old install's key is
+   not needed. If that changes, reuse the old key.
 3. `docker compose up -d db`, then `scripts/selfhost/restore.sh old.dump`.
 4. Copy the old install's generated files into `$DATA_ROOT/files` (from an S3/R2 bucket:
    `rclone copy remote:bucket $DATA_ROOT/files`; the key layout `{account_id}/{filename}` is the
