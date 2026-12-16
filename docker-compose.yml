@@ -32,7 +32,7 @@ x-app: &app
     # The cron service below runs the retention sweep, not the worker.
     RETENTION_IN_WORKER: "false"
   volumes:
-    - ${DATA_ROOT:-./data}/files:/data/files
+    - ${FILES_DIR:-${DATA_ROOT:-./data}/files}:/data/files
   logging: *default-logging
   restart: unless-stopped
 
@@ -44,7 +44,7 @@ services:
       POSTGRES_DB: clarumen
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
-      - ${DATA_ROOT:-./data}/postgres:/var/lib/postgresql/data
+      - ${PG_DATA_DIR:-${DATA_ROOT:-./data}/postgres}:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U clarumen -d clarumen"]
       interval: 5s

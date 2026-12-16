@@ -8,7 +8,7 @@ and, optionally, Google; no email service is required.
 
 | Service | What it does |
 |---|---|
-| `db` | Postgres 16. Data in `$DATA_ROOT/postgres` |
+| `db` | Postgres 16. Data in `$DATA_ROOT/postgres` (or `PG_DATA_DIR`) |
 | `migrate` | Applies database migrations, then exits. Runs before the API starts |
 | `api` | The FastAPI backend |
 | `worker` | Runs job assessments from the queue |

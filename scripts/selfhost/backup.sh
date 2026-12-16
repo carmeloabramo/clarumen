@@ -17,9 +17,10 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$DIR"
 chmod 700 "$DIR"
 
-# shellcheck disable=SC1091
-DATA_ROOT="$(grep -E '^DATA_ROOT=' .env 2>/dev/null | cut -d= -f2- || true)"
-DATA_ROOT="${DATA_ROOT:-./data}"
+env_value() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- || true; }
+DATA_ROOT="$(env_value DATA_ROOT)"
+FILES_DIR="$(env_value FILES_DIR)"
+FILES_DIR="${FILES_DIR:-${DATA_ROOT:-./data}/files}"
 
 echo "Dumping the database..."
 docker compose exec -T db pg_dump -U clarumen -d clarumen -Fc > "$DIR/clarumen-$STAMP.dump.partial"
@@ -27,9 +28,9 @@ docker compose exec -T db pg_dump -U clarumen -d clarumen -Fc > "$DIR/clarumen-$
 docker compose exec -T db pg_restore --list < "$DIR/clarumen-$STAMP.dump.partial" > /dev/null
 mv "$DIR/clarumen-$STAMP.dump.partial" "$DIR/clarumen-$STAMP.dump"
 
-if [ -d "$DATA_ROOT/files" ]; then
+if [ -d "$FILES_DIR" ]; then
   echo "Archiving generated files..."
-  tar -czf "$DIR/clarumen-files-$STAMP.tar.gz" -C "$DATA_ROOT" files
+  tar -czf "$DIR/clarumen-files-$STAMP.tar.gz" -C "$(dirname "$FILES_DIR")" "$(basename "$FILES_DIR")"
 fi
 
 ls -1t "$DIR"/clarumen-*.dump 2>/dev/null | tail -n +"$((KEEP + 1))" | xargs -r rm -f
