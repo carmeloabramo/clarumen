@@ -168,6 +168,14 @@ def _mask_email(email: str) -> str:
     return f"{local[:1]}***@{domain}"
 
 
+def _require_magic_links() -> None:
+    """Self-hosted installs that sign in by password or Google only
+    (MAGIC_LINK_ENABLED=false) refuse magic-link requests outright; no account
+    is created here either. Same answer for every address."""
+    if not settings.magic_link_enabled:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+
+
 @router.post("/request", status_code=200)
 def request_magic_link(
     body: RequestBody,
@@ -178,6 +186,7 @@ def request_magic_link(
     """Send a sign-in link. Answers {"ok": true} for every address — known,
     new, or refused for want of an invite — so the response can't be used to
     learn who has an account. A refused sign-up is explained by email instead."""
+    _require_magic_links()
     email = body.email.lower().strip()
     # Pre-launch security audit P0 #8: rate-limit /auth/request on both
     # email AND originating IP. Closes (a) mailbox-bomb (sending unlimited
