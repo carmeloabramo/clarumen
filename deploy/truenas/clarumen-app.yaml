@@ -11,7 +11,8 @@
 # .env, so nothing below uses ${...} interpolation: DB_URL is written out in
 # full in the env file.
 #
-# Data: Postgres on the SSD pool, generated files on tank.
+# Data: one dataset per pool. tank/appdata/clarumen holds clarumen.env and
+# the database (pgdata/); tank/appdata/clarumen holds generated files.
 
 x-logging: &default-logging
   driver: json-file
@@ -28,7 +29,7 @@ x-app: &app
     STORAGE_LOCAL_ROOT: /data/files
     RETENTION_IN_WORKER: "false"
   volumes:
-    - /mnt/tank/appdata/clarumen/files:/data/files
+    - /mnt/tank/appdata/clarumen:/data/files
   logging: *default-logging
   restart: unless-stopped
 
@@ -39,8 +40,10 @@ services:
     environment:
       POSTGRES_USER: clarumen
       POSTGRES_DB: clarumen
+      # Database in a subfolder so clarumen.env can sit at the dataset root.
+      PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
-      - /mnt/tank/appdata/clarumen/postgres:/var/lib/postgresql/data
+      - /mnt/tank/appdata/clarumen:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U clarumen -d clarumen"]
       interval: 5s
