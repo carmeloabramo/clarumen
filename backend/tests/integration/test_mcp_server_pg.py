@@ -485,7 +485,14 @@ def _career(db, acct, tag: str):
     from datetime import date
 
     from app.models.achievement import Achievement
-    from app.models.background import Credential, Education
+    from app.models.background import (
+        Credential,
+        Education,
+        Interest,
+        Patent,
+        Publication,
+        Volunteering,
+    )
     from app.models.career_role import CareerRole
     from app.models.coach_commitment import CoachCommitment
     from app.models.coach_session import CoachSession
@@ -510,6 +517,10 @@ def _career(db, acct, tag: str):
         issue_date=date(2019, 5, 1),
     ))
     db.add(Credential(account_id=acct.id, kind="course", name=f"SQL basics {tag}"))
+    db.add(Volunteering(account_id=acct.id, organization=f"Food bank {tag}", role="Driver"))
+    db.add(Publication(account_id=acct.id, title=f"Lean ops {tag}", venue="HBR", year=2021))
+    db.add(Patent(account_id=acct.id, title=f"Sorter {tag}", status="granted"))
+    db.add(Interest(account_id=acct.id, text=f"Trail running {tag}"))
     db.add(CareerBaseDoc(account_id=acct.id, content_md=f"Career base {tag}"))
     db.add(PositioningDoc(account_id=acct.id, content_md=f"Positioning {tag}"))
     db.add(MasterCV(account_id=acct.id, variant="ops", title=f"Ops CV {tag}",
@@ -547,11 +558,19 @@ def test_read_tools_return_only_the_callers_data(db, make_account, client) -> No
         ("PMP mine", "PMI", "2019-05-01")
     ]
     assert [c["name"] for c in base["courses"]] == ["SQL basics mine"]
+    assert [(v["organization"], v["role"]) for v in base["volunteering"]] == [
+        ("Food bank mine", "Driver")
+    ]
+    assert [(p["title"], p["year"]) for p in base["publications"]] == [("Lean ops mine", 2021)]
+    assert [(p["title"], p["status"]) for p in base["patents"]] == [("Sorter mine", "granted")]
+    assert base["interests"] == ["Trail running mine"]
 
     profile, _ = _call(client, raw, "get_my_profile")
     assert [e["institution"] for e in profile["education"]] == ["Uni mine"]
     assert [c["name"] for c in profile["certifications"]] == ["PMP mine"]
     assert [c["name"] for c in profile["courses"]] == ["SQL basics mine"]
+    assert [v["organization"] for v in profile["volunteering"]] == ["Food bank mine"]
+    assert profile["interests"] == ["Trail running mine"]
 
     ach, _ = _call(client, raw, "list_achievements")
     assert [(a["title"], a["role"], a["result"]) for a in ach["achievements"]] == [
@@ -579,6 +598,7 @@ def test_empty_account_gets_empty_answers(db, make_account, client) -> None:
     base, _ = _call(client, raw, "get_career_base")
     assert base == {
         "roles": [], "education": [], "certifications": [], "courses": [],
+        "volunteering": [], "publications": [], "patents": [], "interests": [],
         "career_base": None, "positioning": None,
     }
     brief, _ = _call(client, raw, "get_career_brief")

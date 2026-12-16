@@ -56,7 +56,14 @@ from app.api.jobs import VALID_STATUS, JobCreate, create_job
 from app.db import SessionLocal
 from app.models.account import Account
 from app.models.achievement import Achievement
-from app.models.background import Credential, Education
+from app.models.background import (
+    Credential,
+    Education,
+    Interest,
+    Patent,
+    Publication,
+    Volunteering,
+)
 from app.models.career_role import CareerRole
 from app.models.coach_commitment import CoachCommitment
 from app.models.job import Job, JobEvent
@@ -115,7 +122,8 @@ UNTRUSTED_NOTE = (
 INSTRUCTIONS = (
     "Clarumen is the user's job-search workspace and keeps their career profile. "
     "Read tools return the user's own profile, career history, education, "
-    "certifications and courses, achievements, CVs, jobs and next steps. Write "
+    "certifications and courses, volunteering, publications, patents, "
+    "interests, achievements, CVs, jobs and next steps. Write "
     "tools save what the user tells you: notes, outside test results, "
     "achievements, roles, certifications, preference suggestions (the user "
     "confirms those in Clarumen) and job moves and outcomes. add_job "
@@ -312,6 +320,80 @@ def _credentials(db: Session, aid: UUID, *, full: bool) -> dict[str, list[dict[s
     return out
 
 
+def _volunteering(db: Session, aid: UUID, *, full: bool) -> list[dict[str, Any]]:
+    rows = db.execute(
+        select(Volunteering)
+        .where(Volunteering.account_id == aid)
+        .order_by(Volunteering.start_date.desc().nulls_last())
+    ).scalars()
+    out = []
+    for v in rows:
+        item: dict[str, Any] = {
+            "organization": v.organization,
+            "role": v.role,
+            "start": _iso(v.start_date),
+            "end": _iso(v.end_date),
+        }
+        if full:
+            item |= {
+                "id": str(v.id),
+                "location": v.location,
+                "description": _clip(v.description, NOTE_PREVIEW_CHARS) or None,
+            }
+        out.append(item)
+    return out
+
+
+def _publications(db: Session, aid: UUID) -> list[dict[str, Any]]:
+    rows = db.execute(
+        select(Publication)
+        .where(Publication.account_id == aid)
+        .order_by(Publication.year.desc().nulls_last(), Publication.title)
+    ).scalars()
+    return [
+        {
+            "id": str(p.id),
+            "title": p.title,
+            "authors": p.authors,
+            "venue": p.venue,
+            "year": p.year,
+            "url": p.url,
+            "notes": _clip(p.notes, NOTE_PREVIEW_CHARS) or None,
+        }
+        for p in rows
+    ]
+
+
+def _patents(db: Session, aid: UUID) -> list[dict[str, Any]]:
+    rows = db.execute(
+        select(Patent)
+        .where(Patent.account_id == aid)
+        .order_by(Patent.filing_date.desc().nulls_last(), Patent.title)
+    ).scalars()
+    return [
+        {
+            "id": str(p.id),
+            "title": p.title,
+            "inventors": p.inventors,
+            "patent_number": p.patent_number,
+            "status": p.status,
+            "filed": _iso(p.filing_date),
+            "granted": _iso(p.grant_date),
+            "url": p.url,
+            "notes": _clip(p.notes, NOTE_PREVIEW_CHARS) or None,
+        }
+        for p in rows
+    ]
+
+
+def _interests(db: Session, aid: UUID) -> list[str]:
+    return list(
+        db.execute(
+            select(Interest.text).where(Interest.account_id == aid).order_by(Interest.created_at)
+        ).scalars()
+    )
+
+
 # ── Tools ─────────────────────────────────────────────────────────────────────
 
 
@@ -350,6 +432,8 @@ def _profile(db: Session, aid: UUID) -> dict[str, Any]:
         ],
         "education": _education(db, aid, full=False),
         **_credentials(db, aid, full=False),
+        "volunteering": _volunteering(db, aid, full=False),
+        "interests": _interests(db, aid),
         "jobs_by_status": {k: int(v) for k, v in counts.items()},
         "recent_notes": [
             {
@@ -382,8 +466,9 @@ def _profile(db: Session, aid: UUID) -> dict[str, Any]:
 async def get_my_profile(ctx: Context) -> dict[str, Any]:
     """The user's career profile as Clarumen knows it: goal, positioning
     statement, confirmed preferences, career history, education,
-    certifications and courses, how many jobs sit in each status, their latest
-    notes and tests they took outside Clarumen. Use it to ground any career or job-search help."""
+    certifications and courses, volunteering, interests, how many jobs sit in
+    each status, their latest notes and tests they took outside Clarumen. Use
+    it to ground any career or job-search help."""
     return await _call(ctx, "get_my_profile", "profile:read", _profile)
 
 
@@ -882,8 +967,9 @@ def _role_names(db: Session, aid: UUID) -> dict[UUID, str]:
 )
 async def get_career_base(ctx: Context) -> dict[str, Any]:
     """The user's full career history as Clarumen holds it: every role with its
-    summary and bullet points, education, certifications and courses, plus the
-    long-form career base document and the full positioning statement. Use it
+    summary and bullet points, education, certifications and courses,
+    volunteering, publications, patents and interests, plus the long-form
+    career base document and the full positioning statement. Use it
     to write or check anything that cites the user's experience. For a short
     overview, get_my_profile is enough."""
 
@@ -915,6 +1001,10 @@ async def get_career_base(ctx: Context) -> dict[str, Any]:
             ],
             "education": _education(db, aid, full=True),
             **_credentials(db, aid, full=True),
+            "volunteering": _volunteering(db, aid, full=True),
+            "publications": _publications(db, aid),
+            "patents": _patents(db, aid),
+            "interests": _interests(db, aid),
             "career_base": _clip(base, DOC_MAX_CHARS) or None,
             "positioning": _clip(positioning, DOC_MAX_CHARS) or None,
         }
