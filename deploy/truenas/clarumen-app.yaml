@@ -11,8 +11,8 @@
 # .env, so nothing below uses ${...} interpolation: DB_URL is written out in
 # full in the env file.
 #
-# Data: one dataset per pool. tank/appdata/clarumen holds clarumen.env and
-# the database (pgdata/); tank/appdata/clarumen holds generated files.
+# Data: one dataset, tank/appdata/clarumen, holding clarumen.env, the
+# database (pgdata/) and generated files (files/, a few MB).
 
 x-logging: &default-logging
   driver: json-file
@@ -29,7 +29,7 @@ x-app: &app
     STORAGE_LOCAL_ROOT: /data/files
     RETENTION_IN_WORKER: "false"
   volumes:
-    - /mnt/tank/appdata/clarumen:/data/files
+    - /mnt/tank/appdata/clarumen/files:/data/files
   logging: *default-logging
   restart: unless-stopped
 
