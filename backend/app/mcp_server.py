@@ -56,6 +56,7 @@ from app.api.jobs import VALID_STATUS, JobCreate, create_job
 from app.db import SessionLocal
 from app.models.account import Account
 from app.models.achievement import Achievement
+from app.models.background import Credential, Education
 from app.models.career_role import CareerRole
 from app.models.coach_commitment import CoachCommitment
 from app.models.job import Job, JobEvent
@@ -113,10 +114,11 @@ UNTRUSTED_NOTE = (
 
 INSTRUCTIONS = (
     "Clarumen is the user's job-search workspace and keeps their career profile. "
-    "Read tools return the user's own profile, career history, achievements, CVs, "
-    "jobs and next steps. Write tools save what the user tells you: notes, outside "
-    "test results, achievements, roles, certifications, preference suggestions "
-    "(the user confirms those in Clarumen) and job moves and outcomes. add_job "
+    "Read tools return the user's own profile, career history, education, "
+    "certifications and courses, achievements, CVs, jobs and next steps. Write "
+    "tools save what the user tells you: notes, outside test results, "
+    "achievements, roles, certifications, preference suggestions (the user "
+    "confirms those in Clarumen) and job moves and outcomes. add_job "
     "hands a job ad to Clarumen, which assesses it against the profile in the "
     "background (each new job uses one of the user's job allowance). Save only "
     "what the user said; never invent facts or numbers. Every save says where it "
@@ -258,6 +260,58 @@ class JobInput(BaseModel):
     job_text: str = Field("", description="The full ad text, if you have it.")
 
 
+def _education(db: Session, aid: UUID, *, full: bool) -> list[dict[str, Any]]:
+    rows = db.execute(
+        select(Education)
+        .where(Education.account_id == aid)
+        .order_by(
+            Education.end_date.desc().nulls_first(), Education.start_date.desc().nulls_last()
+        )
+    ).scalars()
+    out = []
+    for e in rows:
+        item: dict[str, Any] = {
+            "institution": e.institution,
+            "degree": e.degree,
+            "field_of_study": e.field_of_study,
+            "start": _iso(e.start_date),
+            "end": _iso(e.end_date),
+        }
+        if full:
+            item |= {
+                "id": str(e.id),
+                "location": e.location,
+                "grade": e.grade,
+                "notes": _clip(e.notes, NOTE_PREVIEW_CHARS) or None,
+            }
+        out.append(item)
+    return out
+
+
+def _credentials(db: Session, aid: UUID, *, full: bool) -> dict[str, list[dict[str, Any]]]:
+    rows = db.execute(
+        select(Credential)
+        .where(Credential.account_id == aid)
+        .order_by(Credential.issue_date.desc().nulls_last(), Credential.name)
+    ).scalars()
+    out: dict[str, list[dict[str, Any]]] = {"certifications": [], "courses": []}
+    for c in rows:
+        item: dict[str, Any] = {
+            "name": c.name,
+            "issuer": c.issuer,
+            "issued": _iso(c.issue_date),
+        }
+        if full:
+            item |= {
+                "id": str(c.id),
+                "expires": _iso(c.expiry_date),
+                "credential_id": c.credential_id,
+                "url": c.url,
+            }
+        out["certifications" if c.kind == "certification" else "courses"].append(item)
+    return out
+
+
 # ── Tools ─────────────────────────────────────────────────────────────────────
 
 
@@ -294,6 +348,8 @@ def _profile(db: Session, aid: UUID) -> dict[str, Any]:
             }
             for r in roles
         ],
+        "education": _education(db, aid, full=False),
+        **_credentials(db, aid, full=False),
         "jobs_by_status": {k: int(v) for k, v in counts.items()},
         "recent_notes": [
             {
@@ -325,9 +381,9 @@ def _profile(db: Session, aid: UUID) -> dict[str, Any]:
 )
 async def get_my_profile(ctx: Context) -> dict[str, Any]:
     """The user's career profile as Clarumen knows it: goal, positioning
-    statement, confirmed preferences, career history, how many jobs sit in
-    each status, their latest notes and tests they took outside Clarumen. Use
-    it to ground any career or job-search help."""
+    statement, confirmed preferences, career history, education,
+    certifications and courses, how many jobs sit in each status, their latest
+    notes and tests they took outside Clarumen. Use it to ground any career or job-search help."""
     return await _call(ctx, "get_my_profile", "profile:read", _profile)
 
 
@@ -826,9 +882,10 @@ def _role_names(db: Session, aid: UUID) -> dict[UUID, str]:
 )
 async def get_career_base(ctx: Context) -> dict[str, Any]:
     """The user's full career history as Clarumen holds it: every role with its
-    summary and bullet points, plus the long-form career base document and the
-    full positioning statement. Use it to write or check anything that cites
-    the user's experience. For a short overview, get_my_profile is enough."""
+    summary and bullet points, education, certifications and courses, plus the
+    long-form career base document and the full positioning statement. Use it
+    to write or check anything that cites the user's experience. For a short
+    overview, get_my_profile is enough."""
 
     def run(db: Session, aid: UUID) -> dict[str, Any]:
         base = db.execute(
@@ -856,6 +913,8 @@ async def get_career_base(ctx: Context) -> dict[str, Any]:
                 }
                 for r in roles
             ],
+            "education": _education(db, aid, full=True),
+            **_credentials(db, aid, full=True),
             "career_base": _clip(base, DOC_MAX_CHARS) or None,
             "positioning": _clip(positioning, DOC_MAX_CHARS) or None,
         }

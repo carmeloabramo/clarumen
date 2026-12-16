@@ -485,6 +485,7 @@ def _career(db, acct, tag: str):
     from datetime import date
 
     from app.models.achievement import Achievement
+    from app.models.background import Credential, Education
     from app.models.career_role import CareerRole
     from app.models.coach_commitment import CoachCommitment
     from app.models.coach_session import CoachSession
@@ -500,6 +501,15 @@ def _career(db, acct, tag: str):
         account_id=acct.id, role_id=role.id, title=f"Cut costs {tag}",
         context="Budget squeeze", metric="20% in a year", skills=["ops"],
     ))
+    db.add(Education(
+        account_id=acct.id, institution=f"Uni {tag}", degree="MSc",
+        field_of_study="Economics", end_date=date(2012, 7, 1), grade="110/110",
+    ))
+    db.add(Credential(
+        account_id=acct.id, kind="certification", name=f"PMP {tag}", issuer="PMI",
+        issue_date=date(2019, 5, 1),
+    ))
+    db.add(Credential(account_id=acct.id, kind="course", name=f"SQL basics {tag}"))
     db.add(CareerBaseDoc(account_id=acct.id, content_md=f"Career base {tag}"))
     db.add(PositioningDoc(account_id=acct.id, content_md=f"Positioning {tag}"))
     db.add(MasterCV(account_id=acct.id, variant="ops", title=f"Ops CV {tag}",
@@ -530,6 +540,18 @@ def test_read_tools_return_only_the_callers_data(db, make_account, client) -> No
     assert [r["title"] for r in base["roles"]] == ["Head of Ops mine"]
     assert base["roles"][0]["bullets"] == ["Cut costs 20%"]
     assert base["career_base"] == "Career base mine" and base["positioning"] == "Positioning mine"
+    assert [(e["institution"], e["degree"], e["grade"]) for e in base["education"]] == [
+        ("Uni mine", "MSc", "110/110")
+    ]
+    assert [(c["name"], c["issuer"], c["issued"]) for c in base["certifications"]] == [
+        ("PMP mine", "PMI", "2019-05-01")
+    ]
+    assert [c["name"] for c in base["courses"]] == ["SQL basics mine"]
+
+    profile, _ = _call(client, raw, "get_my_profile")
+    assert [e["institution"] for e in profile["education"]] == ["Uni mine"]
+    assert [c["name"] for c in profile["certifications"]] == ["PMP mine"]
+    assert [c["name"] for c in profile["courses"]] == ["SQL basics mine"]
 
     ach, _ = _call(client, raw, "list_achievements")
     assert [(a["title"], a["role"], a["result"]) for a in ach["achievements"]] == [
@@ -555,7 +577,10 @@ def test_read_tools_return_only_the_callers_data(db, make_account, client) -> No
 def test_empty_account_gets_empty_answers(db, make_account, client) -> None:
     raw = _token(db, make_account())
     base, _ = _call(client, raw, "get_career_base")
-    assert base == {"roles": [], "career_base": None, "positioning": None}
+    assert base == {
+        "roles": [], "education": [], "certifications": [], "courses": [],
+        "career_base": None, "positioning": None,
+    }
     brief, _ = _call(client, raw, "get_career_brief")
     assert brief["career_brief"] is None and "no career brief" in brief["note"]
 
