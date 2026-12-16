@@ -7,6 +7,7 @@ import { WithdrawalFunction } from '../components/WithdrawalFunction'
 import { invalidateAccount } from '../hooks/useAccount'
 import { MyCoachSection } from '../components/practice/MyCoachSection'
 import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
+import PasswordPanel from '../components/PasswordPanel'
 import ConnectedAppsPanel, { useConnectedApps } from '../components/ConnectedAppsPanel'
 import { isDemoAccountError } from '@/lib/demo'
 import DeleteAccountModal from '../components/DeleteAccountModal'
@@ -481,6 +482,7 @@ export default function Settings() {
 
           {/* Active sessions (Bucket B B4) */}
           <SettingsSection id="sessions" title={t('settingsSessions.heading')}>
+            <PasswordPanel />
             <ActiveSessionsPanel />
           </SettingsSection>
 

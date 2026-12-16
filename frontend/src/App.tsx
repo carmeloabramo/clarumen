@@ -9,6 +9,7 @@ import Privacy from './pages/Privacy'
 import Terms from './pages/Terms'
 import Contact from './pages/Contact'
 import VerifyMagicLink from './pages/VerifyMagicLink'
+import SsoDone from './pages/SsoDone'
 import OAuthConsent from './pages/OAuthConsent'
 import VerifyEmailChange from './pages/VerifyEmailChange'
 import CoachInvite from './pages/CoachInvite'
@@ -103,6 +104,7 @@ export default function App() {
         <Route path="/for-coaches" element={<ForCoaches />} />
         <Route path="/for-companies" element={<ForCompanies />} />
         <Route path="/verify" element={<VerifyMagicLink />} />
+        <Route path="/auth/done" element={<SsoDone />} />
         {/* Connect screen for apps using OAuth (MCP). Handles sign-in itself. */}
         <Route path="/oauth/authorize" element={<OAuthConsent />} />
         <Route path="/verify-email-change" element={<VerifyEmailChange />} />

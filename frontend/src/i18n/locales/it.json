@@ -3240,5 +3240,30 @@
     "back": "Torna indietro",
     "invalid": "Questa richiesta di collegamento non è valida. Torna all'app e riprova a collegarti.",
     "failed": "Qualcosa è andato storto. Torna all'app e riprova a collegarti."
+  },
+  "selfHostAuth": {
+    "subtitle": "Accedi con email e password.",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "signIn": "Accedi",
+    "signingIn": "Accesso in corso…",
+    "google": "Continua con Google",
+    "orMagicLink": "Oppure ricevi un link di accesso via email:",
+    "signupClosed": "I nuovi account vengono creati dall'amministratore di questa installazione.",
+    "ssoError": {
+      "no_account": "Nessun account qui usa quell'indirizzo Google. Chiedi all'amministratore di aggiungerti.",
+      "cancelled": "Accesso con Google annullato.",
+      "expired": "L'accesso ha richiesto troppo tempo. Riprova.",
+      "failed": "Accesso con Google non riuscito. Riprova."
+    },
+    "setPassword": "Imposta una password",
+    "changePassword": "Cambia la password",
+    "currentPassword": "Password attuale",
+    "newPassword": "Nuova password",
+    "passwordHint": "Almeno 12 caratteri.",
+    "savePassword": "Salva password",
+    "passwordSaved": "Password salvata",
+    "wrongCurrent": "La password attuale non è corretta.",
+    "reauthRequired": "Per sicurezza, esci e accedi di nuovo, poi imposta la password entro un'ora."
   }
 }

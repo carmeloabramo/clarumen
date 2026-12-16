@@ -156,3 +156,19 @@ The credentials alone are not enough — one setting is load-bearing for magic-l
 - The sending domain must match `MAIL_FROM`. `clarumen.com` is verified in SES
   `eu-central-1` with Easy DKIM, MAIL FROM `mail.clarumen.com` — see `07-deployment.md`
   for the DNS records.
+
+## Self-hosting
+
+A self-hosted install (`docs/32-self-hosting.md`) reads `.env` through Docker Compose; the
+annotated template is `.env.example`. Variables added for it on 2026-12-16 (migration `0297`):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PASSWORD_LOGIN_ENABLED` | `false` | Password sign-in for existing accounts (`python -m app.cli create-admin` / `set-password`) |
+| `MAGIC_LINK_ENABLED` | `true` | `false` refuses `/auth/request` and hides the magic-link form |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty | Both set = "Sign in with Google" for existing accounts. Redirect URI `<BASE_URL>/api/auth/google/callback` |
+| `POSTGRES_PASSWORD` | required | Compose builds `DB_URL` from it |
+| `DATA_ROOT` | `./data` | Host directory for Postgres data and generated files |
+| `CLOUDFLARE_TUNNEL_TOKEN` | empty | Only for `--profile connector` |
+
+The defaults leave the hosted setup unchanged.
