@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Trash2, AlertTriangle, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '../../api'
+import { isReauthRequired } from '@/lib/demo'
 import { sortAccounts, type SortKey, type SortDir } from '@/lib/sortAccounts'
 import { Button } from '@/components/ui/button'
 import {
@@ -332,7 +333,13 @@ export default function AdminAccounts() {
       toast.success(`Deleted ${deleteTarget.email}`)
       setDeleteTarget(null)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Delete failed')
+      toast.error(
+        isReauthRequired(e)
+          ? 'For safety, deleting an account needs a sign-in from the last hour. Sign out, sign in again, then retry.'
+          : e instanceof Error
+            ? e.message
+            : 'Delete failed',
+      )
     } finally {
       setDeleting(false)
     }
