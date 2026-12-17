@@ -128,7 +128,7 @@ services:
   # The tunnel's public hostname must point at http://web:8081 and match
   # API_BASE_URL. See docs/32-self-hosting.md.
   cloudflared:
-    image: cloudflare/cloudflared:2025.11.1
+    image: cloudflare/cloudflared:latest
     profiles: ["connector"]
     command: ["tunnel", "--no-autoupdate", "run"]
     environment:

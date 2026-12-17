@@ -122,7 +122,7 @@ services:
   # Optional, for the Claude connector: uncomment once the Cloudflare Tunnel
   # exists (public hostname → http://web:8081, see docs/32-self-hosting.md).
   # cloudflared:
-  #   image: cloudflare/cloudflared:2025.11.1
+  #   image: cloudflare/cloudflared:latest
   #   command: ["tunnel", "--no-autoupdate", "run"]
   #   env_file: /mnt/tank/appdata/clarumen/clarumen.env
   #   depends_on:
