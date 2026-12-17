@@ -121,6 +121,30 @@ services:
 
   # Optional, for the Claude connector: uncomment once the Cloudflare Tunnel
   # exists (public hostname → http://web:8081, see docs/32-self-hosting.md).
+  # Nightly pg_dump into the dataset (keeps 14 days). The app's own backup
+  # step targets R2 and is skipped on the NAS. Pair with a TrueNAS periodic
+  # snapshot task on tank/appdata/clarumen for off-box copies.
+  backup:
+    image: postgres:16-alpine
+    env_file: /mnt/tank/appdata/clarumen/clarumen.env
+    command:
+      - sh
+      - '-c'
+      - >-
+        export PGPASSWORD="$$POSTGRES_PASSWORD"; while :; do
+        pg_dump -h db -U clarumen -d clarumen -Fc -f /backups/clarumen-$$(date +%F).dump
+        && find /backups -name 'clarumen-*.dump' -mtime +14 -delete
+        && echo "backup ok $$(date)" || echo "BACKUP FAILED $$(date)";
+        sleep 86400; done
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - /mnt/tank/appdata/clarumen/backups:/backups
+    logging: *default-logging
+    mem_limit: 256m
+    restart: unless-stopped
+
   # cloudflared:
   #   image: cloudflare/cloudflared:latest
   #   command: ["tunnel", "--no-autoupdate", "run"]
