@@ -1,152 +1,193 @@
-# Clarumen
+<p align="center">
+  <img src="frontend/public/favicon.svg" alt="Clarumen logo" width="88" />
+</p>
 
-An AI career strategy platform. Helps professionals build self-understanding, find strategic
-direction, and communicate their value — before optimising a CV.
+<h1 align="center">Clarumen: open-source AI career coach</h1>
 
-Live at **[clarumen.com](https://clarumen.com)**. Signup is invite-gated.
+<p align="center">
+  <strong>A self-hosted career coach and job-search workspace that learns who you are.</strong><br />
+  Career coaching, job-fit scoring, tailored CVs, cover letters and interview prep, all built on one profile that gets sharper every time you use it.
+</p>
 
-> Most career tools model the problem as `Person → Resume → Job`. Clarumen models it as
-> `Person → Self-understanding → Direction → Positioning → Narrative → Resume`. The CV is the
-> last artifact of a strategic process, not the product. See [`PRODUCT.md`](PRODUCT.md).
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-4E7963" alt="License: AGPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/self--hosted-Docker%20Compose-4E7963" alt="Self-hosted with Docker Compose" />
+  <img src="https://img.shields.io/badge/LLM-Claude-4E7963" alt="Powered by Claude" />
+  <img src="https://img.shields.io/badge/languages-EN%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20FR-4E7963" alt="English, Italian, Spanish, French" />
+  <a href="https://github.com/carmeloabramo/clarumen/actions/workflows/ci.yml"><img src="https://github.com/carmeloabramo/clarumen/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+</p>
 
-This is a private, commercial codebase. It is not open source and there is no self-hosted
-edition — see [License](#license).
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="docs/32-self-hosting.md">Self-hosting guide</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-## What it does
+<p align="center">
+  <img src="docs/assets/readme/what-clarumen-knows.png" alt="Clarumen's 'What Clarumen knows about you' page: a suggestion learned from the user's edits to tailored CVs, waiting for confirmation, next to the preferences every tool follows" width="860" />
+</p>
 
-**Understand yourself**
+---
 
-- **Career Coach** — a conversational coach that helps users think through direction,
-  transitions and positioning. Streams over SSE, moves through GROW stages, and can
-  synthesise a session into durable artifacts. Carries memory across sessions, proposes
-  extractions back into the Career Base for review, and tracks commitments.
-- **Personality assessments** — Big Five, RIASEC interests, work importance, and work agency.
-  Results feed every downstream agent as context.
-- **Home** — mood check-in (consent-gated), weekly reflection, and an activity feed.
+Most career tools treat the job hunt as **Person → Resume → Job**. They polish a document and
+forget you. Clarumen treats it as **Person → Self-understanding → Direction → Positioning →
+Narrative → Resume**. The CV is the last step of a strategy, not the product.
 
-**Build the base**
+Clarumen is a full web app you run on your own machine (a NAS, a home server or a small VPS)
+with your own Claude API key. Your career history, coaching sessions and documents stay in your
+own Postgres database.
 
-- **Career Base** — structured professional history: roles, education, credentials,
-  volunteering, publications, patents and interests. Import from an uploaded file or pasted
-  text; the parse is LLM-assisted and fully editable afterwards.
-- **Strategy Library** — three master-CV slots (one per role type), an achievement library,
-  a positioning document, a LinkedIn profile, and a generated career brief.
+## Why Clarumen
 
-**Execute**
+- **One profile that compounds.** Every tab feeds the same profile: your career history, master
+  CVs, achievements, personality results, preferences and what the coach remembers. A job
+  assessment, a tailored CV and a coaching session all read from it, and what you do in one
+  improves the others. Clarumen notices patterns (say, you delete the summary from every tailored
+  CV) and suggests a preference. Nothing is used until you confirm it.
+- **A coach, not a chatbot.** The career coach follows the GROW model (Goal, Reality, Options,
+  Will), remembers past sessions, tracks your commitments and turns a conversation into lasting
+  notes for your profile, for you to review.
+- **Honest job fit.** Paste a job ad and get a scored match and gap report that cites evidence
+  from your own history, with the CV it recommends and talking points for the interview.
+- **Yours to run.** Docker Compose, one Postgres database, no Redis and no paid service other
+  than the LLM. Password or Google sign-in; no email provider needed.
+- **Works from Claude.** A built-in MCP server lets Claude read your profile and save jobs,
+  notes and achievements to Clarumen from any chat.
 
-- **Job Assessment** — paste a job ad and get a scored match/gap analysis grounded in the
-  career base, with cited evidence and interview talking points. Runs asynchronously on a
-  queue, so the request returns immediately and the UI polls.
-- **CV Tailoring** — generates a role-specific CV in Markdown, rendered to an ATS-friendly
-  PDF or DOCX.
-- **Cover Letters** — same pipeline, same export formats.
-- **Interview Prep** and **Mock Interview** — likely questions, concerns and mitigations,
-  suggested stories from the achievement library, then a practice loop.
-- **Situational programs** — guided flows for deciding between offers, arguing for a
-  promotion, negotiating salary, and testing role fit.
-- **Kanban board** — tracks opportunities from capture through offer.
+## Screenshots
 
-**Operate**
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/today.jpg" alt="Today page: a recommended next step and open loops, such as an interview with no prep yet" /><br /><sub><b>Today</b>: the next step that matters, from everything you've done</sub></td>
+    <td width="50%"><img src="docs/assets/readme/applications.jpg" alt="Applications kanban board with columns To assess, Applied, Interview, Offer and Closed" /><br /><sub><b>Applications</b>: every opportunity from first look to offer</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/your-career.jpg" alt="Your Career page with personal details, roles and a prompt to start a development conversation" /><br /><sub><b>Your career</b>: roles and proof in your own words</sub></td>
+    <td width="50%"><img src="docs/assets/readme/coach.jpg" alt="Career coach start page with coach memory, a focus field and guided programs" /><br /><sub><b>Coach</b>: sessions that start from your history</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/assets/readme/admin-prompts.jpg" alt="Admin prompt editor listing every agent prompt with its version, model and thinking effort" /><br /><sub><b>Admin</b>: every prompt versioned and editable, with its model and thinking effort</sub></td>
+  </tr>
+</table>
 
-- **Admin control plane** — prompt editing with version history and revert, account and plan
-  management, per-account LLM usage and cost rollups, funnel and analytics, moderation
-  queues, invite codes, leads, feedback, and service health.
-- **Localised** in English, Italian, Spanish and French. The interface language is detected
-  from the browser and then pinned to the account; CV language is tracked separately, since
-  users often want an interface in one language and a CV in another.
+<sub>Screens show the built-in sample account (Admin → Demo), not real people.</sub>
 
-## Production
+## Features
 
-Everything deploys from `main` — a merge ships to production. There is no staging.
+### Understand yourself
 
-```
-clarumen.com          → Cloudflare Pages (React SPA)
-api.clarumen.com      → Render · clarumen-api (FastAPI, Frankfurt)
-                        ├── Render Postgres 16    — data, job queue, rate limiter
-                        └── Cloudflare R2 (EU)    — rendered PDFs and DOCX
+- **Career coach** with GROW stages, a choice of tone (facilitative, balanced, directive), memory
+  across sessions, commitments and session summaries.
+- **Personality assessments**: Big Five, RIASEC interests, work importance and work agency. The
+  results feed every other tool.
+- **Today**: an optional mood check-in, a weekly reflection and what changed since your last visit.
+- **What Clarumen knows**: one page that shows everything the app has learned about you, so you
+  can correct it.
 
-Render · clarumen-worker  — drains the assessment queue, reaps expired leases
-Render · clarumen-cron    — daily retention + rate-limit sweep, 03:00 UTC
+### Build your career base
 
-external:  OpenRouter EU (Claude)  ·  Amazon SES eu-central-1  ·  Sentry (EU)
-```
+- **Career history**: roles, education, certifications, courses, volunteering, publications,
+  patents and interests. Import from an uploaded CV or pasted text, then edit anything.
+- **Strategy library**: up to three master CVs (one per target role), an achievement library, a
+  positioning statement, a LinkedIn profile draft and a generated career brief.
 
-All three Render services run the **same image** (`backend/Dockerfile`), differing only by
-command. Migrations run as the API's `preDeployCommand`, not as a separate container.
+### Apply with a strategy
 
-There is no Redis: the job queue, the rate limiter and the session store all live in
-Postgres. Topology, DNS and rollback are documented in
-[`docs/07-deployment.md`](docs/07-deployment.md).
+- **Job assessment**: a scored match and gap analysis for any job ad, run in the background.
+- **CV tailoring**: a role-specific CV, exported as an ATS-friendly PDF (three templates) or DOCX.
+- **Cover letters**: from the same profile, in the same formats.
+- **Interview prep and mock interviews**: likely questions, the concerns a hiring manager will
+  have, which of your stories answer them, and a practice loop.
+- **Guided programs** for choosing between offers, making the case for a promotion, negotiating
+  salary and testing whether a role fits.
+- **Applications board**: a kanban board from first look to offer.
 
-## Local development
+### Run your own instance
 
-The docker-compose stack is the **development environment**. It is not a deployment target
-and is not supported as one.
+- **Admin**: users, per-account LLM spend and daily caps, prompt editing with version history,
+  a model lab to compare LLMs on fixed test suites, moderation, invites and service health.
+- **Four languages**: English, Italian, Spanish and French. The interface language is separate
+  from your CV language, so you can use the app in Italian and write a CV in English.
+- **Claude connector (MCP)**: 20 tools over OAuth to read your profile and save to it from Claude.
+
+## Quick start
+
+You need Docker with Compose, about 3 GB of RAM and an
+[Anthropic API key](https://console.anthropic.com/) (or an OpenRouter key).
 
 ```bash
 git clone https://github.com/carmeloabramo/clarumen.git
 cd clarumen
-cp .env.example .env
-# Edit .env: SESSION_SECRET + DATA_ENCRYPTION_KEY (openssl rand -hex 32 each),
-# POSTGRES_PASSWORD, and ANTHROPIC_API_KEY for the direct-API dev path.
-docker compose up --build -d
+cp .env.example .env && chmod 600 .env
+# Fill in POSTGRES_PASSWORD, SESSION_SECRET and DATA_ENCRYPTION_KEY
+# (openssl rand -hex 32 each), BASE_URL, CORS_ORIGINS and ANTHROPIC_API_KEY.
+docker compose up -d --build
+docker compose run --rm api python -m app.cli create-admin you@example.com --name "Your Name"
+docker compose run --rm api python -m app.cli single-user
 ```
 
-Open http://localhost:8080 and register with your email. The invite gate is off by default
-locally, so no code is needed. You do not need an email provider either: with
-`RESEND_API_KEY` unset the mailer logs the magic link instead of sending it —
+Open your `BASE_URL` and sign in. `single-user` closes sign-ups so the instance is yours alone.
 
-```bash
-docker compose logs api | grep "magic link would be"
+HTTPS behind a reverse proxy, Google sign-in, the Claude connector, backups and updates are in
+the [self-hosting guide](docs/32-self-hosting.md).
+
+## How it works
+
+```
+Browser ── nginx (web) ── FastAPI (api) ── Postgres 16
+                              │              ├─ your data
+                              │              ├─ job queue
+                              │              └─ sessions and rate limits
+                              ├── worker   runs job assessments from the queue
+                              ├── cron     nightly retention, coach memory and profile pass
+                              └── Claude   via the Anthropic API or OpenRouter
 ```
 
-Five containers: `db`, a one-shot `migrate`, `api`, `worker`, and `web`. Locally the LLM
-calls go to the Anthropic API directly (`LLM_PROVIDER=anthropic`); production uses OpenRouter's EU endpoint.
+- **Agents**: each task (coach, job assessment, CV tailoring, cover letter, interview prep,
+  extraction and more) has its own prompt, stored in the database and editable from the admin
+  panel. Your profile is assembled once per request and sent with prompt caching, so the shared
+  context stays cheap. See [docs/05-agents.md](docs/05-agents.md).
+- **Safety**: a fast distress check and an off-topic guard run before the coach answers.
+- **Documents**: PDFs rendered with WeasyPrint, DOCX with pandoc, stored on the local disk or in
+  any S3-compatible bucket.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for branch and commit conventions.
+| Layer | Tech |
+|---|---|
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic |
+| Frontend | React 18, TypeScript (strict), Vite, Tailwind CSS, shadcn/ui, TipTap |
+| Database | Postgres 16 (data, job queue, rate limiter and sessions) |
+| LLM | Claude Sonnet and Haiku, via the Anthropic API or OpenRouter |
+| Deployment | Docker Compose |
 
 ## Documentation
 
-| # | Doc | Read when you need to… |
-|---|-----|------------------------|
-| 01 | [Architecture](docs/01-architecture.md) | Understand the system shape end-to-end |
-| 02 | [Data model](docs/02-data-model.md) | Navigate the schema or write a migration |
-| 03 | [Backend](docs/03-backend.md) | Add an endpoint, service, or agent |
-| 04 | [Frontend](docs/04-frontend.md) | Add a page or component |
-| 05 | [Agents](docs/05-agents.md) | Understand or modify an LLM task |
-| 06 | [Auth](docs/06-auth.md) | Understand the login flow or session model |
-| 07 | [Deployment](docs/07-deployment.md) | **Production topology** — what runs where, DNS, rollback |
-| 08 | [Environment](docs/08-environment.md) | Find what an env var does |
-| 09 | [Roadmap](docs/09-roadmap.md) | See what is built and what is open |
-| 10 | [Conventions](docs/10-conventions.md) | Follow existing code and git style |
-| 13 | [Decisions](docs/13-decisions.md) | Find out *why* something is the way it is |
-| 14 | [Pricing](docs/14-pricing.md) | Tiers, quotas, unit economics |
-| 16 | [CV golden rules](docs/16-cv-golden-rules.md) | The CV quality rubric |
-| 17 | [EU AI Act](docs/17-eu-ai-act-assessment.md) | Risk tier and Art. 50 transparency |
-| 18 | [DPIA](docs/18-dpia-draft.md) | GDPR Art. 35 — **draft, no counsel engaged** |
-| — | [Migration status](docs/cloud-migration-status.md) | Live cloud-migration record and open items |
+| Doc | Read it to… |
+|---|---|
+| [Self-hosting](docs/32-self-hosting.md) | Install, secure, back up and update your instance |
+| [Product brief](PRODUCT.md) | Understand the thinking behind the product |
+| [Architecture](docs/01-architecture.md) | See how the system fits together |
+| [Data model](docs/02-data-model.md) | Navigate the schema or write a migration |
+| [Agents](docs/05-agents.md) | Understand or change an LLM task |
+| [Environment](docs/08-environment.md) | Look up a setting |
+| [Roadmap](docs/09-roadmap.md) | See what is built and what is next |
+| [Decisions](docs/13-decisions.md) | Find out why something is the way it is |
+| [CV golden rules](docs/16-cv-golden-rules.md) | The rubric every generated CV follows |
 
-Full index, including dated snapshots and superseded documents, in
-[`docs/README.md`](docs/README.md). Start with `docs/13-decisions.md` when you need the
-rationale behind a design choice.
+The full index is in [docs/README.md](docs/README.md).
 
-## Stack
+## Contributing
 
-- **Backend** — Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic
-- **Frontend** — React 18, TypeScript 5.7 (strict), Vite 6, Tailwind CSS, shadcn/ui
-- **Database** — Postgres 16, which also backs the job queue, rate limiter and sessions
-- **LLM** — Claude Haiku 5.5 and Sonnet 5.5 via OpenRouter's EU endpoint (zero-retention
-  endpoints only; Bedrock EU kept as rollback). Every prompt is pinned to one of the two. Models and prompts are stored per agent in the database and editable at
-  runtime; prompt caching covers the career-base context. See [`docs/05-agents.md`](docs/05-agents.md).
-- **Documents** — WeasyPrint for PDF with three templates (`executive_bold`, `plex_ledger`,
-  `slate_accent`); DOCX via pandoc
-- **Email** — Resend (magic-link auth and notifications)
-- **Hosting** — Render (Frankfurt) and Cloudflare Pages + R2
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and
+commit conventions. The repo also ships a `CLAUDE.md` and Claude Code subagents in
+`.claude/agents/`, if you work with Claude Code.
 
 ## License
 
-Proprietary. Copyright © 2026 Carmelo Abramo. All rights reserved.
+Clarumen is released under the [GNU Affero General Public License v3.0](LICENSE). You can use,
+change and self-host it freely. If you offer a modified version to others over a network, you
+must publish your changes under the same license.
 
-No part of this software may be used, copied, modified, merged, published, distributed,
-sublicensed, or sold without explicit written permission from the copyright holder. See
-[`LICENSE`](LICENSE).
+Built by [Carmelo Abramo](https://github.com/carmeloabramo).
