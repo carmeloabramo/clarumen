@@ -2944,7 +2944,7 @@ Verified: `npm run build` clean (TS strict), all four locales JSON-parse. NOT ye
 
 ## June 14, 2026 — feat: job overview — editable location, "Compensation" label, "At a glance" header
 
-Three small refinements to the application-detail Overview tab (`JobDetail.tsx`), surfaced while reviewing a Booking.com ad whose header read "· Remote" though the JD body never said it. Root cause: `location` is a single LLM-extracted free-text field (`normalize_ad`) with no UI correction path — the same class of gap as the editable-compensation ship the day prior.
+Three small refinements to the application-detail Overview tab (`JobDetail.tsx`), surfaced while reviewing a job ad whose header read "· Remote" though the JD body never said it. Root cause: `location` is a single LLM-extracted free-text field (`normalize_ad`) with no UI correction path — the same class of gap as the editable-compensation ship the day prior.
 
 - **Editable location** in the right Overview card, wired into the existing `PATCH /jobs/{id}` (`location: location.trim()`); the header now renders `company · location` only when set, killing a dangling "· " when cleared. No backend change — `JobUpdate.location` (`jobs.py:165`) + `model_dump(exclude_none=True)` already supported it. The column is `NOT NULL DEFAULT ''`, so `""` is the canonical cleared value; the postmortem corrected a reviewer's "send `null`" suggestion (null would be dropped by `exclude_none` *and* violate the constraint).
 - **"COMP" → "Compensation"** with an editable hint beneath the inputs (only `en` still said "Comp"; es/fr/it already had full words).
