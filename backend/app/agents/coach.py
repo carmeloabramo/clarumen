@@ -426,6 +426,38 @@ def _detect_distress(
     )
 
 
+#: Last system block of every chat turn. The marker rule itself lives at the
+#: end of `coach_system`, but the profile, addendum and language blocks follow
+#: it, and with thinking off Sonnet 5.5 dropped the marker in about half the
+#: replies of an eval run (2026-12-24). A missing marker is recorded as
+#: `other`. Summary calls don't get this block: they return JSON.
+STAGE_REMINDER = (
+    "Before you finish: the last line of this reply must be the stage marker, on "
+    "its own line, exactly one of <<stage:goal>>, <<stage:reality>>, "
+    "<<stage:options>>, <<stage:will>> or <<stage:other>>. This applies to every "
+    "reply, including a short one or a single question. The app removes the "
+    "line, so the person never sees it."
+)
+
+
+def _chat_system(
+    db: Session,
+    account_id: UUID,
+    *,
+    context: str,
+    tone: str | None,
+    extra_blocks: list[str] | None = None,
+) -> list[dict]:
+    """System blocks for a chat turn: the context's blocks, then the marker
+    reminder. Uncached and last, so the cached prefix does not change."""
+    return [
+        *_build_system(
+            db, account_id, context=context, tone=tone, extra_blocks=extra_blocks
+        ),
+        {"type": "text", "text": STAGE_REMINDER},
+    ]
+
+
 def coach_turn(
     db: Session,
     account_id: UUID,
@@ -453,7 +485,7 @@ def coach_turn(
             location=_account_location(db, account_id),
         ), "other"
 
-    system = _build_system(db, account_id, context=context, tone=tone)
+    system = _chat_system(db, account_id, context=context, tone=tone)
     # 2026-06-01 bump 1400 → 2400 (second truncation incident; first was
     # 1000 → 1400 in the Bucket A A24 ship for stage-sentinel truncation
     # on Summary turns under coach_system v5). Streaming variant bumped
@@ -529,7 +561,7 @@ async def coach_turn_stream(
         )
         return
 
-    system = _build_system(
+    system = _chat_system(
         db, account_id, context=context, tone=tone, extra_blocks=extra_blocks
     )
 

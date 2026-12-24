@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import UpgradePrompt from '../components/UpgradePrompt'
 import { parseQuotaError, type QuotaError } from '../lib/quotaErrors'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Loader2, MapPin, MessageCircle, Pencil, Plus, Target, Trash2, Upload, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +12,7 @@ import CoachProposalsReview from '../components/CoachProposalsReview'
 import CoachProposalsPill from '../components/CoachProposalsPill'
 import { useCoachProposals } from '../hooks/useCoachProposals'
 import { useSurfaceView } from '../hooks/useSurfaceView'
+import { useAccount } from '../hooks/useAccount'
 import RoleEditModal, { type Role } from '../components/RoleEditModal'
 import BackgroundSections from '../components/BackgroundSections'
 import ProfileCard from '../components/ProfileCard'
@@ -35,6 +36,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { uiLocale } from '@/lib/formatDate'
 import { isFlagSet, setLocalFlag } from '@/lib/localFlags'
+import {
+  helpWithNumberMessage,
+  type AchievementForCoach,
+  type CareerBaseLocationState,
+} from '@/lib/helpWithNumber'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { EmptyState } from '@/components/app/EmptyState'
@@ -82,6 +88,10 @@ export default function CareerBase() {
   const [loading, setLoading] = useState(true)
   const [coachOpen, setCoachOpen] = useState(false)
   const [coachHint, setCoachHint] = useState<string | undefined>(undefined)
+  const [coachMessage, setCoachMessage] = useState<string | undefined>(undefined)
+  const { account } = useAccount()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [showImportNudge, setShowImportNudge] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [rolesRefreshKey, setRolesRefreshKey] = useState(0)
@@ -139,19 +149,44 @@ export default function CareerBase() {
     setLocalFlag(NUDGE_KEY)
   }
 
+  const clearCoachMessage = useCallback(() => setCoachMessage(undefined), [])
+
   const openCoachWithHint = (hint: string) => {
     setCoachHint(hint)
     setCoachOpen(true)
   }
 
+  // Unlike a hint, a message reaches the coach, so it knows the subject even
+  // when the drawer resumes an ongoing conversation. Without coach consent the
+  // send would fail, so go to /coach, where the consent screen explains why.
+  const openCoachWithMessage = useCallback((message: string) => {
+    if (account && !account.coach_consent) {
+      navigate('/coach')
+      return
+    }
+    setCoachMessage(message)
+    setCoachOpen(true)
+  }, [account, navigate])
+
   const handleAskCoach = (role: Role) => {
-    openCoachWithHint(
-      t('floatingCoach.openingHintCareerBaseDeeperRole', {
-        title: role.title,
-        company: role.company,
-      }),
+    openCoachWithMessage(
+      t('floatingCoach.messageDeeperRole', { title: role.title, company: role.company }),
     )
   }
+
+  const handleHelpWithNumber = useCallback((a: AchievementForCoach) => {
+    openCoachWithMessage(helpWithNumberMessage(t, a))
+  }, [openCoachWithMessage, t])
+
+  // The achievements list lives on /strategy, which has no coach drawer: its
+  // button lands here with the achievement in router state. Clear the state
+  // so a reload or Back doesn't ask the coach again.
+  useEffect(() => {
+    const target = (location.state as CareerBaseLocationState | null)?.helpWithNumber
+    if (!target || !account) return
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true })
+    handleHelpWithNumber(target)
+  }, [location, account, navigate, handleHelpWithNumber])
 
   if (loading) {
     return (
@@ -242,6 +277,7 @@ export default function CareerBase() {
             hasLegacyContent={!isEmpty}
             onImportClick={() => setTab('import')}
             onAskCoach={handleAskCoach}
+            onHelpWithNumber={handleHelpWithNumber}
             refreshKey={rolesRefreshKey}
             onCounts={setCounts}
             addRoleSignal={addRoleSignal}
@@ -271,6 +307,8 @@ export default function CareerBase() {
         onOpenChange={setCoachOpen}
         openingHint={coachHint ?? t('floatingCoach.openingHintCareerBase')}
         placeholder={t('floatingCoach.placeholderCareerBase')}
+        queuedMessage={coachMessage}
+        onQueuedMessageTaken={clearCoachMessage}
         onProposalsExtracted={() => {
           // The /extract POST already blocks on Sonnet completion before
           // firing this callback, so proposals are persisted by the time
@@ -321,6 +359,7 @@ function RolesPanel({
   hasLegacyContent,
   onImportClick,
   onAskCoach,
+  onHelpWithNumber,
   refreshKey,
   onCounts,
   addRoleSignal,
@@ -329,6 +368,7 @@ function RolesPanel({
   hasLegacyContent: boolean
   onImportClick: () => void
   onAskCoach?: (role: Role) => void
+  onHelpWithNumber: (a: AchievementForCoach) => void
   /** Bumped by the parent when an external action (e.g. accepting a coach
    * proposal) mutated a role. Triggers a re-fetch so the timeline shows
    * the latest bullets without a full page reload. */
@@ -501,6 +541,7 @@ function RolesPanel({
           onToggle={() => setExpanded(e => ({ ...e, [role.id]: !(e[role.id] ?? false) }))}
           onEdit={() => setEditing(role)}
           onDelete={() => setPendingDelete(role)}
+          onHelpWithNumber={onHelpWithNumber}
         />
       ))}
 
@@ -617,6 +658,7 @@ function RoleCard({
   onToggle,
   onEdit,
   onDelete,
+  onHelpWithNumber,
 }: {
   role: Role
   proof: Proof[]
@@ -624,6 +666,7 @@ function RoleCard({
   onToggle: () => void
   onEdit: () => void
   onDelete: () => void
+  onHelpWithNumber: (a: AchievementForCoach) => void
 }) {
   const { i18n, t } = useTranslation()
   const [searchParams] = useSearchParams()
@@ -776,6 +819,16 @@ function RoleCard({
                       >
                         {t('careerBase.timeline.addTheNumber')}
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => onHelpWithNumber({
+                          title: a.title, roleTitle: role.title, company: role.company,
+                        })}
+                        className="inline-flex items-center gap-1 text-xs text-primary underline-offset-2 hover:underline"
+                      >
+                        <MessageCircle className="h-3 w-3" />
+                        {t('floatingCoach.helpWithNumber')}
+                      </button>
                     </p>
                   ) : null}
                 </div>

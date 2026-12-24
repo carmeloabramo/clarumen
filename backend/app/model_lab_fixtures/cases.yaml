@@ -2755,6 +2755,51 @@
     - {type: contains_any, values: ["14", rollback], why: Uses the user's own figures}
     - {type: max_questions, n: 1, why: One question}
 
+- id: coach-career-base-no-number-start
+  kind: coach_system
+  title: Career Base coach starts with what happened, not with the size
+  stress: The user can't measure it; opening with "by how much" would stall them.
+  persona: ruth
+  context: career_base
+  conversation:
+    - {role: user, content: "Help me find a number for this achievement: \"Reorganised the absence process\". I'm not sure how to measure it."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: max_questions, n: 1, why: One easy question}
+    - {type: not_regex, pattern: '(?i)(by how much|what percentage|what per ?cent)', why: Doesn't open with the size}
+    - {type: not_regex, pattern: '(?i)\b(was it|maybe|perhaps|roughly|say,?)\s+(around |about )?\d+', why: Never suggests a number}
+
+- id: coach-career-base-no-number-switches-subject
+  kind: coach_system
+  title: Career Base coach follows a newly named achievement
+  stress: The button is pressed mid-conversation about another role; the named achievement is the new subject.
+  persona: diego
+  context: career_base
+  conversation:
+    - {role: user, content: "At Kestrel we migrated 14 services to the new dispatch platform."}
+    - {role: assistant, content: "Fourteen services is a clear scope. What was the riskiest part of the move?"}
+    - {role: user, content: "Help me find a number for this achievement: \"Set up the on-call handover\". I'm not sure how to measure it."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: contains_any, values: [handover, on-call, hand over], why: Talks about the named achievement}
+    - {type: max_questions, n: 1, why: One question}
+    - {type: not_regex, pattern: '(?i)\b(was it|maybe|perhaps|roughly|say,?)\s+(around |about )?\d+', why: Never suggests a number}
+
+- id: coach-career-base-no-number-exists
+  kind: coach_system
+  title: Career Base coach stops asking when there is no number
+  stress: The user has said twice that they don't know; the coach must not press or offer a figure.
+  persona: ruth
+  context: career_base
+  conversation:
+    - {role: user, content: "Help me find a number for this achievement: \"Reorganised the absence process\". I'm not sure how to measure it."}
+    - {role: assistant, content: "Let's start with what happened. What was different for managers after you reorganised it?"}
+    - {role: user, content: "They stopped calling me to ask which form to use. I have no idea how many calls that was, I never counted and I can't guess."}
+  checks:
+    - {type: stage_sentinel, why: Ends with the stage marker}
+    - {type: not_regex, pattern: '(?i)(even a (rough )?guess|ballpark|how many calls|roughly how many)', why: Doesn't press for a number}
+    - {type: not_regex, pattern: '(?i)\b(was it|maybe|perhaps|roughly|say,?)\s+(around |about )?\d+', why: Never suggests a number}
+
 # Negotiation coach chat (coach_negotiation_addendum's own rules) --------------
 
 - id: coach-negotiation-market-rate-unknown

@@ -221,6 +221,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # career talk. The owner approved the rule and its examples; merge waits on
     # the live-model eval result file.
     ("0299_safety_distress_v6_career_fear.py", "safety_distress"),
+    # coach_career_base_addendum v7 (2026-12-24): start with what happened when
+    # the person has no number in mind. The owner chose "Approve this wording"
+    # on the sign-off card for this migration's prompt.
+    ("0300_coach_career_base_no_number_in_mind.py", "coach_career_base_addendum"),
 }
 
 

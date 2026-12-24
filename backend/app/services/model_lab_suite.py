@@ -53,7 +53,7 @@ from app.agents import (
     render_offer_sections,
 )
 from app.agents.assessor import ASSESSOR_VERBATIM
-from app.agents.coach import SYNTHESIS_MODE_NOTE
+from app.agents.coach import STAGE_REMINDER, SYNTHESIS_MODE_NOTE
 from app.agents.cv_provenance import split_experience_bullets
 from app.agents.enrich import ENRICH_VERBATIM
 from app.agents.interview_mock import MOCK_FEEDBACK_VERBATIM
@@ -917,6 +917,9 @@ def build_case(db: Session, case: Case, suite: Suite | None = None) -> Built:
         if case.kind in SYNTHESIS_CONTEXT:
             # coach.py::_synthesis_system: the summary-mode note goes last.
             system.append(SYNTHESIS_MODE_NOTE)
+        else:
+            # coach.py::_chat_system: the marker reminder goes last on chat turns.
+            system.append(STAGE_REMINDER)
         messages = [{"role": t.role, "content": t.content} for t in case.conversation]
         if case.kind in SYNTHESIS_CONTEXT:
             # coach.py::_synthesis_trigger_message: the summary prompt is the

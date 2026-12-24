@@ -1314,8 +1314,11 @@
     "subtitle": "Chiedi aiuto mentre modifichi. Chiudi quando vuoi — questa conversazione riprende proprio qui.",
     "openingHintCareerBase": "Ciao — posso aiutarti a rifinire la descrizione di un ruolo, far emergere metriche mancanti, o scegliere il risultato giusto da aggiungere. A cosa stai lavorando?",
     "openingHintCareerBaseFirstImport": "Benvenuto — la tua storia professionale è caricata. Vuoi ripercorrerla ruolo per ruolo per tirare fuori metriche, scope e impatto che i recruiter leggono davvero? Dimmi da quale ruolo iniziare.",
-    "openingHintCareerBaseDeeperRole": "Approfondiamo {{title}} in {{company}}. Qual è stato il risultato più concreto in questo ruolo — un numero, un lancio, un problema risolto? Ti aiuto a trasformarlo in un punto più forte.",
-    "placeholderCareerBase": "Chiedi di un ruolo che stai modificando…"
+    "placeholderCareerBase": "Chiedi di un ruolo che stai modificando…",
+    "helpWithNumber": "Aiutami a trovarlo",
+    "messageHelpWithNumber": "Aiutami a trovare un numero per questo risultato: \"{{title}}\". Non so bene come misurarlo.",
+    "messageHelpWithNumberRole": "Aiutami a trovare un numero per questo risultato del mio ruolo di {{role}} presso {{company}}: \"{{title}}\". Non so bene come misurarlo.",
+    "messageDeeperRole": "Vorrei approfondire il mio ruolo di {{title}} presso {{company}}. Aiutami a trovare i risultati più concreti."
   },
   "coachChat": {
     "placeholderDefault": "Chiedi al coach…",
@@ -3407,5 +3410,23 @@
   "credit": {
     "builtBy": "Clarumen di {{name}}",
     "sourceCode": "Codice sorgente (AGPL-3.0)"
+  },
+  "achievementEditModal": {
+    "titleAdd": "Aggiungi risultato",
+    "titleEdit": "Modifica risultato",
+    "deleteAria": "Elimina risultato",
+    "title": "Titolo",
+    "titlePlaceholder": "Guidata la migrazione di 40 servizi a una nuova piattaforma",
+    "titleRequired": "Il titolo è obbligatorio.",
+    "context": "Contesto (facoltativo)",
+    "contextPlaceholder": "Qual era la situazione? Ambito, team, vincoli.",
+    "metric": "Impatto o numero (facoltativo)",
+    "metricPlaceholder": "Tempi di risposta ridotti del 60%, circa 5 ore risparmiate a settimana",
+    "skills": "Competenze (separate da virgole)",
+    "skillsPlaceholder": "progettazione di sistemi, leadership",
+    "role": "Ruolo (facoltativo)",
+    "noRole": "(non legato a un ruolo)",
+    "roleOption": "{{title}} presso {{company}}",
+    "saveFailed": "Impossibile salvare il risultato."
   }
 }
