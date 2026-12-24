@@ -217,10 +217,14 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # types (job, outcome, credential, outside test result, note). The owner
     # chose "Approve" on the sign-off card for this migration's prompt.
     ("0294_coach_extractor_v5_capture.py", "coach_extractor"),
+    # safety_distress v6 (2026-12-24): fear of a wrong career choice is normal
+    # career talk. The owner approved the rule and its examples; merge waits on
+    # the live-model eval result file.
+    ("0299_safety_distress_v6_career_fear.py", "safety_distress"),
     # coach_career_base_addendum v7 (2026-12-24): start with what happened when
     # the person has no number in mind. The owner chose "Approve this wording"
     # on the sign-off card for this migration's prompt.
-    ("0299_coach_career_base_no_number_in_mind.py", "coach_career_base_addendum"),
+    ("0300_coach_career_base_no_number_in_mind.py", "coach_career_base_addendum"),
 }
 
 

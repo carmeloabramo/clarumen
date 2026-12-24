@@ -1,7 +1,7 @@
 """coach_career_base_addendum: start with what happened when there is no number
 
-Revision ID: 0299
-Revises: 0298
+Revision ID: 0300
+Revises: 0299
 Create Date: 2026-12-24
 
 People who never tracked their results can't answer "by how much?". When
@@ -19,8 +19,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0299"
-down_revision: str | None = "0298"
+revision: str = "0300"
+down_revision: str | None = "0299"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

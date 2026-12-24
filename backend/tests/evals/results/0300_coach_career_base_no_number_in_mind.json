@@ -1,5 +1,5 @@
 {
-  "migration": "0299_coach_career_base_no_number_in_mind.py",
+  "migration": "0300_coach_career_base_no_number_in_mind.py",
   "kind": "coach_career_base_addendum",
   "generated_at": "2026-12-24T20:13:55+00:00",
   "runs": [

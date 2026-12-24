@@ -9,9 +9,11 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0299`.**
+**Current migration head: `0300`.**
 
-> `0299` (2026-12-24) `coach_career_base_addendum`, prompt only (no schema change): when the person has no number in mind, the coach asks what changed, who noticed and how often before asking about size, and stops if no honest number exists. Hash-guarded like 0285.
+> `0300` (2026-12-24) `coach_career_base_addendum`, prompt only (no schema change): when the person has no number in mind, the coach asks what changed, who noticed and how often before asking about size, and stops if no honest number exists. Hash-guarded like 0285.
+>
+> `0299` (2026-12-24) Data only: `safety_distress` v6. Fear of a wrong career choice (stuck or trapped in the wrong job) is low; trapped in life, breakdown language and hopelessness stay medium or high. Hash-guarded like 0214; downgrade restores v5.
 >
 > `0298` (2026-12-23) drops `withdrawal_requests`: the art. 6:230oa withdrawal function was removed with the hosted service (billing is switched off on self-hosted installs).
 >
