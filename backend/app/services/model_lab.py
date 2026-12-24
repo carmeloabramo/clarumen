@@ -37,7 +37,7 @@ def applies_as(openrouter_id: str | None) -> str | None:
     On LLM_PROVIDER=openrouter any model can be applied: a Claude id that
     matches a logical name maps to it (`anthropic/claude-sonnet-4.6` ->
     `claude-sonnet-4-6`), anything else applies as the slug itself, which
-    production sends through unchanged. On Bedrock / the direct API only the
+    production sends through unchanged. On the direct API only the
     Claude logical names can be applied; the result must be one Admin ->
     Prompts accepts.
     """

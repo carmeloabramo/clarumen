@@ -49,13 +49,13 @@ def test_export_includes_coach_sessions_and_mood(db, account) -> None:
     resp = export_account(aid=account.id, db=db)
     data = json.loads(resp.body)
 
-    assert data["schema_version"] == 9
+    assert data["schema_version"] == 10
     assert data["mood_logs"][0]["note"] == "tired"
     assert data["coach_sessions"][0]["messages"][0]["content"] == "hello coach"
     for key in (
         "weekly_reflections", "mock_interviews", "career_roles", "achievement_items",
         "coach_proposals", "feedback", "practice_actions", "pay_survey",
-        "withdrawal_requests", "coach_memory_digests",
+        "coach_memory_digests",
     ):
         assert data[key] == []
     assert data["linkedin_profile"] is None

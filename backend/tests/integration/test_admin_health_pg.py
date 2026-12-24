@@ -100,47 +100,44 @@ def test_founder_email_configured_reflects_both_halves(db, account, monkeypatch)
 
 def test_llm_configured_is_provider_aware(db, account, monkeypatch) -> None:
     """The 2026-08-22 regression, pinned. This field used to read
-    `bool(os.environ.get("ANTHROPIC_API_KEY"))`, which went false at the Bedrock
-    cutover and rendered a red "LLM calls will fail" above rows showing 7/7
-    successful calls. Under bedrock the API key is legitimately absent and the
-    answer must still be True.
+    `bool(os.environ.get("ANTHROPIC_API_KEY"))`, which went false on a provider
+    with its own credential and rendered a red "LLM calls will fail" above rows
+    showing 7/7 successful calls. On OpenRouter the Anthropic key is
+    legitimately absent and the answer must still be True.
     """
     from app.config import settings as _settings
 
-    monkeypatch.setattr(_settings, "llm_provider", "bedrock")
+    monkeypatch.setattr(_settings, "llm_provider", "openrouter")
+    monkeypatch.setattr(_settings, "openrouter_llm_api_key", "sk-or-test")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     h = admin_health(_=uuid4(), db=db)
-    assert h["llm_configured"] is True, "bedrock does not use ANTHROPIC_API_KEY"
-    assert h["llm_provider"] == "bedrock"
+    assert h["llm_configured"] is True, "openrouter does not use ANTHROPIC_API_KEY"
+    assert h["llm_provider"] == "openrouter"
     assert h["llm_region"] is not None, "EU residency is worth showing on this page"
 
     monkeypatch.setattr(_settings, "llm_provider", "anthropic")
     h = admin_health(_=uuid4(), db=db)
     assert h["llm_configured"] is False, "direct API with no key is genuinely broken"
-    assert h["llm_region"] is None, "region is meaningless off bedrock"
+    assert h["llm_region"] is None, "the direct API reports no region"
 
 
 def test_default_model_reports_what_actually_runs(db, account, monkeypatch) -> None:
     """`default_model` is the logical name; `default_model_resolved` is the id
-    sent to the provider. Under Bedrock these differ: the default
-    claude-sonnet-5-5 (since 0272) is sent as eu.anthropic.claude-sonnet-4-6,
-    because the 5.5 models are not enabled on the AWS account. The page once
-    reported only the logical name and so claimed the platform runs a model it
-    does not.
+    sent to the provider. On OpenRouter these differ: the default
+    claude-sonnet-5-5 (since 0272) is sent as the slug anthropic/claude-sonnet-5.5.
+    The page once reported only the logical name and so claimed the platform
+    runs a model it does not.
     """
     from app.config import settings as _settings
 
-    monkeypatch.setattr(_settings, "llm_provider", "bedrock")
+    monkeypatch.setattr(_settings, "llm_provider", "openrouter")
     monkeypatch.delenv("LLM_MODEL", raising=False)
     h = admin_health(_=uuid4(), db=db)
 
     assert h["default_model"] == "claude-sonnet-5-5"
-    assert h["default_model_resolved"] == "eu.anthropic.claude-sonnet-4-6"
-    assert h["default_model_resolved"].startswith("eu.anthropic."), (
-        "under bedrock the resolved id must be an EU inference profile"
-    )
+    assert h["default_model_resolved"] == "anthropic/claude-sonnet-5.5"
     assert h["default_model_resolved"] != h["default_model"], (
-        "if these ever match under bedrock the mapping has silently changed"
+        "if these ever match under openrouter the slug mapping has silently changed"
     )
 
 

@@ -4,8 +4,7 @@ Same AST wiring-guard convention as test_paid_gating.py. Two directions:
 
 * Endpoints that spend LLM budget must reject suspended accounts.
 * Billing exit routes must NOT: a suspended (e.g. past-due) account still
-  has to be able to fix its card, cancel, and use the statutory withdrawal
-  function "at all times" (art. 6:230oa BW).
+  has to be able to fix its card and cancel.
 """
 
 from __future__ import annotations
@@ -75,7 +74,7 @@ def test_role_writes_are_rate_limited(func: str) -> None:
     assert _calls_rate_limit_check(_function(_API / "career_base.py", func))
 
 
-@pytest.mark.parametrize("func", ["withdrawal_eligibility", "withdraw", "create_portal"])
+@pytest.mark.parametrize("func", ["create_portal"])
 def test_billing_exit_routes_stay_open_to_suspended_accounts(func: str) -> None:
     deps = _dependency_names(_function(_API / "billing.py", func))
     assert not deps & _STANDING, f"billing.py::{func} must not require good standing"

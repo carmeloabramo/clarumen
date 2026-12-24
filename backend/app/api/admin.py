@@ -266,8 +266,7 @@ class PromptModelOption(BaseModel):
     value: str
     label: str
     # What the active provider actually sends for this logical name, e.g.
-    # OpenRouter sends `claude-sonnet-5-5` as `anthropic/claude-sonnet-5.5`,
-    # and a Bedrock rollback sends it as Sonnet 4.6.
+    # OpenRouter sends `claude-sonnet-5-5` as `anthropic/claude-sonnet-5.5`.
     runs: str
 
 
@@ -283,8 +282,8 @@ class PromptModelsOut(BaseModel):
 
 def _validate_prompt_model(name: str) -> None:
     """422 unless ``name`` is a Claude logical name, or — on OpenRouter only —
-    a slug in the EU catalogue. A slug set while on Bedrock would silently run
-    on the default model (resolve_model's rollback fallback), so it is refused
+    a slug in the EU catalogue. A slug set on the direct API would silently run
+    on the default model (resolve_model's fallback), so it is refused
     up front instead; a slug missing from the catalogue would fail every call
     of the prompt."""
     from app.agents import is_openrouter_slug
@@ -322,8 +321,8 @@ def _validate_prompt_model(name: str) -> None:
 
 
 def _runs_as(name: str) -> str:
-    """Provider id for a logical name, shortened for display: Bedrock's
-    `eu.anthropic.claude-opus-4-6-v1` reads as `claude-opus-4-6`."""
+    """Provider id for a logical name, shortened for display: OpenRouter's
+    `anthropic/claude-sonnet-5.5` reads as `claude-sonnet-5.5`."""
     from app.agents import resolve_model
 
     rid = resolve_model(name)
@@ -1443,11 +1442,10 @@ def admin_health(
     """
     now = datetime.now(UTC)
 
-    # ── Connectivity, post-Bedrock ────────────────────────────────────────
+    # ── Connectivity ──────────────────────────────────────────────────────
     # This used to be `bool(os.environ.get("ANTHROPIC_API_KEY"))`, which was
-    # correct until the 2026-08-16 Bedrock cutover and false afterwards:
-    # production runs LLM_PROVIDER=bedrock and authenticates with AWS creds, so
-    # ANTHROPIC_API_KEY is legitimately unset. The page rendered a red
+    # wrong on any provider that does not use that key (OpenRouter, and the
+    # AWS Bedrock transport the hosted service once ran). The page rendered a red
     # "NOT SET — LLM calls will fail" directly above rows showing 7/7 successful
     # calls. A permanently-red alarm on a healthy system is worse than no alarm:
     # it teaches the operator to skip the row, and the row is the first thing on
@@ -1467,8 +1465,8 @@ def admin_health(
     )
     # Backup figures are outcome-based; see services/ops_snapshot.py.
     # The logical name, and what it actually resolves to. These can differ:
-    # on a Bedrock rollback `claude-sonnet-5-5` is sent as Sonnet 4.6, and the
-    # page once reported Opus 4.8 while Bedrock served 4.6. Usage logging and
+    # on OpenRouter `claude-sonnet-5-5` is sent as `anthropic/claude-sonnet-5.5`,
+    # and the page once reported one model while another was served. Usage logging and
     # pricing keep the logical name by design (see resolve_model's docstring),
     # which is why the difference is invisible everywhere else.
     model = _default_model()
@@ -1496,8 +1494,7 @@ def admin_health(
         "llm_configured": llm_ok,
         "llm_provider": llm_provider,
         "llm_region": (
-            settings.aws_region if llm_provider == "bedrock"
-            else "eu (openrouter)" if llm_provider == "openrouter"
+            "eu (openrouter)" if llm_provider == "openrouter"
             else None
         ),
         "default_model": model,

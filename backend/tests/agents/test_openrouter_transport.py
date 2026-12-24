@@ -6,7 +6,7 @@ the transport must get right:
 - EU residency: only https://eu.openrouter.ai is accepted, for production and
   the Model lab alike.
 - The OpenRouter key never travels as, or alongside, a real Anthropic key.
-- Same models as Bedrock on cutover; any vendor via a slug; rollback-safe.
+- Same models as the hosted service ran before; any vendor via a slug; switch-back-safe.
 - Model-aware "thinking off" (`disabled` 400s on non-Claude and Claude 5.5).
 - Reply text skips thinking blocks; billed `usage.cost` is recorded, also
   when streaming and when the reply came back empty.
@@ -126,7 +126,7 @@ def test_llm_configured_with_key(openrouter_mode) -> None:
         ("claude-haiku-4-5-20251001", "anthropic/claude-haiku-4.5"),
     ],
 )
-def test_cutover_keeps_the_bedrock_models(openrouter_mode, logical, slug) -> None:
+def test_cutover_keeps_the_previous_models(openrouter_mode, logical, slug) -> None:
     assert agents.resolve_model(logical) == slug
 
 
@@ -152,23 +152,19 @@ def test_env_override_and_bad_entries(openrouter_mode, monkeypatch, caplog) -> N
     assert "IGNORED" in caplog.text
 
 
-def test_slug_on_bedrock_falls_back_to_default(monkeypatch, caplog) -> None:
-    """Rollback safety: a prompt row left on a slug still runs on Bedrock."""
-    monkeypatch.setattr(agents.settings, "llm_provider", "bedrock")
+def test_slug_on_direct_api_falls_back_to_default(monkeypatch, caplog) -> None:
+    """Switch-back safety: a prompt row left on a slug still runs on the direct API."""
+    monkeypatch.setattr(agents.settings, "llm_provider", "anthropic")
     monkeypatch.delenv("LLM_MODEL", raising=False)
-    monkeypatch.delenv("LLM_BEDROCK_MODEL_MAP", raising=False)
     with caplog.at_level(logging.ERROR):
-        assert agents.resolve_model("mistralai/mistral-large-4-0") == (
-            "eu.anthropic.claude-sonnet-4-6"
-        )
+        assert agents.resolve_model("mistralai/mistral-large-4-0") == agents.DEFAULT_MODEL
     assert "OpenRouter slug" in caplog.text
 
 
-def test_slug_default_model_on_bedrock_does_not_recurse(monkeypatch) -> None:
-    monkeypatch.setattr(agents.settings, "llm_provider", "bedrock")
+def test_slug_default_model_on_direct_api_does_not_recurse(monkeypatch) -> None:
+    monkeypatch.setattr(agents.settings, "llm_provider", "anthropic")
     monkeypatch.setenv("LLM_MODEL", "openai/gpt-5-mini")
-    monkeypatch.delenv("LLM_BEDROCK_MODEL_MAP", raising=False)
-    assert agents.resolve_model("openai/gpt-5-mini").startswith("eu.anthropic.")
+    assert agents.resolve_model("openai/gpt-5-mini") == agents.DEFAULT_MODEL
 
 
 @pytest.mark.parametrize(
@@ -194,7 +190,7 @@ def test_is_openrouter_slug(name, ok) -> None:
     [
         ("eu.anthropic.claude-opus-4-6-v1", True, {"type": "disabled"}),
         ("anthropic/claude-haiku-4.5", True, {"type": "disabled"}),
-        ("claude-haiku-4-5-20251001", False, None),  # bypass agents: unchanged on Bedrock
+        ("claude-haiku-4-5-20251001", False, None),  # bypass agents: no thinking key
         ("eu.anthropic.claude-haiku-4-5-20251001-v1:0", False, None),
         ("claude-sonnet-5", False, {"type": "disabled"}),  # thinks by default if omitted
         ("anthropic/claude-sonnet-5.5", True, {"type": "between_tools"}),
@@ -261,7 +257,7 @@ def test_response_text_empty_when_only_thinking() -> None:
         (SimpleNamespace(cost=True), None),
         (SimpleNamespace(), None),
         (None, None),
-        (MagicMock(), None),  # Bedrock / direct API usage objects carry no cost
+        (MagicMock(), None),  # direct API usage objects carry no cost
     ],
 )
 def test_usage_cost_usd(usage, expected) -> None:
@@ -408,12 +404,12 @@ def test_call_stream_keeps_a_reported_zero_cost(openrouter_mode, monkeypatch) ->
     assert recorded[0][1]["cost_usd"] == 0.0
 
 
-def test_call_stream_on_bedrock_is_unchanged(monkeypatch) -> None:
-    # The ADR promises "dormant": Bedrock through the new event loop must send
-    # the same request (Bedrock id, thinking disabled, no effort) and stream the
-    # same text, with no provider cost (Bedrock reports tokens only).
-    monkeypatch.setattr(agents.settings, "llm_provider", "bedrock")
-    monkeypatch.delenv("LLM_BEDROCK_MODEL_MAP", raising=False)
+def test_call_stream_on_direct_api(monkeypatch) -> None:
+    # The direct API through the shared event loop sends the logical model id,
+    # no effort, and streams the same text, with no provider cost (the direct
+    # API reports tokens only).
+    monkeypatch.setattr(agents.settings, "llm_provider", "anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     monkeypatch.delenv("LLM_MODEL", raising=False)
     events = [
         SimpleNamespace(type="text", text="Hel"),
@@ -424,8 +420,8 @@ def test_call_stream_on_bedrock_is_unchanged(monkeypatch) -> None:
     final = _msg([SimpleNamespace(type="text", text="Hello")], cost=None)
     out, seen, recorded = _stream_harness(monkeypatch, events, final)
     assert "".join(out) == "Hello"
-    assert seen[0]["model"] == "eu.anthropic.claude-sonnet-4-6"
-    assert seen[0]["thinking"] == {"type": "disabled"}
+    assert seen[0]["model"] == "claude-sonnet-5-5"
+    assert seen[0]["thinking"] == {"type": "between_tools"}
     assert "output_config" not in seen[0]
     assert not (_FORBIDDEN & seen[0].keys())
     assert recorded[0][1]["cost_usd"] is None
@@ -553,10 +549,10 @@ def test_record_usage_stores_reported_cost(monkeypatch, cost, micros, cents) -> 
 # ── Admin -> Prompts model validation, Model lab apply ───────────────────────
 
 
-def test_admin_rejects_slug_while_on_bedrock(monkeypatch) -> None:
+def test_admin_rejects_slug_on_direct_api(monkeypatch) -> None:
     from app.api import admin
 
-    monkeypatch.setattr(admin.settings, "llm_provider", "bedrock")
+    monkeypatch.setattr(admin.settings, "llm_provider", "anthropic")
     with pytest.raises(HTTPException) as e:
         admin._validate_prompt_model("mistralai/mistral-large-4-0")
     assert e.value.status_code == 422
@@ -607,10 +603,10 @@ def test_applies_as_any_vendor_on_openrouter(openrouter_mode) -> None:
     assert applies_as("anthropic/claude-opus-5.5") == "anthropic/claude-opus-5.5"
 
 
-def test_applies_as_claude_only_on_bedrock(monkeypatch) -> None:
+def test_applies_as_claude_only_on_direct_api(monkeypatch) -> None:
     from app.services.model_lab import applies_as
 
-    monkeypatch.setattr(agents.settings, "llm_provider", "bedrock")
+    monkeypatch.setattr(agents.settings, "llm_provider", "anthropic")
     assert applies_as("mistralai/mistral-large-4-0") is None
     assert applies_as("anthropic/claude-sonnet-4.6") == "claude-sonnet-4-6"
     assert applies_as("anthropic/claude-sonnet-5.5") == "claude-sonnet-5-5"
@@ -634,14 +630,14 @@ def test_opus_55_keeps_a_set_effort() -> None:
 
 # The two production models since 0272, through resolve_model + request_options
 # exactly as call() does. Sonnet 5.5 400s on `disabled`; Haiku 5.5 400s on
-# `between_tools`; after a Bedrock rollback both run as 4.x and take `disabled`.
+# `between_tools`. On the direct API the logical names go through unchanged.
 @pytest.mark.parametrize(
     ("provider", "logical", "resolved", "thinking"),
     [
         ("openrouter", "claude-sonnet-5-5", "anthropic/claude-sonnet-5.5", "between_tools"),
         ("openrouter", "claude-haiku-5-5", "anthropic/claude-haiku-5.5", "disabled"),
-        ("bedrock", "claude-sonnet-5-5", "eu.anthropic.claude-sonnet-4-6", "disabled"),
-        ("bedrock", "claude-haiku-5-5", "eu.anthropic.claude-haiku-4-5-20251001-v1:0", "disabled"),
+        ("anthropic", "claude-sonnet-5-5", "claude-sonnet-5-5", "between_tools"),
+        ("anthropic", "claude-haiku-5-5", "claude-haiku-5-5", "disabled"),
     ],
 )
 def test_production_models_get_the_thinking_off_they_accept(
@@ -649,7 +645,6 @@ def test_production_models_get_the_thinking_off_they_accept(
 ) -> None:
     monkeypatch.setattr(agents.settings, "llm_provider", provider)
     monkeypatch.delenv("LLM_OPENROUTER_MODEL_MAP", raising=False)
-    monkeypatch.delenv("LLM_BEDROCK_MODEL_MAP", raising=False)
     rid = agents.resolve_model(logical)
     assert rid == resolved
     opts = agents.request_options(rid, None, 1000)

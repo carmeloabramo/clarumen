@@ -205,9 +205,9 @@ export default function AdminHealth() {
     )
 
   const connectivity: [string, React.ReactNode][] = [
-    // Labelled by provider. Saying "API key" was accurate until the Bedrock
-    // cutover and misleading after it — under bedrock there is no API key, and
-    // the row read NOT SET on a perfectly healthy system.
+    // Labelled by provider. Saying "API key" is misleading on a provider with
+    // its own credential (OpenRouter), where the row read NOT SET on a
+    // perfectly healthy system.
     ['LLM credentials', health.llm_configured
       ? <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.ok}`}><CheckCircle2 className="h-4 w-4" /> {health.llm_provider}{health.llm_region ? ` · ${health.llm_region}` : ''}</span>
       : <span className={`inline-flex items-center gap-1.5 font-medium ${TONE.bad}`}><XCircle className="h-4 w-4" /> NOT SET — LLM calls will fail</span>,

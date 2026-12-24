@@ -56,7 +56,6 @@ from app.models.strategy import (
     PersonalityResult,
     PositioningDoc,
 )
-from app.models.withdrawal import WithdrawalRequest
 from app.services import (
     billing,
     injection_filter,
@@ -1143,15 +1142,6 @@ def _export_extra(db: Session, aid: UUID, jobs: list) -> dict:
                 db, select(PaySurveyResponse).where(PaySurveyResponse.account_id == aid)
             )
         ],
-        "withdrawal_requests": [
-            _cols(
-                w, "consumer_name", "plan_tier", "contract_started_at", "submitted_at",
-                "receipt_sent_at", "cancelled_at", "refunded_at",
-            )
-            for w in _all(
-                db, select(WithdrawalRequest).where(WithdrawalRequest.account_id == aid)
-            )
-        ],
     }
 
 
@@ -1308,7 +1298,9 @@ def export_account(
         #     pay_survey, withdrawal_requests; jobs + cover letter, provenance,
         #     placements, events (2026-12-05 bug hunt: Art. 15/20 gaps)
         # v9: + notes, other_test_results (2026-12-11, 0291)
-        "schema_version": 9,
+        # v10: - withdrawal_requests (2026-12-23, 0298: withdrawal function
+        #      removed with the hosted service)
+        "schema_version": 10,
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
             "Tailored CV PDFs are derived artefacts and not included; the markdown source "

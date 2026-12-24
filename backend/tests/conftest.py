@@ -16,7 +16,7 @@ os.environ.setdefault("SESSION_SECRET", "test-session-secret-do-not-use-in-prod"
 os.environ.setdefault("DATA_ENCRYPTION_KEY", "test-data-key-do-not-use-in-prod")
 os.environ.setdefault("ANTHROPIC_API_KEY", "sk-test-placeholder")
 # Pin provider/storage to the local defaults so a developer's backend/.env
-# (which may point at real R2 / Bedrock for manual validation) can't leak into
+# (which may point at real object storage for manual validation) can't leak into
 # the test suite. os.environ takes precedence over the .env file in
 # pydantic-settings, and setdefault still lets a deliberate shell override win.
 os.environ.setdefault("STORAGE_BACKEND", "local")

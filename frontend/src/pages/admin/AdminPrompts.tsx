@@ -281,8 +281,8 @@ export default function AdminPrompts() {
   const activePrompt = prompts.find((p) => p.kind === active)
   const u = usage[active]
   // Header label: the model this prompt actually calls. NULL rows use the
-  // system default; when the provider maps the name (Bedrock serves Opus 4.6
-  // for claude-opus-4-8 while 4.8 is gated), say what really runs.
+  // system default; when the provider maps the name (OpenRouter serves
+  // claude-sonnet-5-5 as anthropic/claude-sonnet-5.5), say what really runs.
   const effectiveOption = activePrompt
     ? activePrompt.model
       ? models?.options.find((o) => o.value === activePrompt.model)

@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in Clarumen doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For a security problem, please don't use this form:
+        see SECURITY.md. Don't paste personal data, CVs or API keys here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Image tag or commit (Admin → Health shows it).
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How do you run it?
+      options:
+        - Docker Compose
+        - TrueNAS app
+        - Local development
+        - Other
+  - type: dropdown
+    id: llm
+    attributes:
+      label: LLM provider
+      options:
+        - Anthropic API
+        - OpenRouter
+        - Not relevant
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from `docker logs` for the api or worker container. Remove anything personal.
+      render: text

@@ -20,9 +20,9 @@ addendum (which this eval does not need: the opening message sets the
 context).
 
 Calls the model through the app's own client factory, so it runs on
-whichever provider the app is configured for (production is Bedrock):
+whichever provider the app is configured for:
 
-    LLM_PROVIDER=bedrock pytest -m eval tests/evals/test_coach_human_actions.py
+    LLM_PROVIDER=openrouter pytest -m eval tests/evals/test_coach_human_actions.py
 
 Assertions are deliberately coarse (keyword presence, question count). A
 failure is a prompt to read the transcript, which each test prints.
@@ -41,7 +41,7 @@ from app.agents import coach as coach_agent
 from app.agents import make_sync_client, resolve_model, sdk_timeout
 from app.services import practice
 
-pytestmark = [pytest.mark.eval, pytest.mark.bedrock_ok]
+pytestmark = [pytest.mark.eval, pytest.mark.provider_ok]
 
 #: The coach runs on the default model in production; Sonnet keeps a
 #: hand-run eval affordable and is the stricter test of the wording.

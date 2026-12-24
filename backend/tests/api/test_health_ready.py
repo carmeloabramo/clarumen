@@ -6,11 +6,11 @@ database is involved: the whole point is to exercise the *failure* branch, which
 working Postgres cannot produce on demand.
 
 The invariant these exist to protect is subtle and easy to undo. `/api/health` is
-Render's `healthCheckPath`, and Render restarts an instance after 60s of
-consecutive failures. If someone "improves" liveness by adding a DB check, a
-Postgres outage starts restarting the API — a DB outage plus an API restart loop,
-with alerts blaming the wrong component. `test_liveness_does_not_touch_the_db` and
-`test_render_healthcheck_still_points_at_liveness` are the two guards on that.
+the api container's healthcheck, and an unhealthy container gets restarted. If
+someone "improves" liveness by adding a DB check, a Postgres outage starts
+restarting the API — a DB outage plus an API restart loop, with alerts blaming
+the wrong component. `test_liveness_does_not_touch_the_db` and
+`test_container_healthcheck_still_points_at_liveness` are the two guards on that.
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-import yaml
 from fastapi.testclient import TestClient
 
 from app.api import health as health_mod
@@ -137,22 +136,17 @@ def test_readiness_reflects_recovery(monkeypatch):
     assert client.get("/api/health/ready").status_code == 200
 
 
-def test_render_healthcheck_still_points_at_liveness():
-    """`healthCheckPath` must stay on `/api/health`.
+def test_container_healthcheck_still_points_at_liveness():
+    """The api container's healthcheck must stay on `/api/health`.
 
-    Pointing Render at `/api/health/ready` would arm exactly the behaviour the
-    readiness split was built to avoid: Render restarting API instances every
-    time Postgres has a bad minute.
+    Pointing it at `/api/health/ready` would arm exactly the behaviour the
+    readiness split was built to avoid: Docker marking the API unhealthy (and
+    TrueNAS restarting it) every time Postgres has a bad minute.
     """
-    blueprint = yaml.safe_load((_REPO_ROOT / "render.yaml").read_text())
-    web = [s for s in blueprint["services"] if s["type"] == "web"]
-
-    assert web, "render.yaml has no web service"
-    for service in web:
-        assert service.get("healthCheckPath") == "/api/health", (
-            f"{service['name']} healthCheckPath must be the liveness path, "
-            f"not {service.get('healthCheckPath')!r}"
-        )
+    for rel in ("docker-compose.yml", "deploy/truenas/clarumen-app.yaml"):
+        text = (_REPO_ROOT / rel).read_text()
+        assert "localhost:8000/api/health'" in text, f"{rel}: api healthcheck moved"
+        assert "/api/health/ready" not in text, f"{rel}: healthcheck must not use readiness"
 
 
 # ── Lock-contention paths (added after code review, 2026-08-21) ───────────────

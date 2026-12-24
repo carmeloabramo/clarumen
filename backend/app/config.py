@@ -74,17 +74,14 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
 
-    # ── LLM provider (A2, cloud migration) ──────────────────────────────────
-    # "anthropic" = direct Anthropic API (NAS/default). "bedrock" = AWS Bedrock
-    # EU (eu.anthropic.* inference profiles) for physical EU residency on the
-    # sensitive coaching path. Only the client + model id differ; every request
-    # shape is identical (verified against Bedrock 2026-08-16).
+    # ── LLM provider ────────────────────────────────────────────────────────
+    # "anthropic" = direct Anthropic API (the self-hosted default).
     # "openrouter" = OpenRouter's EU endpoint (Business plan, in-region
     # routing), still spoken through the Anthropic SDK: its Messages API serves
     # Claude AND other vendors (Mistral, OpenAI via Azure, Gemini via Vertex),
     # so the vendor is chosen per prompt in Admin -> Prompts. Verified live
     # 2026-12-06; see the OpenRouter ADR in docs/13-decisions.md.
-    llm_provider: str = "anthropic"  # "anthropic" | "bedrock" | "openrouter"
+    llm_provider: str = "anthropic"  # "anthropic" | "openrouter"
     # Production OpenRouter key (workspace `Clarumen`, guardrail ZDR-only + EU
     # only). Separate from OPENROUTER_API_KEY below, which is the Model lab's
     # key in the `clarumen-lab` workspace and may reach non-ZDR endpoints with
@@ -93,8 +90,8 @@ class Settings(BaseSettings):
     # The Anthropic SDK appends /v1/messages. Must be the EU host: the agents
     # layer refuses anything else (see `openrouter_eu_base_url`).
     openrouter_llm_base_url: str = "https://eu.openrouter.ai/api"
-    # AWS creds/region for Bedrock (and later KMS). Kept SEPARATE from the
-    # STORAGE_* R2 keys. Empty keys → boto3 default chain (e.g. a Render IAM role).
+    # AWS region and fallback creds for SES mail (and later KMS). Kept SEPARATE
+    # from the STORAGE_* keys. Empty keys → boto3 default chain.
     aws_region: str = "eu-central-1"
     aws_access_key_id: str = ""
     aws_secret_access_key: str = ""
@@ -105,10 +102,9 @@ class Settings(BaseSettings):
     # body IS a live bearer credential. SES writes no message content at rest
     # unless an archiving configuration set is attached, which this code never
     # sets.
-    # SES credentials, kept SEPARATE from the Bedrock AWS_* keys above for the
-    # same reason the R2 STORAGE_* keys are: least privilege. The SES key may
-    # only `ses:SendEmail` as noreply@clarumen.com and cannot invoke a model;
-    # the Bedrock key cannot send mail. Empty → boto3's default chain, which is
+    # SES credentials, kept SEPARATE from the AWS_* keys above for the same
+    # reason the STORAGE_* keys are: least privilege. The SES key may only
+    # `ses:SendEmail` as the sender address. Empty → boto3's default chain, which is
     # what local dev and any future instance role use.
     ses_access_key_id: str = ""
     ses_secret_access_key: str = ""
@@ -253,7 +249,7 @@ class Settings(BaseSettings):
     storage_endpoint_url: str | None = None
     storage_region: str = "auto"  # R2 uses "auto"; AWS S3 uses eu-central-1
     # Explicit S3 creds (kept separate from AWS_* so the R2 keys don't collide
-    # with the Bedrock/KMS AWS credentials). Empty → boto3's default chain.
+    # with the AWS_* credentials). Empty → boto3's default chain.
     storage_access_key: str = ""
     storage_secret_key: str = ""
 

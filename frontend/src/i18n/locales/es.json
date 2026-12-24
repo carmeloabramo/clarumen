@@ -2859,21 +2859,6 @@
     },
     "elapsed": "{{time}} transcurrido"
   },
-  "withdrawal": {
-    "title": "Desiste de tu suscripción",
-    "intro": "Estás dentro del plazo de 14 días para desistir. Desistir finaliza el contrato de inmediato y te reembolsamos — es distinto de cancelar, que mantiene tu acceso hasta el final del periodo ya pagado.",
-    "introWithDeadline": "Puedes desistir de este contrato hasta el {{date}}. Desistir finaliza el contrato de inmediato y te reembolsamos — es distinto de cancelar, que mantiene tu acceso hasta el final del periodo ya pagado.",
-    "startCta": "Desistir del contrato",
-    "nameLabel": "Tu nombre",
-    "contractLabel": "Contrato del que desistes",
-    "emailLabel": "Dónde te confirmamos",
-    "confirmCta": "Confirmar desistimiento",
-    "cancelCta": "Ahora no",
-    "submitting": "Enviando…",
-    "doneTitle": "Desistimiento recibido",
-    "doneBody": "Te hemos enviado el acuse de recibo por correo. Tu suscripción está cancelada y te reembolsaremos en un plazo de 14 días.",
-    "error": "No hemos podido enviar tu desistimiento. Inténtalo de nuevo o usa el formulario de contacto."
-  },
   "coachConsent": {
     "heading": "Antes de empezar el coaching",
     "what": "Las conversaciones de coaching se guardan en tu cuenta para que el coach pueda retomar donde lo dejaste. Puedes leerlas, exportarlas y eliminarlas cuando quieras, y las conversaciones cerradas se eliminan automáticamente a los doce meses.",

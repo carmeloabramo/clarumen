@@ -19,11 +19,9 @@ from uuid import UUID
 
 from anthropic import (
     Anthropic,
-    AnthropicBedrock,
     APIConnectionError,
     APIStatusError,
     AsyncAnthropic,
-    AsyncAnthropicBedrock,
     RateLimitError,
 )
 from anthropic import Timeout as SDKTimeout
@@ -76,14 +74,11 @@ _async_client_key: str | None = None
 _async_client_lock = threading.Lock()
 
 
-def _get_async_client() -> AsyncAnthropic | AsyncAnthropicBedrock:
+def _get_async_client() -> AsyncAnthropic:
     global _async_client, _async_client_key
     # Cache key is provider-aware: the direct path keys on the API key so a
-    # rotated ANTHROPIC_API_KEY rebuilds the client (improvement report P1-11);
-    # Bedrock keys on the region (creds resolved by boto3 at call time).
-    if settings.llm_provider == "bedrock":
-        key = f"bedrock:{settings.aws_region}"
-    elif settings.llm_provider == "openrouter":
+    # rotated ANTHROPIC_API_KEY rebuilds the client (improvement report P1-11).
+    if settings.llm_provider == "openrouter":
         key = f"openrouter:{_openrouter_llm_key()}"
     else:
         key = _api_key()
@@ -168,9 +163,9 @@ def _openrouter_llm_key() -> str:
 # inference — and, under DPA Addendum A, the prompt payload — inside the EU.
 # The base URL is an environment variable, so a one-character edit would move
 # every prompt out of the EU with no code change and no review, while the
-# privacy policy and DPIA keep asserting EU processing. Same shape of risk as
-# the `eu.`-only Bedrock map guard below, but here a wrong host is FATAL rather
-# than dropped: there is no safe default to degrade to except refusing the call.
+# privacy policy and DPIA keep asserting EU processing. A wrong host is FATAL
+# rather than dropped: there is no safe default to degrade to except refusing
+# the call.
 OPENROUTER_EU_HOST = "eu.openrouter.ai"
 
 
@@ -197,7 +192,7 @@ def openrouter_eu_base_url(url: str, setting: str) -> str:
 # 4.5 is superseded, bumping this constant + the migration that seeds the
 # new prompt-template row's `model` is the two-line change that catches
 # every call site without grepping for the literal.
-# Haiku 5.5 since 0272 (2026-12-07); maps to Haiku 4.5 on a Bedrock rollback.
+# Haiku 5.5 since 0272 (2026-12-07).
 HAIKU_MODEL = "claude-haiku-5-5"
 
 
@@ -209,83 +204,19 @@ def _default_model() -> str:
     return os.environ.get("LLM_MODEL", DEFAULT_MODEL)
 
 
-# ── Provider abstraction (A2, cloud migration) ──────────────────────────────
+# ── Provider abstraction ────────────────────────────────────────────────────
 # The app speaks the Anthropic Messages API; `settings.llm_provider` picks the
-# transport. Only the client and the model id differ between "anthropic" (direct)
-# and "bedrock" (AWS Bedrock EU) — every request shape (system blocks,
-# thinking:{adaptive|disabled}, output_config.effort, streaming) is byte-identical
-# on both, verified live against Bedrock 2026-08-16.
-
-# Logical Anthropic model name → Bedrock EU inference-profile id. Covers the
-# names the app uses (constants + prompt_templates.model rows). Heavy/extractor
-# currently downgrade one generation because Opus 4.8 / Sonnet 5 are gated on a
-# fresh AWS account — flip to eu.anthropic.claude-opus-4-8 / -sonnet-5 once
-# ungated (edit here, or override the whole map via LLM_BEDROCK_MODEL_MAP JSON).
-_BEDROCK_MODEL_MAP_DEFAULT: dict[str, str] = {
-    "claude-opus-4-8": "eu.anthropic.claude-opus-4-6-v1",
-    "claude-opus-4-7": "eu.anthropic.claude-opus-4-6-v1",
-    "claude-opus-4-6": "eu.anthropic.claude-opus-4-6-v1",
-    "claude-sonnet-5": "eu.anthropic.claude-sonnet-4-6",
-    "claude-sonnet-4-6": "eu.anthropic.claude-sonnet-4-6",
-    "claude-haiku-4-5-20251001": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
-    "claude-haiku-4-5": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
-    # Rollback only: the 5.5 names production uses since 0272 are not enabled
-    # on the AWS account, so a switch back to Bedrock serves the previous
-    # generation instead of failing every call.
-    "claude-sonnet-5-5": "eu.anthropic.claude-sonnet-4-6",
-    "claude-haiku-5-5": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
-}
-
-
-def _bedrock_model_map() -> dict[str, str]:
-    raw = os.environ.get("LLM_BEDROCK_MODEL_MAP", "").strip()
-    if not raw:
-        return _BEDROCK_MODEL_MAP_DEFAULT
-    try:
-        override = json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
-        log.warning("LLM_BEDROCK_MODEL_MAP is not valid JSON; using defaults")
-        return _BEDROCK_MODEL_MAP_DEFAULT
-
-    # ── EU residency guard ────────────────────────────────────────────────────
-    # `eu.` selects a Bedrock **Geographic** inference profile, which AWS
-    # documents as "Data residency: Within geographic boundaries" and "Request
-    # routing: Routed within the geography". AWS also sells **Global** profiles
-    # (`global.` prefix) that route "worldwide" for ~10% less.
-    #
-    # That price gap is the whole risk. This map is overridable from an
-    # environment variable, so swapping in `global.*` ids would move every prompt
-    # outside the EU with no code change, no deploy and no review — while the
-    # privacy policy, the DPIA and docs/17 all keep asserting EU residency. It is
-    # exactly the shape of a well-meaning cost tweak.
-    #
-    # Rejected entries are DROPPED, not fatal: the default EU map still resolves,
-    # so a bad override degrades to correct-and-EU rather than taking the app
-    # down. Logged at ERROR so it surfaces in Sentry instead of scrolling past.
-    if not isinstance(override, dict):
-        log.warning("LLM_BEDROCK_MODEL_MAP is not a JSON object; using defaults")
-        return _BEDROCK_MODEL_MAP_DEFAULT
-
-    safe: dict[str, str] = {}
-    rejected: dict[str, object] = {}
-    for name, target in override.items():
-        if isinstance(target, str) and target.startswith("eu."):
-            safe[name] = target
-        else:
-            rejected[name] = target
-    if rejected:
-        log.error(
-            "LLM_BEDROCK_MODEL_MAP entries IGNORED — not EU inference profiles, which "
-            "would break the EU residency asserted in the privacy policy and DPIA: %s",
-            rejected,
-        )
-    return {**_BEDROCK_MODEL_MAP_DEFAULT, **safe}
+# transport: "anthropic" (direct API, the self-hosted default) or "openrouter"
+# (OpenRouter's EU Messages endpoint). Only the client and the model id differ;
+# every request shape (system blocks, thinking, output_config.effort,
+# streaming) is identical on both. (AWS Bedrock was a third transport until the
+# hosted service was retired; see docs/13-decisions.md.)
 
 
 # Logical Anthropic model name → OpenRouter slug. The first cutover keeps the
-# SAME models production runs on Bedrock today (Opus 4.6 / Sonnet 4.6 / Haiku
+# same models the hosted service ran before it (Opus 4.6 / Sonnet 4.6 / Haiku
 # 4.5 — including the one-generation downgrade of opus-4-8 and sonnet-5), so
-# moving the transport changes nothing about output quality. Model upgrades are
+# moving the transport changed nothing about output quality. Model upgrades are
 # a separate, deliberate step: either edit this map (or LLM_OPENROUTER_MODEL_MAP)
 # or set an OpenRouter slug on the prompt row in Admin -> Prompts, after the
 # Model lab has compared them.
@@ -305,7 +236,7 @@ _OPENROUTER_MODEL_MAP_DEFAULT: dict[str, str] = {
 
 def is_openrouter_slug(name: str) -> bool:
     """``vendor/model`` — the only shape OpenRouter accepts and the only names
-    containing a slash (Anthropic and Bedrock ids never do)."""
+    containing a slash (Anthropic ids never do)."""
     vendor, sep, model = name.partition("/")
     return bool(sep and vendor and model and "/" not in model)
 
@@ -339,16 +270,14 @@ def resolve_model(name: str) -> str:
     keeps the logical name.
 
     - direct API: no-op for Claude names.
-    - Bedrock: map to the EU inference profile; an already-Bedrock id passes
-      through; an unmapped name falls back to the default model's profile.
-    - OpenRouter: map Claude logical names to slugs (same models as Bedrock
-      today); a slug (``mistralai/...``, ``anthropic/...``) passes through, so
-      any vendor can be set per prompt; an unmapped name falls back.
+    - OpenRouter: map Claude logical names to slugs; a slug (``mistralai/...``,
+      ``anthropic/...``) passes through, so any vendor can be set per prompt;
+      an unmapped name falls back.
 
-    An OpenRouter slug reaching the direct API or Bedrock (a prompt row set
-    while on OpenRouter, then a rollback) cannot be served there: it falls back
-    to the default model and logs at ERROR, so a rollback degrades to "works,
-    on the default model" instead of failing every call of that prompt.
+    An OpenRouter slug reaching the direct API (a prompt row set while on
+    OpenRouter, then a switch back) cannot be served there: it falls back to the
+    default model and logs at ERROR, so the switch degrades to "works, on the
+    default model" instead of failing every call of that prompt.
     """
     provider = settings.llm_provider
     if provider == "openrouter":
@@ -370,39 +299,16 @@ def resolve_model(name: str) -> str:
         default = _default_model()
         # LLM_MODEL itself may be a slug left over from OpenRouter; never recurse on it.
         return resolve_model(DEFAULT_MODEL if is_openrouter_slug(default) else default)
-    if provider != "bedrock":
-        return name
-    if name.startswith(("eu.anthropic.", "anthropic.")):
-        return name
-    mapping = _bedrock_model_map()
-    resolved = mapping.get(name)
-    if resolved:
-        return resolved
-    fallback = mapping.get(_default_model(), "eu.anthropic.claude-sonnet-4-6")
-    log.warning("No Bedrock mapping for model %r; falling back to %s", name, fallback)
-    return fallback
+    return name
 
 
 def llm_configured() -> bool:
     """True when the active provider can make a call. The bypass classifiers use
     this to skip cleanly (fail-open) when the LLM isn't wired: the direct path
-    needs ANTHROPIC_API_KEY, OpenRouter its own key; Bedrock resolves creds at
-    call time (settings or the boto3 default chain), so being in bedrock mode is
-    enough."""
-    if settings.llm_provider == "bedrock":
-        return True
+    needs ANTHROPIC_API_KEY, OpenRouter its own key."""
     if settings.llm_provider == "openrouter":
         return bool(settings.openrouter_llm_api_key)
     return bool(os.environ.get("ANTHROPIC_API_KEY"))
-
-
-def _bedrock_client_kwargs() -> dict[str, Any]:
-    kw: dict[str, Any] = {"aws_region": settings.aws_region}
-    if settings.aws_access_key_id:
-        kw["aws_access_key"] = settings.aws_access_key_id
-    if settings.aws_secret_access_key:
-        kw["aws_secret_key"] = settings.aws_secret_access_key
-    return kw
 
 
 def sdk_timeout(*, connect: float, read: float, write: float, pool: float) -> SDKTimeout:
@@ -461,8 +367,6 @@ def make_sync_client(*, timeout: SDKTimeout | None = None, max_retries: int = 0)
     references the module-global `Anthropic`, so tests patching
     `app.agents.Anthropic` keep working unchanged."""
     extra = {} if timeout is None else {"timeout": timeout}
-    if settings.llm_provider == "bedrock":
-        return AnthropicBedrock(max_retries=max_retries, **extra, **_bedrock_client_kwargs())
     if settings.llm_provider == "openrouter":
         return Anthropic(max_retries=max_retries, **extra, **_openrouter_client_kwargs())
     return Anthropic(api_key=_api_key(), max_retries=max_retries, **extra)
@@ -471,8 +375,6 @@ def make_sync_client(*, timeout: SDKTimeout | None = None, max_retries: int = 0)
 def make_async_client(*, timeout: SDKTimeout | None = None, max_retries: int = 0):
     """Async counterpart of `make_sync_client` (used by the streaming path)."""
     extra = {} if timeout is None else {"timeout": timeout}
-    if settings.llm_provider == "bedrock":
-        return AsyncAnthropicBedrock(max_retries=max_retries, **extra, **_bedrock_client_kwargs())
     if settings.llm_provider == "openrouter":
         return AsyncAnthropic(max_retries=max_retries, **extra, **_openrouter_client_kwargs())
     return AsyncAnthropic(api_key=_api_key(), max_retries=max_retries, **extra)
@@ -538,7 +440,7 @@ def bypass_model(db: Session | None, kind: str, pinned: str) -> str:
 # Claude (cache read billed at -90%, verified 2026-12-06) and accepts it
 # without error for Mistral / OpenAI / Gemini, which cache automatically. A
 # future provider is stripped until verified.
-_PROMPT_CACHE_PROVIDERS = frozenset({"anthropic", "bedrock", "openrouter"})
+_PROMPT_CACHE_PROVIDERS = frozenset({"anthropic", "openrouter"})
 
 
 def provider_supports_prompt_cache() -> bool:
@@ -602,8 +504,8 @@ def request_options(
     ``effort`` None ("thinking off"):
       - Claude 4.x: ``thinking: disabled`` — today's behaviour. With
         ``explicit_off=False`` (the bypass classifiers, which have never sent a
-        ``thinking`` key) nothing is added, so their Bedrock requests stay
-        byte-identical while production is on Bedrock.
+        ``thinking`` key) nothing is added, so their requests stay
+        byte-identical.
       - Sonnet 5.5 and Fable, which reject ``disabled``: ``between_tools``.
         Haiku 5.5 is the opposite (``between_tools`` 400s).
       - Opus 5.5, which rejects both: ``adaptive`` at effort ``low``.
@@ -653,7 +555,7 @@ def response_text(msg: object) -> str:
 
 def usage_cost_usd(usage: object) -> float | None:
     """The billed charge OpenRouter adds to ``usage`` (``cost``, credits =
-    USD), or None on providers that don't report it (direct API, Bedrock).
+    USD), or None on providers that don't report it (the direct API).
 
     The SDK's pydantic models keep unknown fields, so it is readable as an
     attribute or via ``model_extra``.
@@ -1885,7 +1787,7 @@ def _record_usage(
     ``cost_usd_micros`` and ``cost_cents`` is derived from it, so budgets and
     spend checks see real spend for any vendor; the static table in
     ``pricing.py`` only knows Claude list prices and would price a Mistral call
-    at the Opus fallback rate. Absent (direct API, Bedrock) → the table
+    at the Opus fallback rate. Absent (the direct API) → the table
     estimate, exactly as before.
     """
     from app.agents.pricing import cost_cents
@@ -2106,7 +2008,7 @@ def call(
         else [{"role": "user", "content": user_text}]
     )
     # resolve_model() translates the logical name to the provider id (no-op on
-    # direct API; EU inference profile on Bedrock; slug on OpenRouter). `model`
+    # direct API; slug on OpenRouter). `model`
     # stays logical for _record_usage below.
     resolved = resolve_model(model)
     # Adaptive thinking at the configured effort, or thinking OFF when none is

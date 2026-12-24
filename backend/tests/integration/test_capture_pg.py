@@ -198,7 +198,7 @@ def test_export_and_account_deletion(db, make_account) -> None:
     capture.add_test_result(db, acct.id, test_name="DISC", summary="High D.", source="app")
     db.commit()
     data = json.loads(export_account(aid=acct.id, db=db).body)
-    assert data["schema_version"] == 9
+    assert data["schema_version"] == 10
     assert data["notes"][0]["body"] == "Keep this."
     assert data["other_test_results"][0]["test_name"] == "DISC"
 

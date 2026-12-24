@@ -12,11 +12,11 @@ renders, and the model's answer goes through the real `_normalise`.
 
 Unlike the older evals it calls the model through the project's own client
 factory (`app.agents.make_sync_client` + `resolve_model`), so it runs on
-whichever provider the app is configured for — production is Bedrock
-(docs/07), where there is no Anthropic key. Marked `bedrock_ok` so the eval
-conftest lets it through in that mode.
+whichever provider the app is configured for, including OpenRouter where
+there is no Anthropic key. Marked `provider_ok` so the eval conftest lets it
+through in that mode.
 
-    LLM_PROVIDER=bedrock pytest -m eval tests/evals/test_cv_provenance.py
+    LLM_PROVIDER=openrouter pytest -m eval tests/evals/test_cv_provenance.py
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ import pytest
 from app.agents import make_sync_client, resolve_model, sdk_timeout
 from app.agents.cv_provenance import _normalise, split_experience_bullets
 
-pytestmark = [pytest.mark.eval, pytest.mark.bedrock_ok]
+pytestmark = [pytest.mark.eval, pytest.mark.provider_ok]
 
 _EVAL_MODEL = "claude-haiku-4-5-20251001"
 _MIGRATION = pathlib.Path(__file__).parents[2] / "alembic" / "versions" / "0202_cv_provenance.py"

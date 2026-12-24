@@ -81,7 +81,7 @@ def test_export_schema_is_v8_with_memory_sharing_signals_and_preferences() -> No
         if isinstance(n, ast.FunctionDef) and n.name == "export_account"
     )
     src = ast.unparse(fn)
-    assert "'schema_version': 9" in src, "v9: notes and other test results (0291)"
+    assert "'schema_version': 10" in src, "v10: withdrawal_requests removed (0298)"
     for key in (
         "'notes'", "'other_test_results'",
         "'coach_memory'", "'coach_commitments'", "'outcome_reason'", "'rejected_at'",

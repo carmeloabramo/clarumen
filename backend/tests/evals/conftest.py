@@ -35,17 +35,17 @@ _HAS_REAL_KEY = bool(_API_KEY) and not (
 )
 
 
-# Production moved to Bedrock (docs/07, 2026-08-20). Evals written against the
-# direct Anthropic client still need ANTHROPIC_API_KEY; evals marked
-# `bedrock_ok` route through `app.agents._get_client()` and run wherever the
-# app itself can call a model — a Bedrock-configured environment included.
-_HAS_BEDROCK = os.environ.get("LLM_PROVIDER", "").strip().lower() == "bedrock" and bool(
-    os.environ.get("AWS_ACCESS_KEY_ID") or os.environ.get("AWS_PROFILE")
+# Evals written against the direct Anthropic client still need
+# ANTHROPIC_API_KEY; evals marked `provider_ok` route through
+# `app.agents._get_client()` and run wherever the app itself can call a model —
+# an OpenRouter-configured environment included.
+_HAS_APP_PROVIDER = os.environ.get("LLM_PROVIDER", "").strip().lower() == "openrouter" and bool(
+    os.environ.get("OPENROUTER_LLM_API_KEY", "").strip()
 )
 
 
 # OpenRouter-routed evals (test_model_lab_cases.py) need only an OpenRouter
-# key; they never touch the Anthropic or Bedrock clients.
+# key; they never touch the app's own LLM client.
 _HAS_OPENROUTER = bool(os.environ.get("OPENROUTER_API_KEY", "").strip())
 
 
@@ -58,14 +58,15 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         return
     skip_direct = pytest.mark.skip(reason="no real ANTHROPIC_API_KEY set (placeholder detected)")
     skip_all = pytest.mark.skip(
-        reason="no real ANTHROPIC_API_KEY and LLM_PROVIDER is not bedrock with AWS credentials"
+        reason="no real ANTHROPIC_API_KEY and LLM_PROVIDER is not openrouter "
+        "with OPENROUTER_LLM_API_KEY"
     )
     for item in items:
         if "eval" not in item.keywords or "openrouter_ok" in item.keywords:
             continue
-        if _HAS_BEDROCK and "bedrock_ok" in item.keywords:
+        if _HAS_APP_PROVIDER and "provider_ok" in item.keywords:
             continue
-        item.add_marker(skip_direct if _HAS_BEDROCK else skip_all)
+        item.add_marker(skip_direct if _HAS_APP_PROVIDER else skip_all)
 
 
 # ── Latest-audit-body resolver + autouse fixture ───────────────────────────

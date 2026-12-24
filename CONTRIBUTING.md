@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Docker + Docker Compose
-- Python 3.12 (for local backend dev without Docker)
+- Python 3.13 (for local backend dev without Docker)
 - Node 20+ (for local frontend dev without Docker)
 
 ## First-time setup
@@ -12,7 +12,8 @@
 git clone https://github.com/carmeloabramo/clarumen.git
 cd clarumen
 cp .env.example .env
-# Fill in SESSION_SECRET, DATA_ENCRYPTION_KEY, RESEND_API_KEY, BASE_URL (see docs/08-environment.md)
+# Fill in SESSION_SECRET, DATA_ENCRYPTION_KEY, an LLM key and BASE_URL
+# (see docs/32-self-hosting.md and docs/08-environment.md)
 docker compose up --build -d
 ```
 
@@ -83,3 +84,8 @@ Before adding a feature, read:
 - [`docs/01-architecture.md`](docs/01-architecture.md) — understand the system shape
 - [`docs/03-backend.md`](docs/03-backend.md) or [`docs/04-frontend.md`](docs/04-frontend.md) — understand where new code belongs
 - [`docs/05-agents.md`](docs/05-agents.md) — if the feature involves an LLM call
+
+## Community
+
+Please read the [code of conduct](CODE_OF_CONDUCT.md). Report security problems
+privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.

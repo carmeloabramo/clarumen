@@ -18,11 +18,10 @@ dependencies = [
     "alembic>=1.14",
     "pydantic>=2.10",
     "pydantic-settings>=2.6",
-    "anthropic[bedrock]>=0.40",
+    "anthropic>=0.40",
     "openai>=1.0",
-    # S3 client for object storage (Cloudflare R2 `eu`) and the AWS Bedrock /
-    # KMS clients (cloud migration). One SDK covers artefact storage + LLM +
-    # envelope encryption, all in eu-central-1 / the R2 EU jurisdiction.
+    # S3-compatible object storage (optional), the off-site backup target and
+    # SES mail. Unused on a default self-hosted install (local storage, no mail).
     "boto3>=1.35",
     "cryptography>=44.0",
     "python-multipart>=0.0.20",
@@ -80,7 +79,7 @@ markers = [
     "eval: real Anthropic API calls (deselect by default; run with `-m eval`)",
     "pg_integration: needs a real Postgres (CI backend-pg job; run with `-m pg_integration`)",
     "openrouter_ok: eval routed through OpenRouter (needs OPENROUTER_API_KEY + EVAL_MODELS)",
-    "bedrock_ok: eval that routes through the project client, so it runs on Bedrock without an Anthropic key",
+    "provider_ok: eval that routes through the project client, so it runs on OpenRouter without an Anthropic key",
 ]
 addopts = "-m 'not eval and not pg_integration'"
 

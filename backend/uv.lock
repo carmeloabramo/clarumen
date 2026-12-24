@@ -57,12 +57,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ad/5b/db4a854aebf5d33a5ab714c46af6eb85ee44f390ed29b7b325c00b9f11ed/anthropic-1.0.0-py3-none-any.whl", hash = "sha256:32dd52e9e1d774393b27182f451398ba4262287a4d0eab30887f89f1481b3ae4", size = 1171725, upload-time = "2026-08-20T19:58:58.725Z" },
 ]
 
-[package.optional-dependencies]
-bedrock = [
-    { name = "boto3" },
-    { name = "botocore" },
-]
-
 [[package]]
 name = "anyio"
 version = "4.14.2"
@@ -439,7 +433,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
-    { name = "anthropic", extra = ["bedrock"] },
+    { name = "anthropic" },
     { name = "boto3" },
     { name = "cryptography" },
     { name = "email-validator" },
@@ -477,7 +471,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
-    { name = "anthropic", extras = ["bedrock"], specifier = ">=0.40" },
+    { name = "anthropic", specifier = ">=0.40" },
     { name = "boto3", specifier = ">=1.35" },
     { name = "cryptography", specifier = ">=44.0" },
     { name = "email-validator", specifier = ">=2.0" },

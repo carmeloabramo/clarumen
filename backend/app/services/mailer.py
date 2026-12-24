@@ -917,45 +917,6 @@ _WITHDRAWAL_RECEIPT: dict[str, dict[str, str]] = {
 }
 
 
-def send_withdrawal_receipt(
-    *,
-    to: str,
-    consumer_name: str,
-    contract: str,
-    submitted_at: str,
-    language: str = "en",
-) -> None:
-    """Confirm receipt of a withdrawal, restating its content and timestamp.
-
-    `submitted_at` is passed in rather than generated here: art. 6:230oa(4) wants
-    the time of *submission*, and the value the consumer is told must be the value
-    persisted on the `withdrawal_requests` row. Formatting it at send time from a
-    fresh clock would quietly produce a different one.
-    """
-    lang = language if language in _WITHDRAWAL_RECEIPT else "en"
-    d = _WITHDRAWAL_RECEIPT[lang]
-    rows = [
-        (d["nameLabel"], consumer_name),
-        (d["contractLabel"], contract),
-        (d["submittedLabel"], submitted_at),
-    ]
-    body_html = (
-        f"<p>{escape(d['intro'])}</p>"
-        f"<h3>{escape(d['declared'])}</h3>"
-        "<ul>"
-        + "".join(f"<li><strong>{escape(k)}:</strong> {escape(v)}</li>" for k, v in rows)
-        + "</ul>"
-        f"<p>{escape(d['next'])}</p>"
-        f"<p>{escape(d['stopUse'])}</p>"
-    )
-    text = "\n".join(
-        [d["intro"], "", d["declared"]]
-        + [f"{k}: {v}" for k, v in rows]
-        + ["", d["next"], "", d["stopUse"]]
-    )
-    _send(to, d["subject"], body_html, text, what="withdrawal-receipt")
-
-
 def send_backup_failure_alert(*, error: str) -> None:
     """Page the founder when the nightly database backup fails.
 

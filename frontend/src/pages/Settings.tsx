@@ -3,7 +3,6 @@ import { Download, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, BASE, billingApi } from '../api'
-import { WithdrawalFunction } from '../components/WithdrawalFunction'
 import { invalidateAccount } from '../hooks/useAccount'
 import { MyCoachSection } from '../components/practice/MyCoachSection'
 import ActiveSessionsPanel from '../components/ActiveSessionsPanel'
@@ -505,14 +504,6 @@ export default function Settings() {
                 <Button variant="outline" onClick={openPortal} disabled={portalPending}>
                   {t('billing.manageCta')}
                 </Button>
-                {/* Separate from the portal on purpose. The portal cancels —
-                    next renewal stops, access runs to the end of the paid
-                    period. This withdraws — the contract unwinds, access ends
-                    now, money comes back. art. 6:230oa BW requires the second
-                    as its own clearly-labelled function, and collapsing the two
-                    would defeat the point. Renders nothing outside the 14-day
-                    window. */}
-                <WithdrawalFunction />
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">{t('billing.manageNone')}</p>
