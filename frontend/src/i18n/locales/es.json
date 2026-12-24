@@ -1577,6 +1577,50 @@
             "mid": "Las condiciones importan, pero cambiarías algo de comodidad o seguridad por el trabajo adecuado.",
             "low": "Eres relativamente flexible con las condiciones — te mueven más el propósito o las personas que el paquete."
           }
+        },
+        "nextSteps": {
+          "ach": {
+            "high": {
+              "lookFor": "Puestos en los que ves el resultado de tu trabajo y se te reconoce.",
+              "ask": "Dentro de seis meses, ¿cómo sabremos ambos que lo estoy haciendo bien?",
+              "think": "¿De qué trabajo sientes más orgullo, y qué lo hizo satisfactorio?"
+            }
+          },
+          "ind": {
+            "high": {
+              "lookFor": "Puestos en los que respondes de un resultado, no solo de una lista de tareas.",
+              "ask": "¿Qué decisiones podría tomar sin aprobación?",
+              "think": "¿Cuándo tuviste esa libertad por última vez, y qué hiciste con ella?"
+            }
+          },
+          "rec": {
+            "high": {
+              "lookFor": "Equipos con un siguiente paso visible y la costumbre de reconocer el mérito.",
+              "ask": "¿Adónde han ido después las personas que tuvieron este puesto?",
+              "think": "¿Qué reconocimiento te importa más: sueldo, cargo, confianza o que te pidan consejo?"
+            }
+          },
+          "rel": {
+            "high": {
+              "lookFor": "Equipos que trabajan muy unidos y tratan bien a clientes y colegas.",
+              "ask": "¿Cómo gestiona el equipo un desacuerdo?",
+              "think": "¿Con qué colegas trabajaste mejor, y qué hacían?"
+            }
+          },
+          "sup": {
+            "high": {
+              "lookFor": "Responsables que dedican tiempo a su equipo y lo respaldan cuando algo sale mal.",
+              "ask": "¿Cada cuánto hablaríamos, y en qué me ayudarías primero?",
+              "think": "¿Qué hacía tu mejor responsable que los demás no hacían?"
+            }
+          },
+          "wc": {
+            "high": {
+              "lookFor": "Condiciones claras de sueldo, contrato, horario y variedad antes de dedicar mucho tiempo.",
+              "ask": "¿Cómo es una semana normal, incluidas las más intensas?",
+              "think": "¿Qué condiciones son esenciales para ti, y a cuáles podrías renunciar?"
+            }
+          }
         }
       },
       "work_agency": {
@@ -1602,6 +1646,20 @@
             "high": "Confías en tu capacidad de ejecutar e influir en los resultados. El coach se apoyará en eso: compromisos ambiciosos, peticiones mayores, ciclos más rápidos.",
             "mid": "Tu confianza es sólida en terreno conocido y más fina en los bordes. El coach te ayudará a elegir retos con un primer paso ganable.",
             "low": "Ahora mismo tu confianza para mover las cosas está por debajo de lo que sugiere tu trayectoria — habitual en búsquedas largas o tras un revés. El coach empezará con una pequeña victoria totalmente controlable y construirá desde ahí."
+          }
+        },
+        "nextSteps": {
+          "se": {
+            "high": {
+              "lookFor": "Objetivos exigentes en los que puedas influir de verdad.",
+              "ask": "¿Cuál es la parte más difícil de este puesto en el primer año?",
+              "think": "¿A qué aspirarías si confiaras un poco más en esta seguridad?"
+            },
+            "low": {
+              "lookFor": "Elige un pequeño paso para esta semana que dependa solo de ti.",
+              "ask": "¿Qué apoyo tendría en las primeras semanas?",
+              "think": "¿Qué has superado ya que antes parecía difícil?"
+            }
           }
         }
       },
@@ -1847,6 +1905,44 @@
             "mid": "Sientes la presión sin verte desbordado. La mayoría de entornos profesionales caerá dentro de tu zona cómoda.",
             "low": "Mantienes la calma bajo presión y te recuperas rápido. Encajas en roles de alto riesgo, ambiguos o volátiles."
           }
+        },
+        "nextSteps": {
+          "O": {
+            "high": {
+              "lookFor": "Puestos que cambian con el tiempo o te dejan probar enfoques nuevos.",
+              "ask": "¿Qué ha probado el equipo hace poco que no funcionó?",
+              "think": "¿Cuánta novedad necesitas antes de que un trabajo te canse?"
+            },
+            "low": {
+              "lookFor": "Puestos con métodos probados, donde la profundidad cuenta más que el cambio constante.",
+              "ask": "¿Con qué frecuencia cambian aquí las prioridades o las herramientas?",
+              "think": "¿Qué conoces a fondo, hasta el punto de que otros cuentan contigo?"
+            }
+          },
+          "C": {
+            "high": {
+              "lookFor": "Un trabajo en el que se nota planificar y cumplir.",
+              "ask": "¿Cómo planifica el equipo, y qué pasa cuando los planes cambian?",
+              "think": "¿Dónde te ayuda más tu cuidado por el detalle, y dónde te cuesta tiempo?"
+            },
+            "low": {
+              "lookFor": "Un trabajo de ciclos cortos, con margen para cambiar de rumbo.",
+              "ask": "¿Qué parte de este puesto es seguimiento rutinario?",
+              "think": "¿Qué hábito o herramienta sencilla te ayuda a terminar las cosas?"
+            }
+          },
+          "E": {
+            "high": {
+              "lookFor": "Puestos con contacto habitual con personas dentro y fuera del equipo.",
+              "ask": "¿Qué parte del día se pasa con otras personas?",
+              "think": "¿Qué conversaciones te dan energía, y cuáles te la quitan?"
+            },
+            "low": {
+              "lookFor": "Puestos con tiempo protegido para concentrarte.",
+              "ask": "¿Qué parte de la semana se va en reuniones?",
+              "think": "¿Cómo haces visible tu trabajo sin tener que ser quien más habla?"
+            }
+          }
         }
       },
       "riasec": {
@@ -1923,6 +2019,50 @@
             "mid": "Aprecias la estructura pero sabes trabajar en contextos fluidos.",
             "low": "El trabajo muy procedimental no te atrae. Preferirás roles con ambigüedad y margen para fijar tu enfoque."
           }
+        },
+        "nextSteps": {
+          "R": {
+            "high": {
+              "lookFor": "Un trabajo con algo concreto que construir, reparar o manejar.",
+              "ask": "¿Qué parte de la semana es trabajo práctico?",
+              "think": "¿Cuándo perdiste la noción del tiempo construyendo o arreglando algo?"
+            }
+          },
+          "I": {
+            "high": {
+              "lookFor": "Problemas sin una respuesta obvia, y tiempo para estudiarlos.",
+              "ask": "¿Qué pregunta intenta responder el equipo ahora mismo?",
+              "think": "¿Qué lees o investigas cuando nadie te lo pide?"
+            }
+          },
+          "A": {
+            "high": {
+              "lookFor": "Encargos que dejan espacio a tus ideas.",
+              "ask": "¿Qué grado de definición tiene el trabajo cuando llega a este puesto?",
+              "think": "¿En qué momento de tu semana puedes crear algo nuevo?"
+            }
+          },
+          "S": {
+            "high": {
+              "lookFor": "Puestos en los que ayudar, enseñar o aconsejar es parte del trabajo, no un extra.",
+              "ask": "¿A quién ayudaría, y cómo sabría si funcionó?",
+              "think": "¿Del progreso de quién te ha gustado formar parte?"
+            }
+          },
+          "E": {
+            "high": {
+              "lookFor": "Puestos en los que convences, lideras o pones cosas en marcha.",
+              "ask": "¿Qué podría iniciar o cambiar en los primeros meses?",
+              "think": "¿Cuándo siguió la gente una idea tuya por última vez, y por qué?"
+            }
+          },
+          "C": {
+            "high": {
+              "lookFor": "Un trabajo en el que el orden y la precisión importan y se valoran.",
+              "ask": "¿Qué procesos funcionan bien hoy, y cuáles tendría que ordenar?",
+              "think": "¿Qué funciona mejor porque lo organizaste tú?"
+            }
+          }
         }
       }
     },
@@ -1930,7 +2070,20 @@
     "onetNotice": "Esta aplicación incluye información de las O*NET Career Exploration Tools del U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Utilizada bajo la O*NET Tools Developer License. O*NET® es una marca de USDOL/ETA. Clarumen ha modificado toda o parte de esta información. USDOL/ETA no ha aprobado, respaldado ni probado estas modificaciones.",
     "onetModificationsLink": "Modificaciones y advertencias",
     "attributionsTitle": "Atribuciones de los instrumentos",
-    "attributionsBack": "Volver a las evaluaciones"
+    "attributionsBack": "Volver a las evaluaciones",
+    "nextSteps": {
+      "heading": "Qué hacer con esto",
+      "lookFor": "Busca",
+      "ask": "Pregunta en la entrevista",
+      "think": "Para pensar",
+      "tryIt": "Prueba esto",
+      "none": "Aquí nada destaca con claridad, y es un resultado normal. Significa que este test por sí solo no debería guiar tus decisiones. Tu experiencia y lo que te gusta dicen más.",
+      "usedIn": "Clarumen tiene en cuenta estos resultados al evaluar ofertas y en el coaching. Son solo uno de los elementos que considera.",
+      "cta": "Háblalo con el coach",
+      "low": "{{dim}} (bajo)",
+      "msg": "Quiero hablar de mis resultados en el test \"{{test}}\". Lo que más destacó: {{dims}}. ¿Qué puede significar para mi próximo paso?",
+      "msgNone": "Quiero hablar de mis resultados en el test \"{{test}}\". Nada destacó con claridad. ¿Qué puede significar para mi próximo paso?"
+    }
   },
   "strategyLibrary": {
     "title": "Tu dirección",
