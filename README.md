@@ -192,7 +192,7 @@ and web), OpenAI Codex and Google Gemini.
 - **The whole product cycle**: user research and segments, a [business model](docs/business-model.md),
   privacy work (ROPA, DPIA, an [EU AI Act assessment](docs/17-eu-ai-act-assessment.md)),
   [usability test scripts](docs/19-usability-test-scripts.md), design and accessibility passes,
-  a risk-based bug hunt, security reviews, a marketing site and an invite-only beta.
+  a risk-based bug hunt, security reviews and a marketing site.
 - **An AI-native workflow**: [`CLAUDE.md`](CLAUDE.md) holds the project conventions, and
   `.claude/` defines subagents with narrow permissions (database, frontend, prompts, security,
   code review) and slash commands for postmortems and decisions.
