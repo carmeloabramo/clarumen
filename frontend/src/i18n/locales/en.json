@@ -3240,5 +3240,30 @@
     "back": "Go back",
     "invalid": "This connection request isn't valid. Go back to the app and try connecting again.",
     "failed": "Something went wrong. Go back to the app and try connecting again."
+  },
+  "selfHostAuth": {
+    "subtitle": "Sign in with your email and password.",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "google": "Continue with Google",
+    "orMagicLink": "Or get a sign-in link by email:",
+    "signupClosed": "New accounts are created by this install's admin.",
+    "ssoError": {
+      "no_account": "No account here uses that Google address. Ask the admin to add you.",
+      "cancelled": "Google sign-in was cancelled.",
+      "expired": "That sign-in took too long. Try again.",
+      "failed": "Google sign-in failed. Try again."
+    },
+    "setPassword": "Set a password",
+    "changePassword": "Change your password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "passwordHint": "At least 12 characters.",
+    "savePassword": "Save password",
+    "passwordSaved": "Password saved",
+    "wrongCurrent": "Your current password is wrong.",
+    "reauthRequired": "For your security, sign out and in again, then set your password within the hour."
   }
 }

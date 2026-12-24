@@ -101,8 +101,14 @@ export default function Layout() {
   }, [])
 
   const logout = async () => {
-    await api.post('/auth/logout')
-    nav('/', { replace: true })
+    // Leave even if the request fails: the server clears the cookie when it
+    // can, and staying on a page that looks signed in is worse.
+    try {
+      await api.post('/auth/logout')
+    } catch {
+      /* ignore */
+    }
+    nav('/login', { replace: true })
   }
 
   const showAlert = !!me && me.subscription_status !== 'active'

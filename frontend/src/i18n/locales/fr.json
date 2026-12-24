@@ -3240,5 +3240,30 @@
     "back": "Retour",
     "invalid": "Cette demande de connexion n'est pas valide. Revenez à l'app et réessayez de vous connecter.",
     "failed": "Une erreur s'est produite. Revenez à l'app et réessayez de vous connecter."
+  },
+  "selfHostAuth": {
+    "subtitle": "Connectez-vous avec votre email et votre mot de passe.",
+    "emailLabel": "Email",
+    "passwordLabel": "Mot de passe",
+    "signIn": "Se connecter",
+    "signingIn": "Connexion…",
+    "google": "Continuer avec Google",
+    "orMagicLink": "Ou recevez un lien de connexion par email :",
+    "signupClosed": "Les nouveaux comptes sont créés par l'administrateur de cette installation.",
+    "ssoError": {
+      "no_account": "Aucun compte ici n'utilise cette adresse Google. Demandez à l'administrateur de vous ajouter.",
+      "cancelled": "La connexion avec Google a été annulée.",
+      "expired": "La connexion a pris trop de temps. Réessayez.",
+      "failed": "La connexion avec Google a échoué. Réessayez."
+    },
+    "setPassword": "Définir un mot de passe",
+    "changePassword": "Changer votre mot de passe",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "passwordHint": "Au moins 12 caractères.",
+    "savePassword": "Enregistrer le mot de passe",
+    "passwordSaved": "Mot de passe enregistré",
+    "wrongCurrent": "Votre mot de passe actuel est incorrect.",
+    "reauthRequired": "Par sécurité, déconnectez-vous puis reconnectez-vous, et définissez votre mot de passe dans l'heure."
   }
 }

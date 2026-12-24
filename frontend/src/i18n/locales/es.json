@@ -3240,5 +3240,30 @@
     "back": "Volver",
     "invalid": "Esta solicitud de conexión no es válida. Vuelve a la app e intenta conectarte de nuevo.",
     "failed": "Algo ha fallado. Vuelve a la app e intenta conectarte de nuevo."
+  },
+  "selfHostAuth": {
+    "subtitle": "Inicia sesión con tu email y contraseña.",
+    "emailLabel": "Email",
+    "passwordLabel": "Contraseña",
+    "signIn": "Iniciar sesión",
+    "signingIn": "Iniciando sesión…",
+    "google": "Continuar con Google",
+    "orMagicLink": "O recibe un enlace de acceso por email:",
+    "signupClosed": "Las cuentas nuevas las crea el administrador de esta instalación.",
+    "ssoError": {
+      "no_account": "Ninguna cuenta aquí usa esa dirección de Google. Pide al administrador que te añada.",
+      "cancelled": "Se canceló el inicio de sesión con Google.",
+      "expired": "El inicio de sesión tardó demasiado. Inténtalo de nuevo.",
+      "failed": "No se pudo iniciar sesión con Google. Inténtalo de nuevo."
+    },
+    "setPassword": "Crea una contraseña",
+    "changePassword": "Cambia tu contraseña",
+    "currentPassword": "Contraseña actual",
+    "newPassword": "Contraseña nueva",
+    "passwordHint": "Al menos 12 caracteres.",
+    "savePassword": "Guardar contraseña",
+    "passwordSaved": "Contraseña guardada",
+    "wrongCurrent": "Tu contraseña actual no es correcta.",
+    "reauthRequired": "Por seguridad, cierra sesión y vuelve a entrar; luego crea tu contraseña en menos de una hora."
   }
 }

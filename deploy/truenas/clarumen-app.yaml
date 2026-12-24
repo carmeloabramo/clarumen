@@ -1,0 +1,155 @@
+# Clarumen as a TrueNAS SCALE custom app (Apps → Discover → ⋮ → Install via YAML).
+#
+# Images are built by .github/workflows/build-images.yml on every push and
+# pulled from GHCR (private: TrueNAS needs a GHCR registry credential with
+# read:packages). To update after a push: restart the app (pull_policy: always
+# pulls the new :latest images).
+#
+# Secrets are NOT in this file. They live in a host-only env file:
+#   /mnt/tank/appdata/clarumen/clarumen.env   (chmod 600, owner root)
+# Template: deploy/truenas/clarumen.env.example. Custom apps get no compose
+# .env, so nothing below uses ${...} interpolation: DB_URL is written out in
+# full in the env file.
+#
+# Data: one dataset, tank/appdata/clarumen, holding clarumen.env, the
+# database (pgdata/) and generated files (files/, a few MB).
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app: &app
+  image: ghcr.io/carmeloabramo/clarumen-api:latest
+  pull_policy: always
+  env_file: /mnt/tank/appdata/clarumen/clarumen.env
+  environment:
+    STORAGE_BACKEND: local
+    STORAGE_LOCAL_ROOT: /data/files
+    RETENTION_IN_WORKER: "false"
+  volumes:
+    - /mnt/tank/appdata/clarumen/files:/data/files
+  logging: *default-logging
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: /mnt/tank/appdata/clarumen/clarumen.env
+    environment:
+      POSTGRES_USER: clarumen
+      POSTGRES_DB: clarumen
+    volumes:
+      # Mount pgdata/ itself: Postgres (uid 70) can't traverse the dataset root.
+      - /mnt/tank/appdata/clarumen/pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clarumen -d clarumen"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+    logging: *default-logging
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=4)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 1500m
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 1g
+
+  # Daily maintenance at 03:00 (TZ in the env file).
+  cron:
+    <<: *app
+    command:
+      - sh
+      - -c
+      - >-
+        while :; do
+        sleep $$(( $$(date -d 'tomorrow 03:00' +%s) - $$(date +%s) ));
+        python -m app.cron;
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
+
+  web:
+    image: ghcr.io/carmeloabramo/clarumen-web:latest
+    pull_policy: always
+    ports:
+      # The app. Point Nginx Proxy Manager at <nas-ip>:38080.
+      - "38080:80"
+    depends_on:
+      - api
+    mem_limit: 256m
+    logging: *default-logging
+    restart: unless-stopped
+
+  # Optional, for the Claude connector: uncomment once the Cloudflare Tunnel
+  # exists (public hostname → http://web:8081, see docs/32-self-hosting.md).
+  # Nightly pg_dump into the dataset (keeps 14 days). The app's own backup
+  # step targets R2 and is skipped on the NAS. Pair with a TrueNAS periodic
+  # snapshot task on tank/appdata/clarumen for off-box copies.
+  backup:
+    image: postgres:16-alpine
+    env_file: /mnt/tank/appdata/clarumen/clarumen.env
+    command:
+      - sh
+      - '-c'
+      - >-
+        export PGPASSWORD="$$POSTGRES_PASSWORD"; while :; do
+        pg_dump -h db -U clarumen -d clarumen -Fc -f /backups/clarumen-$$(date +%F).dump
+        && find /backups -name 'clarumen-*.dump' -mtime +14 -delete
+        && echo "backup ok $$(date)" || echo "BACKUP FAILED $$(date)";
+        sleep 86400; done
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - /mnt/tank/appdata/clarumen/backups:/backups
+    logging: *default-logging
+    mem_limit: 256m
+    restart: unless-stopped
+
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   command: ["tunnel", "--no-autoupdate", "run"]
+  #   env_file: /mnt/tank/appdata/clarumen/clarumen.env
+  #   depends_on:
+  #     - web
+  #   logging: *default-logging
+  #   restart: unless-stopped

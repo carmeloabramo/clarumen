@@ -61,6 +61,19 @@ class Settings(BaseSettings):
     # 2026-09-26.
     mail_from: str = "Clarumen <noreply@clarumen.com>"
 
+    # ── Sign-in methods (self-hosting, 2026-12-16) ──────────────────────────
+    # A self-hosted install should not need a paid email service to sign in.
+    # Password and Google sign-in only ever sign in an EXISTING account (made
+    # by `python -m app.cli create-admin` or an admin); they never create one.
+    # Magic links stay the default, so the hosted setup is unchanged.
+    magic_link_enabled: bool = True
+    password_login_enabled: bool = False
+    # Google sign-in is on when both are set. Redirect URI to register in the
+    # Google Cloud console: <API origin>/api/auth/google/callback (see
+    # docs/32-self-hosting.md).
+    google_client_id: str = ""
+    google_client_secret: str = ""
+
     # ── LLM provider (A2, cloud migration) ──────────────────────────────────
     # "anthropic" = direct Anthropic API (NAS/default). "bedrock" = AWS Bedrock
     # EU (eu.anthropic.* inference profiles) for physical EU residency on the

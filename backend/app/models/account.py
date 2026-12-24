@@ -74,6 +74,12 @@ class Account(Base):
     mcp_access: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Self-hosting sign-in (migration 0297). Both NULL for magic-link-only
+    # accounts. `password_hash` is a services/passwords.py scrypt string;
+    # `google_sub` is Google's stable subject id, set on the first Google
+    # sign-in that matched this account by verified email.
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    google_sub: Mapped[str | None] = mapped_column(String(255), nullable=True, unique=True)
     # A sample account for demos (migration 0207). Created and destroyed only
     # by services/demo.py::reset_demo; opened only from an admin session via
     # /admin/demo. Fenced off from email, analytics, real coach links and

@@ -4,6 +4,12 @@ import { Mail } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import AuthShell from '@/components/auth/AuthShell'
+import {
+  GoogleSignInButton,
+  PasswordSignIn,
+  ssoErrorKey,
+  type SignInMethods,
+} from '@/components/auth/PasswordSignIn'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -56,6 +62,21 @@ export default function Login({ mode = 'login' }: Props) {
   // and skips state writes if it's been bumped — prevents a slow resend
   // from stomping state after the user has moved on.
   const requestSeqRef = useRef(0)
+  // Which sign-in methods this install offers (self-hosting adds password and
+  // Google; the hosted setup is magic-link only). Magic link is assumed until
+  // the answer arrives, so the hosted page renders exactly as before.
+  const [methods, setMethods] = useState<SignInMethods>({
+    magic_link: true,
+    password: false,
+    google: false,
+  })
+  useEffect(() => {
+    api
+      .get<SignInMethods>('/auth/methods')
+      .then(setMethods)
+      .catch(() => {})
+  }, [])
+  const ssoError = ssoErrorKey(searchParams.get('sso_error'))
 
   // Force signup mode when an invite code is present in the URL
   const isSignup = mode === 'signup' || inviteParam !== ''
@@ -159,10 +180,32 @@ export default function Login({ mode = 'login' }: Props) {
         {isSignup ? t('auth.signup.title') : t('auth.login.title')}
       </h1>
       <p className="text-muted-foreground text-sm leading-relaxed text-center mb-7 max-w-[36ch] mx-auto">
-        {isSignup ? t('auth.signup.subtitle') : t('auth.login.subtitle')}
+        {!methods.magic_link
+          ? t('selfHostAuth.subtitle')
+          : isSignup ? t('auth.signup.subtitle') : t('auth.login.subtitle')}
       </p>
 
-      {stage === 'sent' ? (
+      {ssoError && (
+        <p className="text-sm text-destructive text-center mb-4" role="alert">
+          {t(ssoError)}
+        </p>
+      )}
+
+      {!isSignup && (methods.password || methods.google) && (
+        <div className="space-y-4 mb-6">
+          {methods.password && <PasswordSignIn />}
+          {methods.google && <GoogleSignInButton />}
+          {methods.magic_link && (
+            <p className="text-xs text-muted-foreground text-center">{t('selfHostAuth.orMagicLink')}</p>
+          )}
+        </div>
+      )}
+
+      {!methods.magic_link ? (
+        isSignup ? (
+          <p className="text-sm text-muted-foreground text-center">{t('selfHostAuth.signupClosed')}</p>
+        ) : null
+      ) : stage === 'sent' ? (
         <div className="text-center space-y-4 py-1">
           <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent">
             <Mail className="h-5 w-5 text-accent-foreground" />
