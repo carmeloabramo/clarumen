@@ -40,8 +40,8 @@ Clarumen is a full web app you run on your own machine (a NAS, a home server or 
 with your own Claude API key. Your career history, coaching sessions and documents stay in your
 own Postgres database.
 
-> **About this project.** I've been building Clarumen solo since May 2026, to solve a problem my
-> friends and I kept hitting and to learn how to ship a complex product end to end with AI tools:
+> **About this project.** I've been building Clarumen solo since May 2026, to solve a problem I
+> kept seeing among friends and to learn how to ship a complex product end to end with AI tools:
 > research, prompt tuning, development, design, QA, compliance and go-to-market. The
 > [case study](docs/case-study.md) tells that story; [How it was built](#how-it-was-built) has the
 > short version.
