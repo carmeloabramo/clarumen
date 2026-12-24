@@ -221,8 +221,19 @@ export default function CareerCoach() {
       .then((c) => setPlaybackMode(c.auto_synthesis === true))
       .catch(() => setPlaybackMode(false))
 
+    // `focusSeed`: what another page wants to talk about (onboarding's answer,
+    // a test result).
+    const seed = (location.state as { focusSeed?: string } | null)?.focusSeed?.trim()
+
     api.get<CoachSession>('/coach/sessions/current')
       .then((session) => {
+        // A conversation is already open: offer the topic as an unsent message.
+        // Then drop it from the history entry (`usr` is React Router's state),
+        // or a reload would put a sent message back in the box.
+        if (seed) {
+          setInput((prev) => prev || seed)
+          window.history.replaceState({ ...window.history.state, usr: null }, '')
+        }
         setSessionId(session.id)
         setNotes(session.focus_notes)
         setMessages(session.messages)
@@ -250,11 +261,11 @@ export default function CareerCoach() {
         //    going on with your career right now?"), passed by
         //    Onboarding.tsx on the searcher path. The coach must not
         //    forget the first sentence the user wrote 30 seconds ago.
+        //    Also a test result's "Talk it through with the coach".
         // 2. ?hint=cv_configure — set by the empty-slot nudge on the
         //    Strategy Library CVs tab; seeds a canned focus line.
-        const seed = (location.state as { focusSeed?: string } | null)?.focusSeed
-        if (seed && seed.trim()) {
-          setNotes(seed.trim())
+        if (seed) {
+          setNotes(seed)
           return
         }
         const hint = searchParams.get('hint')
