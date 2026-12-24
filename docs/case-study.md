@@ -1,7 +1,7 @@
 # Case study: Clarumen
 
-Clarumen is an AI career coach and job-search workspace. I built it from May
-to December 2026 for two reasons. The first was a problem that I and many
+Clarumen is an AI career coach and job-search workspace. I have been building
+it since May 2026, for two reasons. The first was a problem that I and many
 friends kept running into. The second was to learn, by doing it end to end,
 how to build a full and complex product with today's LLM tools.
 
@@ -117,8 +117,8 @@ I set out to run the whole product cycle myself, with AI tools at every step.
   store.
 - **Prompt tuning.** I rewrote prompts against named frameworks (ICF, OARS,
   GROW, STAR), with evals and a Model lab to compare models on real tasks.
-- **Development.** About 1,500 commits, 298 database migrations and around
-  2,300 backend tests, with a decision log of close to 400 entries.
+- **Development.** More than 1,500 commits, nearly 300 database migrations
+  and more than 2,000 backend tests, with a decision log of hundreds of entries.
 - **Design and QA.** I ran design passes, accessibility checks, a risk-based
   bug hunt and security reviews.
 - **Go-to-market.** I built an invite-only beta with a signup cap,
@@ -135,5 +135,5 @@ show how that setup worked in practice.
 
 ## Run it yourself
 
-Clarumen is open source under AGPL-3.0, and it runs on Docker Compose or as a
-TrueNAS app. See [`32-self-hosting.md`](32-self-hosting.md).
+Clarumen is open source under AGPL-3.0, and it runs on Docker
+Compose. See [`32-self-hosting.md`](32-self-hosting.md).

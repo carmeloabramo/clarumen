@@ -33,7 +33,6 @@ body:
       label: How do you run it?
       options:
         - Docker Compose
-        - TrueNAS app
         - Local development
         - Other
   - type: dropdown

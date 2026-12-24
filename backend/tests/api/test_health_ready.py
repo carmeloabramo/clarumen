@@ -141,9 +141,9 @@ def test_container_healthcheck_still_points_at_liveness():
 
     Pointing it at `/api/health/ready` would arm exactly the behaviour the
     readiness split was built to avoid: Docker marking the API unhealthy (and
-    TrueNAS restarting it) every time Postgres has a bad minute.
+    an orchestrator restarting it) every time Postgres has a bad minute.
     """
-    for rel in ("docker-compose.yml", "deploy/truenas/clarumen-app.yaml"):
+    for rel in ("docker-compose.yml",):
         text = (_REPO_ROOT / rel).read_text()
         assert "localhost:8000/api/health'" in text, f"{rel}: api healthcheck moved"
         assert "/api/health/ready" not in text, f"{rel}: healthcheck must not use readiness"

@@ -6,8 +6,7 @@
 > self-hosted only. The sections below are kept as a record of how the hosted
 > service ran, not as current instructions.
 
-For a current install, use [32-self-hosting.md](32-self-hosting.md). The TrueNAS app
-file is `deploy/truenas/clarumen-app.yaml`; images are published to GHCR by
+For a current install, use [32-self-hosting.md](32-self-hosting.md). Images are published to GHCR by
 `.github/workflows/build-images.yml`.
 
 ## ▶ Production topology — where everything lives and what deploys it
@@ -184,170 +183,6 @@ docker compose logs -f api
 docker compose logs -f web
 ```
 
-## Generic NAS / Docker host — ⛔ HISTORICAL
-
-> **⛔ NOT production. The NAS was stopped 2026-08-19 and must not be restarted** — any write
-> there diverges from the Render database and is silently lost.
->
-> This banner was wrong twice until 2026-08-22. It said the NAS *"remains the live production
-> path until then"* — the cutover happened on 2026-08-19/20, so that had been false for three
-> days — and it pointed at `docs/11-cloud-architecture.md` as the replacement, which is itself
-> ⛔ historical (it describes a Vercel/Fly/Supabase target that was never built). A superseded
-> document naming another superseded document as the current answer.
->
-> - **Current production topology:** the *"Production topology"* section at the top of this file
-> - **Migration record + what is still open:** [`cloud-migration-status.md`](./cloud-migration-status.md)
->
-> Kept for local development with `docker compose`, and as the record of what ran until the
-> cutover. Restore point: tag `nas-stable` (`afb520b`).
-
-Use `deploy/truenas/docker-compose.nas.yml`. Set `DATA_ROOT` to the path where datasets are mounted:
-
-```bash
-DATA_ROOT=/path/to/data \
-  docker compose -f deploy/truenas/docker-compose.nas.yml up -d
-```
-
-Or add `DATA_ROOT` to your `.env` file.
-
-## TrueNAS Scale 24.10 — ⛔ HISTORICAL
-
-> **⛔ Setup instructions for a decommissioned platform.** Repeated here because this is a
-> sibling heading: a reader arriving from the table of contents or a search hit never passes
-> the banner on the section above. Production runs on Render — see *"Production topology"* at
-> the top of this file.
-
-### 1. Create ZFS datasets
-
-In TrueNAS UI → Storage → Datasets:
-
-| Dataset | Pool | Purpose |
-|---------|------|---------|
-| `tank/apps/clarumen/postgres` | SSD pool | Postgres data — I/O sensitive |
-| `tank/apps/clarumen/pdfs` | HDD pool | Generated CV PDFs |
-
-Enable periodic ZFS snapshots on both (daily, 14-day retention).
-
-### 2. Set permissions
-
-For each dataset: Datasets → Permissions → Edit
-
-| Field | postgres | pdfs |
-|-------|----------|------|
-| Owner | `apps` (UID 568) | `apps` (UID 568) |
-| Group | `apps` (GID 568) | `apps` (GID 568) |
-| Mode | `0700` | `0755` |
-| Apply recursively | yes | yes |
-
-Note: after first Postgres start, the `postgres/` directory will show owner `70:70` (the Postgres container's internal user). That's correct — leave it.
-
-### 3. Generate secrets
-
-```bash
-openssl rand -base64 24   # POSTGRES_PASSWORD
-openssl rand -hex 32      # SESSION_SECRET
-openssl rand -hex 32      # DATA_ENCRYPTION_KEY
-```
-
-Store both in a password manager.
-
-### 4. Install as Custom App
-
-Apps → Discover Apps → Custom App → Install via YAML.
-
-Paste `deploy/truenas/truenas-app.yaml` (kept locally, gitignored), then fill in:
-- `SESSION_SECRET`
-- `DATA_ENCRYPTION_KEY`
-- `POSTGRES_PASSWORD`
-- `RESEND_API_KEY`
-- `BASE_URL`
-
-Map the two datasets to the volume paths shown in the YAML.
-
-### 5. Upgrades
-
-Images are published to GHCR on every push to `main`.
-
-> 🛟 **Step 0 — back up before any deploy that includes a migration.** The
-> `migrate` sidecar runs `alembic upgrade head` on every `up -d`, the chain is
-> forward-only, and migration `0033` is destructive with no downgrade — so
-> restore-from-backup is the ONLY rollback for a bad migration. Before `up -d`,
-> take a fresh dump in the same session (`pg_dump` to a second disk, or a ZFS
-> snapshot of the postgres dataset) and note the current image digest so you
-> can roll the containers back too. Skipping this is the difference between "we
-> restored in 10 minutes" and "a tester's data is gone."
-
-To upgrade:
-
-```bash
-# On the NAS (SSH) or via docker-compose
-docker compose pull
-docker compose up -d
-```
-
-Or use the TrueNAS App UI **Update** / **Roll Out** action — but note: **Roll Out recreates containers against the locally cached image; it does not pull.** Run an explicit `docker pull` (or `docker compose pull`) first, then Roll Out. Observed on the 2026-06-06 Stage 0 rollout: Roll Out without a prior pull left all three containers silently on the old image, with migration `0146` unapplied — everything "restarted successfully" on stale code.
-
-> ⚠ **Trap**: `docker pull <image>` followed by `docker restart <container>` does **not** pick up the new image. The running container holds a frozen reference to the image hash it was created with; `restart` re-launches the same container, not a new one. To swap images, the container must be **recreated** — via `docker compose up -d` (compose detects the new image and recreates), or via the TrueNAS Apps UI Update / Roll Out action, or by `docker rm` + recreate manually.
-
-> The diagnostic for this trap is:
-> ```bash
-> # Container's actual image hash:
-> docker inspect <name> --format '{{.Image}}'
-> # What :latest points to now:
-> docker images <repo> --format '{{.ID}}' | head -1
-> ```
-> If those differ, the container is on the old image.
-
-### 6. Assessment worker service
-
-Since Stage 0 (2026-06-06, migration `0146`) assessments run in a dedicated `worker` container, not in the API process. Same image as `api`, entrypoint `python -m app.worker`. It claims rows from the `assessment_queue` table via `FOR UPDATE SKIP LOCKED` (per-account cap 2, global cap 4), runs threaded claim→execute loops, drains in-flight work on SIGTERM, and runs the lease reaper continuously (replacing the old startup orphan sweep). Scaling is `--scale worker=N` safe — claims are atomic.
-
-API containers only **enqueue** (in the same transaction as the job write). If the worker service is missing from the stack, assessments enqueue and sit at `pending` forever.
-
-> ⚠ **Trap**: the worker needs a real `ANTHROPIC_API_KEY`. With a placeholder key the queue machinery looks perfectly healthy — enqueue, claim, and lease all work — while every assessment fails with a clean 401 from the Anthropic API. Failure signature: jobs transition `pending → running → failed` within seconds, and `assessment_error` carries the auth error. Verify the key is the production one in the worker's environment, not just the API's.
-
-**Post-rollout verification checklist** (run after every Roll Out):
-
-1. Image hash match — the §5 diagnostic above, for `api`, `web`, **and** `worker`.
-2. Migration applied — `docker exec <db> psql -U clarumen -c "SELECT version_num FROM alembic_version"` shows the expected head.
-3. Worker alive — worker logs show the claim-loop heartbeat and reaper lines, no crash-loop.
-4. End-to-end — enqueue one assessment (add a job) and watch it reach `succeeded`.
-
-### 7. Reverse proxy / NPM `proxy_read_timeout`
-
-On the current NAS, Nginx Proxy Manager (`ix-nginx-proxy-manager-npm-1`, jc21/nginx-proxy-manager 2.14.0) sits in front of `ix-clarumen-web-1` and routes `clarumen.<domain>` to it. NPM inherits nginx's default `proxy_read_timeout 60s` — historically the cutter on every long-running LLM call. **Post-2026-06-01 (commit `c33e687`) the synthesis endpoint streams via SSE, so the proxy is no longer in the critical path for synthesis specifically.** The configuration below is still required: regular agent endpoints (assessor, tailoring, normalizer, etc.) remain synchronous and hit the proxy timeout the moment any Anthropic call exceeds 60s.
-
-**Required configuration** on the clarumen proxy host's Advanced tab → Custom Nginx Configuration:
-
-```
-proxy_read_timeout 300s;
-proxy_send_timeout 300s;
-send_timeout 300s;
-```
-
-How to apply:
-1. NPM UI on port 81 → **Hosts** → **Proxy Hosts** → clarumen row → three-dot menu → **Edit**.
-2. Click the **gear icon** (Advanced tab; renamed from "Advanced" in 2.14.0).
-3. Paste the three directives into **Custom Nginx Configuration**.
-4. **Save**. NPM regenerates the per-host config and reloads — no downtime.
-
-Verify:
-```bash
-sudo docker exec ix-nginx-proxy-manager-npm-1 nginx -T 2>&1 | grep -B1 -A3 "proxy_read_timeout 300"
-```
-
-Should show the directive inside the server block for the clarumen virtual host.
-
-**Why this isn't in the repo:** NPM's config lives in its container volume (the SQLite-backed admin DB), not in source. A future NAS rebuild — or a clean NPM container — would lose it unless reapplied here. Reapply as step 5.5 of any TrueNAS clarumen redeploy.
-
-**Why 300s (not 60s, not 180s, not 600s):**
-- Backend `httpx.Timeout(read=240s)` configured on the shared Anthropic clients in `agents/__init__.py::_get_async_client` and the synchronous client built inside `agents/__init__.py::call` is the next layer down. A proxy ceiling tighter than that means we'd 504 before httpx times out (different error class, worse UX). 300s gives a 60s buffer above httpx.
-- Synthesis is now streamed (SSE) so the 300s ceiling does not gate synthesis — bytes flow throughout the call regardless of total duration. Synchronous agents (assessor, tailoring, normalizer, classifier, etc.) typically complete in <30s; the 300s ceiling exists as headroom for them rather than for synthesis.
-- Going past 300s would start masking real LLM hangs — if a synchronous agent ever exceeds 300s, that's signal to either bump its `thinking_effort` down or convert the endpoint to SSE (the streaming pattern documented in `docs/05-agents.md`), not to extend the proxy ceiling further.
-- The Anthropic SDK has `max_retries=0` configured globally (commit `243d536`), so the `httpx_read × (1 + max_retries)` multiplier that previously could push wall time to 3× the httpx value no longer applies. The layering is now strictly `NPM 300s > httpx 240s > Anthropic actual`.
-
-Direct port `0.0.0.0:38080->80/tcp` on `ix-clarumen-web-1` exposes the app bypassing NPM. Local-network access via that port hits `clarumen-web`'s own nginx (`proxy_read_timeout 120s` per `frontend/nginx.conf`) without NPM in the path; useful for diagnostic but not the canonical user-facing surface.
-
 ## Backups
 
 > **⛔ This section described the NAS until 2026-08-22** — ZFS snapshots, a USB-attached disk,
@@ -357,7 +192,7 @@ Direct port `0.0.0.0:38080->80/tcp` on `ix-clarumen-web-1` exposes the app bypas
 > while describing a completely different mechanism — the most confusing kind of stale doc.
 >
 > Replaced with what actually runs. **Full design, retention schedule, Art. 17 position and
-> restore runbook: [`20-backup-and-restore.md`](./20-backup-and-restore.md).**
+> restore runbook: the hosted-era backup runbook (not kept in this repo).**
 
 ### What runs today
 
@@ -404,7 +239,7 @@ outage cannot also lose the evidence.
 
 ### Restore
 
-Full runbook in [`20-backup-and-restore.md`](./20-backup-and-restore.md) §7. Short form:
+The full runbook was not kept in this repo. Short form:
 
 ```bash
 # decrypt with the ESCROWED passphrase (password manager — not the Render copy)

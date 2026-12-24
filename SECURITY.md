@@ -18,7 +18,7 @@ Only the latest release and `main` get security fixes.
 ## Scope
 
 Clarumen is self-hosted software. In scope: the backend API, the web app, the
-MCP server and its OAuth flow, and the Docker and TrueNAS setup in this repo.
+MCP server and its OAuth flow, and the Docker Compose setup in this repo.
 Out of scope: how a particular install is configured (for example, exposing
 the app to the internet without TLS), and third-party services such as the
 LLM provider.

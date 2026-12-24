@@ -99,7 +99,7 @@ way.
 ## Backups
 
 - `scripts/selfhost/backup.sh [dir]` writes a verified `pg_dump` and a tarball of generated files,
-  keeping the newest 14. Run it nightly (cron, or a TrueNAS cron job) and copy the directory off
+  keeping the newest 14. Run it nightly (cron, or your NAS scheduler) and copy the directory off
   the machine (rclone, ZFS replication, a USB disk).
 - Optionally, set the five `BACKUP_*` variables and the daily job also uploads an encrypted dump
   to any S3-compatible bucket.

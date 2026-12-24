@@ -13,7 +13,7 @@ in the other.
 
 | | Where values live | Source of truth |
 |---|---|---|
-| **Production** | Render env group **`clarumen-config`**, shared by `clarumen-api` / `-worker` / `-cron` | [`render.yaml`](../render.yaml) for the non-secrets; the Render dashboard for `sync: false` secrets |
+| **Production** | Render env group **`clarumen-config`**, shared by `clarumen-api` / `-worker` / `-cron` | `render.yaml` (removed) for the non-secrets; the Render dashboard for `sync: false` secrets |
 | **Local dev** | `backend/.env` and `docker-compose.yml` | `.env.example` |
 
 Defaults are declared in `backend/app/config.py` (`Settings`). Anything not set falls back

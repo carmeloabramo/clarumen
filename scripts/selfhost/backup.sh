@@ -6,7 +6,7 @@
 # Writes a custom-format pg_dump (restore with pg_restore) and a tarball of
 # generated files, then keeps the newest KEEP (default 14) of each. Run it from
 # the repo root, by hand before an update (update.sh does) and nightly from
-# cron or a TrueNAS cron job. For an off-site copy, sync BACKUP_DIR elsewhere
+# cron or your NAS scheduler. For an off-site copy, sync BACKUP_DIR elsewhere
 # (rclone, ZFS replication) or set the BACKUP_* bucket in .env.
 set -euo pipefail
 

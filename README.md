@@ -12,7 +12,6 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-4E7963" alt="License: AGPL-3.0" /></a>
   <img src="https://img.shields.io/badge/self--hosted-Docker%20Compose-4E7963" alt="Self-hosted with Docker Compose" />
-  <img src="https://img.shields.io/badge/LLM-Claude-4E7963" alt="Powered by Claude" />
   <img src="https://img.shields.io/badge/languages-EN%20%C2%B7%20IT%20%C2%B7%20ES%20%C2%B7%20FR-4E7963" alt="English, Italian, Spanish, French" />
   <a href="https://github.com/carmeloabramo/clarumen/actions/workflows/ci.yml"><img src="https://github.com/carmeloabramo/clarumen/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
 </p>
@@ -41,7 +40,7 @@ Clarumen is a full web app you run on your own machine (a NAS, a home server or 
 with your own Claude API key. Your career history, coaching sessions and documents stay in your
 own Postgres database.
 
-> **About this project.** I built Clarumen solo, from May to December 2026, to solve a problem my
+> **About this project.** I've been building Clarumen solo since May 2026, to solve a problem my
 > friends and I kept hitting and to learn how to ship a complex product end to end with AI tools:
 > research, prompt tuning, development, design, QA, compliance and go-to-market. The
 > [case study](docs/case-study.md) tells that story; [How it was built](#how-it-was-built) has the
@@ -183,12 +182,12 @@ Browser ── nginx (web) ── FastAPI (api) ── Postgres 16
 
 ## How it was built
 
-One person, about eight months, with AI coding tools at every step: Claude Code (CLI, desktop
+One person, with AI coding tools at every step: Claude Code (CLI, desktop
 and web), OpenAI Codex and Google Gemini.
 
-- **Scale**: about 1,500 commits, 298 database migrations, about 2,300 backend tests and a
-  frontend test suite, with CI on every push.
-- **Decisions in writing**: close to 400 dated entries in the [decision log](docs/13-decisions.md),
+- **Scale**: more than 1,500 commits and 2,000 backend tests, plus a frontend test suite, with CI
+  on every push.
+- **Decisions in writing**: hundreds of dated entries in the [decision log](docs/13-decisions.md),
   from the model choice to why profile writes always wait for the user.
 - **The whole product cycle**: user research and segments, a [business model](docs/business-model.md),
   privacy work (ROPA, DPIA, an [EU AI Act assessment](docs/17-eu-ai-act-assessment.md)),
