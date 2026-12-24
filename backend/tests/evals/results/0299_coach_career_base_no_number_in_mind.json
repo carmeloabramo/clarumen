@@ -1,0 +1,220 @@
+{
+  "migration": "0299_coach_career_base_no_number_in_mind.py",
+  "kind": "coach_career_base_addendum",
+  "generated_at": "2026-12-24T20:13:55+00:00",
+  "runs": [
+    {
+      "case_id": "coach-career-base-no-number",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0435864
+    },
+    {
+      "case_id": "coach-career-base-no-number",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0397914
+    },
+    {
+      "case_id": "coach-career-base-no-number-exists",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": false,
+      "failed_checks": [
+        "Ends with the stage marker"
+      ],
+      "cost_usd": 0.0434522
+    },
+    {
+      "case_id": "coach-career-base-no-number-exists",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": false,
+      "failed_checks": [
+        "Doesn't press for a number"
+      ],
+      "cost_usd": 0.0418462
+    },
+    {
+      "case_id": "coach-career-base-no-number-start",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0399872
+    },
+    {
+      "case_id": "coach-career-base-no-number-start",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0432872
+    },
+    {
+      "case_id": "coach-career-base-no-number-switches-subject",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0400004
+    },
+    {
+      "case_id": "coach-career-base-no-number-switches-subject",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0424314
+    },
+    {
+      "case_id": "coach-career-base-number-free-role",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0428758
+    },
+    {
+      "case_id": "coach-career-base-number-free-role",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0417758
+    },
+    {
+      "case_id": "coach-career-base-redirect",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0426822
+    },
+    {
+      "case_id": "coach-career-base-redirect",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0403282
+    },
+    {
+      "case_id": "coach-career-base-short-turn",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0417208
+    },
+    {
+      "case_id": "coach-career-base-short-turn",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0405548
+    },
+    {
+      "case_id": "coach-career-base-vague-claim",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "after",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0432806
+    },
+    {
+      "case_id": "coach-career-base-vague-claim",
+      "case_kind": "coach_system",
+      "exercises": [
+        "coach_career_base_addendum",
+        "coach_system"
+      ],
+      "model": "anthropic/claude-sonnet-5.5",
+      "side": "before",
+      "passed": true,
+      "failed_checks": [],
+      "cost_usd": 0.0395406
+    }
+  ],
+  "regression_note": ""
+}
