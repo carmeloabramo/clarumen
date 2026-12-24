@@ -121,9 +121,8 @@ I set out to run the whole product cycle myself, with AI tools at every step.
   and more than 2,000 backend tests, with a decision log of hundreds of entries.
 - **Design and QA.** I ran design passes, accessibility checks, a risk-based
   bug hunt and security reviews.
-- **Go-to-market.** I built an invite-only beta with a signup cap,
-  complimentary access codes and a "would you pay?" survey, plus the
-  marketing site.
+- **Go-to-market.** I built the marketing site, pricing tiers, invite codes
+  and an in-app "would you pay?" survey.
 
 On the tooling side, I built Clarumen with several AI coding tools: Claude
 Code across the CLI, the desktop app and the web, plus OpenAI Codex and Google
