@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app import agents
+from app.agents.coach import STAGE_REMINDER
 from app.services import model_lab_suite as s
 
 
@@ -55,7 +56,8 @@ def test_language_and_addendum_blocks(fake_prompts) -> None:
     it = s.build_case(None, suite.case("tailoring-italian"), suite)
     assert it.system[-1].startswith("Respond in Italian")
     coach = s.build_case(None, suite.case("coach-decide-for-me"), suite)
-    assert coach.system[-1] == "<PROMPT coach_offer_decision_addendum>"
+    assert coach.system[-2] == "<PROMPT coach_offer_decision_addendum>"
+    assert coach.system[-1] == STAGE_REMINDER
     assert coach.max_tokens == 2400
 
 
@@ -365,7 +367,8 @@ def test_playback_blocks_follow_production_order(fake_prompts) -> None:
     first = s.build_case(None, suite.case("playback-opening-framing"), suite)
     assert first.system[0] == "<PROMPT coach_system>"
     assert first.system[2] == "<PROMPT coach_playback_addendum>"
-    assert len(first.system) == 3  # English, no notes on a first turn
+    # English, no notes on a first turn: only the marker reminder follows.
+    assert first.system[3:] == [STAGE_REMINDER]
 
     shown = s.build_case(None, suite.case("playback-after-shown"), suite)
     assert shown.system[3].startswith("NOTE: the directions you reflected back have been shown")
