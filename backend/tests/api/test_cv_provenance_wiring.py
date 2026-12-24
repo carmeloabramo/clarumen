@@ -217,6 +217,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # types (job, outcome, credential, outside test result, note). The owner
     # chose "Approve" on the sign-off card for this migration's prompt.
     ("0294_coach_extractor_v5_capture.py", "coach_extractor"),
+    # coach_career_base_addendum v7 (2026-12-24): start with what happened when
+    # the person has no number in mind. The owner chose "Approve this wording"
+    # on the sign-off card for this migration's prompt.
+    ("0299_coach_career_base_no_number_in_mind.py", "coach_career_base_addendum"),
 }
 
 
