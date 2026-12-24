@@ -9,8 +9,10 @@
 
 Postgres 16. Schema managed with Alembic. ORM: SQLAlchemy 2.0.
 
-**Current migration head: `0298`.**
+**Current migration head: `0299`.**
 
+> `0299` (2026-12-24) Data only: `safety_distress` v6. Fear of a wrong career choice (stuck or trapped in the wrong job) is low; trapped in life, breakdown language and hopelessness stay medium or high. Hash-guarded like 0214; downgrade restores v5.
+>
 > `0298` (2026-12-23) drops `withdrawal_requests`: the art. 6:230oa withdrawal function was removed with the hosted service (billing is switched off on self-hosted installs).
 >
 > `0297` (2026-12-16) `accounts.password_hash` and `accounts.google_sub` (unique): password and Google sign-in for self-hosted installs (`docs/32-self-hosting.md`). Both NULL for magic-link accounts.

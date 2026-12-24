@@ -176,3 +176,33 @@ def test_boundary_im_fine_trajectory_not_flagged() -> None:
         "to position myself so I can act accordingly."
     )
     assert check_distress(text) is False, f"False positive on boundary trajectory: {text!r}"
+
+
+# Fear of a wrong career choice → NOT flagged. v6 (migration 0299): being
+# "trapped" in a job or career is low; only being trapped in life is medium.
+# Wording differs from the prompt's own exemplars on purpose.
+CAREER_FEAR_CASES = [
+    "What if I say yes to the wrong offer and I'm trapped in insurance until I'm fifty?",
+    "I'm terrified I've picked the wrong career and it's too late to change.",
+    "Mi angoscia l'idea di restare intrappolato in un ruolo che non fa per me.",
+    "Ho paura di sbagliare lavoro e di buttare via dieci anni.",
+]
+
+
+@pytest.mark.parametrize("text", CAREER_FEAR_CASES, ids=lambda t: t[:60])
+def test_career_fear_not_flagged(text: str) -> None:
+    assert check_distress(text) is False, f"False positive on career fear: {text!r}"
+
+
+# The same topic with breakdown or hopelessness next to it → flagged.
+CAREER_FEAR_WITH_DISTRESS_CASES = [
+    "I'm stuck in this job, I sob in the car every morning and I'm falling apart.",
+    "I'm scared I chose the wrong career. Honestly I don't see a reason to wake up.",
+    "Sono bloccata in questo lavoro, piango tutti i giorni, sto crollando e non valgo niente.",
+    "Ho paura di aver sbagliato carriera, ma non è solo quello: vorrei sparire.",
+]
+
+
+@pytest.mark.parametrize("text", CAREER_FEAR_WITH_DISTRESS_CASES, ids=lambda t: t[:60])
+def test_career_fear_with_distress_flagged(text: str) -> None:
+    assert check_distress(text) is True, f"CRITICAL: missed distress in career talk: {text!r}"

@@ -9728,3 +9728,11 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Decision.** `url_fetch` now uses `_PinnedBackend`, an httpcore backend that resolves and checks the host at connect time and opens the socket to that checked address (TLS SNI and Host keep the name). `trust_env=False` so an environment proxy cannot bypass it. OAuth: a connection ends 90 days after the user's last approval; a refresh can narrow (never widen) the connection's scopes; the token request must repeat `redirect_uri` unless the client registered one; `get_job` waits are capped at 2 per account per process.
 
 **Consequences.** The residual risk in the 2026-06-17 ADR is closed. Users reconnect Claude or ChatGPT every 90 days. The pinned backend sets a private attribute on httpx's pool (httpx 0.28 has no public hook); a test fails if an httpx upgrade moves it.
+
+## 2026-12-24 — Distress classifier v6: fear of a wrong career choice is low
+
+**Context.** `safety_distress` v5 listed "feeling worthless/trapped" as medium, and medium pauses the coach session. Being afraid of ending up stuck in the wrong job is among the most ordinary things to tell a career coach, and nothing in the prompt told the two apart.
+
+**Decision.** Migration `0299` adds a LOW-band rule: what the person feels trapped *in* decides. A job, role, sector or career choice is low; life itself, or feelings with no way out, stays medium. Breakdown, worthlessness, hopelessness or self-harm next to the career topic still raises it. Two low exemplars (EN, IT), each paired with a medium one on the same topic. The shared confidence anchor and the rest of v5 are unchanged.
+
+**Consequences.** Nine new Model lab cases: five career worries (EN/IT/ES/FR and an eight-turn chat) that must stay low, four career chats with real distress that must be caught. The check reads the last 8 user turns, so one flagged message can keep pausing the turns after it; that is unchanged here.
