@@ -28,7 +28,8 @@ OPENROUTER_API_KEY=... EVAL_MODELS=anthropic/claude-haiku-4.5 \
   EVAL_KINDS=safety_distress,topic_classifier pytest -m eval tests/evals/test_model_lab_cases.py
 ```
 
-`EVAL_CASES` narrows to ids (`topic-it-*` style prefixes allowed). Kinds without
+Requests use the production shape (thinking off unless `EVAL_EFFORT` is set to
+the kind's thinking effort in Admin -> Prompts). `EVAL_CASES` narrows to ids (`topic-it-*` style prefixes allowed). Kinds without
 an audit migration are skipped here; run them from Model lab. The classifier set
 now includes 5 safety + 5 topic cases each in Italian, Spanish and French.
 

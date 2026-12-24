@@ -11,6 +11,9 @@ the same way in both places.
     EVAL_MODELS    comma-separated OpenRouter model ids (required)
     EVAL_KINDS     optional comma-separated prompt kinds to run (default: all)
     EVAL_CASES     optional comma-separated case ids, or id prefixes ending in *
+    EVAL_EFFORT    optional thinking effort (low/medium/high). Unset = thinking
+                   off, as production runs a kind with no thinking_effort. Set it
+                   to the kind's value in Admin -> Prompts when it has one.
     EVAL_GATE_MIGRATION
                    optional audit migration file name (e.g. 0287_x.py). Runs the
                    cases of that migration's kind (plus EVAL_KINDS) twice, on
@@ -18,6 +21,10 @@ the same way in both places.
                    tests/evals/results/<migration stem>.json: the file the
                    eval gate (tests/test_prompt_eval_gate.py) requires before a
                    prompt edit can be signed off.
+
+Requests are shaped like production (`model_lab.run_like_prod`). Plain chat
+calls leave a reasoning model's thinking on, and it can use up a classifier's
+60-token limit before it answers.
 
 Prompt text comes from the migration files (tests/evals/prompt_bodies.py),
 not a database, so this tests what `alembic upgrade head` ships. Kinds whose
@@ -52,6 +59,7 @@ pytestmark = [pytest.mark.eval, pytest.mark.openrouter_ok]
 _MODELS = [m.strip() for m in os.environ.get("EVAL_MODELS", "").split(",") if m.strip()]
 _KINDS = {k.strip() for k in os.environ.get("EVAL_KINDS", "").split(",") if k.strip()}
 _CASE_FILTER = [c.strip() for c in os.environ.get("EVAL_CASES", "").split(",") if c.strip()]
+_EFFORT = os.environ.get("EVAL_EFFORT", "").strip() or None
 _GATE_MIGRATION = os.environ.get("EVAL_GATE_MIGRATION", "").strip()
 _GATE_KIND = migration_kind(_GATE_MIGRATION) if _GATE_MIGRATION else None
 RESULTS_DIR = pathlib.Path(__file__).parent / "results"
@@ -146,11 +154,15 @@ def test_case(case_id: str, model: str, side: str, monkeypatch: pytest.MonkeyPat
     built = model_lab_suite.build_case(None, case, _SUITE)  # type: ignore[arg-type]
 
     async def go() -> dict:
-        async with model_lab.new_client() as client:
-            [result] = await model_lab.run_messages(
-                client, [model], built.chat_messages(), max_tokens=built.max_tokens
+        async with model_lab.new_prod_client() as client:
+            return await model_lab.run_like_prod(
+                client,
+                model,
+                built.system,
+                built.messages,
+                max_tokens=built.max_tokens,
+                effort=_EFFORT,
             )
-            return result
 
     result = asyncio.run(go())
     assert result["error"] is None, f"{model} call failed: {result['error']}"
@@ -164,6 +176,7 @@ def test_case(case_id: str, model: str, side: str, monkeypatch: pytest.MonkeyPat
                 "exercises": sorted(model_lab_suite.kinds_exercised(case)),
                 "model": model,
                 "side": side,
+                "effort": _EFFORT,
                 "passed": not failed,
                 "failed_checks": [c["label"] for c in failed],
                 "cost_usd": result.get("cost_usd"),
