@@ -217,6 +217,10 @@ _SIGNED_OFF_PROMPT_EDITS: set[tuple[str, str]] = {
     # types (job, outcome, credential, outside test result, note). The owner
     # chose "Approve" on the sign-off card for this migration's prompt.
     ("0294_coach_extractor_v5_capture.py", "coach_extractor"),
+    # safety_distress v6 (2026-12-24): fear of a wrong career choice is normal
+    # career talk. The owner approved the rule and its examples; merge waits on
+    # the live-model eval result file.
+    ("0299_safety_distress_v6_career_fear.py", "safety_distress"),
 }
 
 
