@@ -117,7 +117,7 @@ I set out to run the whole product cycle myself, with AI tools at every step.
   store.
 - **Prompt tuning.** I rewrote prompts against named frameworks (ICF, OARS,
   GROW, STAR), with evals and a Model lab to compare models on real tasks.
-- **Development.** About 1,550 commits, 298 database migrations and around
+- **Development.** About 1,500 commits, 298 database migrations and around
   2,300 backend tests, with a decision log of close to 400 entries.
 - **Design and QA.** I ran design passes, accessibility checks, a risk-based
   bug hunt and security reviews.
