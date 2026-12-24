@@ -6813,7 +6813,7 @@ Suggestions noted for next touch: `backend-pg` pins Python 3.12 vs the project's
 
 ## 2026-06-14 — Postmortem: JobDetail Overview — editable location + Compensation/At-a-glance labels
 
-**Context.** Three frontend-only UX refinements to the JobDetail Overview tab, prompted by a Booking.com application whose header read "· Remote" though the pasted JD body never stated a location. Root cause: `location` is a single LLM-extracted free-text field (`normalize_ad` v4 → `jobs.py:229`) with no UI correction path.
+**Context.** Three frontend-only UX refinements to the JobDetail Overview tab, prompted by a job ad whose header read "· Remote" though the pasted JD body never stated a location. Root cause: `location` is a single LLM-extracted free-text field (`normalize_ad` v4 → `jobs.py:229`) with no UI correction path.
 
 **What shipped.**
 - "COMP" → "Compensation" label plus an editable hint under the inputs (all four locales; only `en` still said "Comp").

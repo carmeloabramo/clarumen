@@ -1,8 +1,8 @@
 # Case study: Clarumen
 
 Clarumen is an AI career coach and job-search workspace. I have been building
-it since May 2026, for two reasons. The first was a problem that I and many
-friends kept running into. The second was to learn, by doing it end to end,
+it since May 2026, for two reasons. The first was a problem I kept seeing among
+friends. The second was to learn, by doing it end to end,
 how to build a full and complex product with today's LLM tools.
 
 This page tells the product story: the problem, the bet, what makes it
