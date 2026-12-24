@@ -1580,6 +1580,50 @@
             "mid": "Conditions matter, but you'll trade some comfort or security for the right work.",
             "low": "You're relatively flexible on conditions — purpose or people drive you more than the package."
           }
+        },
+        "nextSteps": {
+          "ach": {
+            "high": {
+              "lookFor": "Roles where you can see the result of your work and it is recognised as yours.",
+              "ask": "How will we both know after six months that I'm doing well?",
+              "think": "Which piece of work are you proudest of, and what made it satisfying?"
+            }
+          },
+          "ind": {
+            "high": {
+              "lookFor": "Roles where you own a result, not just a list of tasks.",
+              "ask": "Which decisions would I make without sign-off?",
+              "think": "When did you last have that freedom, and what did you do with it?"
+            }
+          },
+          "rec": {
+            "high": {
+              "lookFor": "Teams with a visible next step and a habit of giving credit.",
+              "ask": "Where have people who held this role gone next?",
+              "think": "What kind of recognition matters most to you: pay, title, trust or being asked for advice?"
+            }
+          },
+          "rel": {
+            "high": {
+              "lookFor": "Teams that work closely together and treat customers and colleagues fairly.",
+              "ask": "How does the team handle a disagreement?",
+              "think": "Which colleagues brought out your best work, and what did they do?"
+            }
+          },
+          "sup": {
+            "high": {
+              "lookFor": "Managers who make time for their team and back it when things go wrong.",
+              "ask": "How often would we talk, and what would you help me with first?",
+              "think": "What did your best manager do that others didn't?"
+            }
+          },
+          "wc": {
+            "high": {
+              "lookFor": "Clear terms on pay, contract, hours and variety before you invest much time.",
+              "ask": "What does a normal week look like, including the busy ones?",
+              "think": "Which conditions are essential for you, and which could you trade?"
+            }
+          }
         }
       },
       "work_agency": {
@@ -1605,6 +1649,20 @@
             "high": "You trust your ability to execute and influence outcomes. The coach will lean into that: ambitious commitments, bigger asks, faster cycles.",
             "mid": "Your confidence is solid in familiar territory and thinner at the edges. The coach will help you pick stretches that come with an early, winnable first step.",
             "low": "Right now, your confidence in moving things is lower than your track record suggests — common during long searches or after setbacks. The coach will start with one small, fully controllable win and build from there."
+          }
+        },
+        "nextSteps": {
+          "se": {
+            "high": {
+              "lookFor": "Goals that stretch you, where you can influence the outcome.",
+              "ask": "What is the hardest part of this role in the first year?",
+              "think": "What would you go for if you trusted this confidence a little more?"
+            },
+            "low": {
+              "lookFor": "Pick one small step this week that depends only on you.",
+              "ask": "What support would I have in the first weeks?",
+              "think": "What have you already handled that once looked hard?"
+            }
           }
         }
       },
@@ -1850,6 +1908,44 @@
             "mid": "You feel pressure without being overwhelmed by it. Most professional environments will sit within your comfortable range.",
             "low": "You stay even under pressure and recover quickly from setbacks. Strong fit for high-stakes, ambiguous, or volatile roles."
           }
+        },
+        "nextSteps": {
+          "O": {
+            "high": {
+              "lookFor": "Roles that change over time or let you try new approaches.",
+              "ask": "What has the team tried recently that didn't work?",
+              "think": "How much novelty do you need before a job feels stale?"
+            },
+            "low": {
+              "lookFor": "Roles with proven methods, where depth counts more than constant change.",
+              "ask": "How often do priorities or tools change here?",
+              "think": "What do you know deeply that others rely on?"
+            }
+          },
+          "C": {
+            "high": {
+              "lookFor": "Work where planning and follow-through are noticed.",
+              "ask": "How does the team plan, and what happens when plans change?",
+              "think": "Where does your care for detail help most, and where does it cost you time?"
+            },
+            "low": {
+              "lookFor": "Work with short cycles and room to change course.",
+              "ask": "How much of this role is routine follow-up?",
+              "think": "Which simple habit or tool helps you finish things?"
+            }
+          },
+          "E": {
+            "high": {
+              "lookFor": "Roles with regular contact with people inside and outside the team.",
+              "ask": "How much of the day is spent with others?",
+              "think": "Which conversations give you energy, and which drain you?"
+            },
+            "low": {
+              "lookFor": "Roles with protected time for focused work.",
+              "ask": "How much of the week is meetings?",
+              "think": "How do you make your work visible without having to be the loudest?"
+            }
+          }
         }
       },
       "riasec": {
@@ -1926,6 +2022,50 @@
             "mid": "You appreciate structure but can work in fluid contexts when needed.",
             "low": "Highly procedural work doesn't appeal. You'll prefer roles with ambiguity and room to set your own approach."
           }
+        },
+        "nextSteps": {
+          "R": {
+            "high": {
+              "lookFor": "Work with something concrete to build, repair or operate.",
+              "ask": "How much of the week is hands-on?",
+              "think": "When did you last lose track of time making or fixing something?"
+            }
+          },
+          "I": {
+            "high": {
+              "lookFor": "Problems without an obvious answer, and time to dig into them.",
+              "ask": "What question is the team trying to answer right now?",
+              "think": "What do you read or look into when nobody asks you to?"
+            }
+          },
+          "A": {
+            "high": {
+              "lookFor": "Briefs that leave room for your own ideas.",
+              "ask": "How finished is the brief when work reaches this role?",
+              "think": "Where in your current week do you get to create something new?"
+            }
+          },
+          "S": {
+            "high": {
+              "lookFor": "Roles where helping, teaching or advising people is part of the job, not an extra.",
+              "ask": "Who would I be helping, and how would I hear whether it worked?",
+              "think": "Whose progress have you enjoyed being part of?"
+            }
+          },
+          "E": {
+            "high": {
+              "lookFor": "Roles where you persuade, lead or start things.",
+              "ask": "What could I start or change in my first few months?",
+              "think": "When did people last follow your idea, and why?"
+            }
+          },
+          "C": {
+            "high": {
+              "lookFor": "Work where order and accuracy matter and are valued.",
+              "ask": "Which processes work well today, and which would I put in order?",
+              "think": "What runs better because you organised it?"
+            }
+          }
         }
       }
     },
@@ -1933,7 +2073,20 @@
     "onetNotice": "This application includes information from the O*NET Career Exploration Tools by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the O*NET Tools Developer License. O*NET® is a trademark of USDOL/ETA. Clarumen has modified all or some of this information. USDOL/ETA has not approved, endorsed, or tested these modifications.",
     "onetModificationsLink": "Modifications and disclaimers",
     "attributionsTitle": "Instrument attributions",
-    "attributionsBack": "Back to assessments"
+    "attributionsBack": "Back to assessments",
+    "nextSteps": {
+      "heading": "What to do with this",
+      "lookFor": "Look for",
+      "ask": "Ask in an interview",
+      "think": "Think about",
+      "tryIt": "Try this",
+      "none": "Nothing stands out strongly here, and that's a normal result. It means this test alone shouldn't steer your choices. Your experience and what you enjoy say more.",
+      "usedIn": "Clarumen takes these results into account when it assesses jobs and in coaching. They are one input among many.",
+      "cta": "Talk it through with the coach",
+      "low": "{{dim}} (low)",
+      "msg": "I'd like to talk through my results from the test \"{{test}}\". What stood out: {{dims}}. What could this mean for my next step?",
+      "msgNone": "I'd like to talk through my results from the test \"{{test}}\". Nothing stood out strongly. What could this mean for my next step?"
+    }
   },
   "strategyLibrary": {
     "title": "Your direction",

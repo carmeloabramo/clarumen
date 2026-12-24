@@ -9728,3 +9728,15 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Decision.** `url_fetch` now uses `_PinnedBackend`, an httpcore backend that resolves and checks the host at connect time and opens the socket to that checked address (TLS SNI and Host keep the name). `trust_env=False` so an environment proxy cannot bypass it. OAuth: a connection ends 90 days after the user's last approval; a refresh can narrow (never widen) the connection's scopes; the token request must repeat `redirect_uri` unless the client registered one; `get_job` waits are capped at 2 per account per process.
 
 **Consequences.** The residual risk in the 2026-06-17 ADR is closed. Users reconnect Claude or ChatGPT every 90 days. The pinned backend sets a private attribute on httpx's pool (httpx 0.28 has no public hook); a test fails if an httpx upgrade moves it.
+
+## 2026-12-24 — Test results: fixed next-step texts, not generated ones
+
+**Status.** Accepted.
+
+**Context.** Each main score already says what it means, but not what to do with it.
+
+**Decision.** Under each result, "What to do with this" shows something to look for in a job, a question for an interview and something to think about, for the one or two results furthest from the middle (same 66/33 cut-offs as the narratives). The texts are fixed and translated, so they cost nothing to run, read the same for everyone and can be reviewed once.
+
+**Limits.** No advice on Agreeableness or Emotional sensitivity: the coach is told never to raise them as topics, and the page follows the same rule. Low interests and work values get no advice, so a result never argues against a kind of work. When nothing stands out, the page says so. The 30 facets stay as labels.
+
+**Coach.** "Talk it through with the coach" opens `/coach`, not the Your Career drawer, whose addendum keeps to roles and achievements. The topic travels as `focusSeed`: it fills the focus notes, or the message box (unsent) when a conversation is already open.

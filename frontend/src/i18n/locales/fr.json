@@ -1580,6 +1580,50 @@
             "mid": "Les conditions comptent, mais vous échangeriez un peu de confort ou de sécurité contre le bon travail.",
             "low": "Vous êtes relativement flexible sur les conditions — le sens ou les personnes vous portent plus que le package."
           }
+        },
+        "nextSteps": {
+          "ach": {
+            "high": {
+              "lookFor": "Des postes où vous voyez le résultat de votre travail et où il vous est reconnu.",
+              "ask": "Dans six mois, à quoi verrons-nous tous les deux que je réussis ?",
+              "think": "De quel travail êtes-vous le plus fier ou fière, et qu'est-ce qui l'a rendu satisfaisant ?"
+            }
+          },
+          "ind": {
+            "high": {
+              "lookFor": "Des postes où vous répondez d'un résultat, pas seulement d'une liste de tâches.",
+              "ask": "Quelles décisions pourrais-je prendre sans validation ?",
+              "think": "Quand avez-vous eu cette liberté pour la dernière fois, et qu'en avez-vous fait ?"
+            }
+          },
+          "rec": {
+            "high": {
+              "lookFor": "Des équipes où l'étape suivante est visible et où l'on reconnaît le mérite.",
+              "ask": "Où sont allées ensuite les personnes qui ont occupé ce poste ?",
+              "think": "Quelle reconnaissance compte le plus pour vous : le salaire, le titre, la confiance ou qu'on vous demande conseil ?"
+            }
+          },
+          "rel": {
+            "high": {
+              "lookFor": "Des équipes soudées qui traitent bien leurs clients et leurs collègues.",
+              "ask": "Comment l'équipe gère-t-elle un désaccord ?",
+              "think": "Avec quels collègues avez-vous le mieux travaillé, et que faisaient-ils ?"
+            }
+          },
+          "sup": {
+            "high": {
+              "lookFor": "Des responsables qui consacrent du temps à leur équipe et la soutiennent en cas de problème.",
+              "ask": "À quelle fréquence échangerions-nous, et sur quoi m'aideriez-vous en premier ?",
+              "think": "Que faisait votre meilleur responsable que les autres ne faisaient pas ?"
+            }
+          },
+          "wc": {
+            "high": {
+              "lookFor": "Des conditions claires sur le salaire, le contrat, les horaires et la variété avant d'investir beaucoup de temps.",
+              "ask": "À quoi ressemble une semaine normale, y compris les plus chargées ?",
+              "think": "Quelles conditions sont essentielles pour vous, et auxquelles pourriez-vous renoncer ?"
+            }
+          }
         }
       },
       "work_agency": {
@@ -1605,6 +1649,20 @@
             "high": "Vous faites confiance à votre capacité d'exécuter et d'influencer les résultats. Le coach s'appuiera dessus : engagements ambitieux, demandes plus grandes, cycles plus rapides.",
             "mid": "Votre confiance est solide en terrain connu, plus mince aux marges. Le coach vous aidera à choisir des défis avec un premier pas gagnable.",
             "low": "En ce moment, votre confiance à faire bouger les choses est plus basse que ce que suggère votre parcours — fréquent lors de longues recherches ou après un revers. Le coach commencera par une petite victoire pleinement contrôlable et construira à partir de là."
+          }
+        },
+        "nextSteps": {
+          "se": {
+            "high": {
+              "lookFor": "Des objectifs ambitieux, sur lesquels vous pouvez vraiment agir.",
+              "ask": "Quelle est la partie la plus difficile de ce poste la première année ?",
+              "think": "Que viseriez-vous si vous faisiez un peu plus confiance à cette assurance ?"
+            },
+            "low": {
+              "lookFor": "Choisissez un petit pas cette semaine qui ne dépend que de vous.",
+              "ask": "Quel soutien aurais-je les premières semaines ?",
+              "think": "Qu'avez-vous déjà surmonté qui semblait difficile ?"
+            }
           }
         }
       },
@@ -1850,6 +1908,44 @@
             "mid": "Vous sentez la pression sans en être submergé. La plupart des environnements professionnels resteront dans votre zone de confort.",
             "low": "Vous restez stable sous pression et récupérez vite des contrariétés. Bon ajustement aux rôles à fort enjeu, ambigus ou volatils."
           }
+        },
+        "nextSteps": {
+          "O": {
+            "high": {
+              "lookFor": "Des postes qui évoluent ou vous laissent essayer de nouvelles approches.",
+              "ask": "Qu'est-ce que l'équipe a essayé récemment qui n'a pas marché ?",
+              "think": "De combien de nouveauté avez-vous besoin avant qu'un travail vous lasse ?"
+            },
+            "low": {
+              "lookFor": "Des postes aux méthodes éprouvées, où la maîtrise compte plus que le changement permanent.",
+              "ask": "À quelle fréquence les priorités ou les outils changent-ils ici ?",
+              "think": "Que connaissez-vous à fond, au point que les autres comptent sur vous ?"
+            }
+          },
+          "C": {
+            "high": {
+              "lookFor": "Un travail où l'on remarque la planification et le suivi.",
+              "ask": "Comment l'équipe planifie-t-elle, et que se passe-t-il quand les plans changent ?",
+              "think": "Où votre souci du détail aide-t-il le plus, et où vous coûte-t-il du temps ?"
+            },
+            "low": {
+              "lookFor": "Un travail aux cycles courts, avec la possibilité de changer de cap.",
+              "ask": "Quelle part de ce poste relève du suivi de routine ?",
+              "think": "Quelle habitude ou quel outil simple vous aide à terminer les choses ?"
+            }
+          },
+          "E": {
+            "high": {
+              "lookFor": "Des postes avec des contacts réguliers dans l'équipe et à l'extérieur.",
+              "ask": "Quelle part de la journée se passe avec d'autres personnes ?",
+              "think": "Quelles conversations vous donnent de l'énergie, et lesquelles vous en prennent ?"
+            },
+            "low": {
+              "lookFor": "Des postes avec du temps protégé pour se concentrer.",
+              "ask": "Quelle part de la semaine est prise par les réunions ?",
+              "think": "Comment rendez-vous votre travail visible sans devoir parler le plus fort ?"
+            }
+          }
         }
       },
       "riasec": {
@@ -1926,6 +2022,50 @@
             "mid": "Vous appréciez la structure mais savez travailler dans des contextes fluides.",
             "low": "Le travail très procédural ne vous attire pas. Vous préférerez des rôles avec ambiguïté et marge pour fixer votre approche."
           }
+        },
+        "nextSteps": {
+          "R": {
+            "high": {
+              "lookFor": "Un travail avec quelque chose de concret à construire, réparer ou faire fonctionner.",
+              "ask": "Quelle part de la semaine est du travail pratique ?",
+              "think": "Quand avez-vous perdu la notion du temps en fabriquant ou en réparant quelque chose ?"
+            }
+          },
+          "I": {
+            "high": {
+              "lookFor": "Des problèmes sans réponse évidente, et du temps pour les creuser.",
+              "ask": "À quelle question l'équipe cherche-t-elle à répondre en ce moment ?",
+              "think": "Que lisez-vous ou creusez-vous quand personne ne vous le demande ?"
+            }
+          },
+          "A": {
+            "high": {
+              "lookFor": "Des missions qui laissent de la place à vos idées.",
+              "ask": "À quel point le travail est-il déjà défini quand il arrive à ce poste ?",
+              "think": "À quel moment de votre semaine pouvez-vous créer quelque chose de nouveau ?"
+            }
+          },
+          "S": {
+            "high": {
+              "lookFor": "Des postes où aider, enseigner ou conseiller fait partie du travail, pas un plus.",
+              "ask": "Qui aiderais-je, et comment saurais-je si cela a marché ?",
+              "think": "Aux progrès de qui avez-vous aimé contribuer ?"
+            }
+          },
+          "E": {
+            "high": {
+              "lookFor": "Des postes où vous convainquez, dirigez ou lancez des choses.",
+              "ask": "Que pourrais-je lancer ou changer dans les premiers mois ?",
+              "think": "Quand a-t-on suivi une de vos idées pour la dernière fois, et pourquoi ?"
+            }
+          },
+          "C": {
+            "high": {
+              "lookFor": "Un travail où l'ordre et la précision comptent et sont appréciés.",
+              "ask": "Quels processus fonctionnent bien aujourd'hui, et lesquels devrais-je remettre en ordre ?",
+              "think": "Qu'est-ce qui marche mieux parce que vous l'avez organisé ?"
+            }
+          }
         }
       }
     },
@@ -1933,7 +2073,20 @@
     "onetNotice": "Cette application inclut des informations provenant des O*NET Career Exploration Tools du U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Utilisées sous la O*NET Tools Developer License. O*NET® est une marque de l'USDOL/ETA. Clarumen a modifié tout ou partie de ces informations. L'USDOL/ETA n'a ni approuvé, ni avalisé, ni testé ces modifications.",
     "onetModificationsLink": "Modifications et avertissements",
     "attributionsTitle": "Attributions des instruments",
-    "attributionsBack": "Retour aux questionnaires"
+    "attributionsBack": "Retour aux questionnaires",
+    "nextSteps": {
+      "heading": "Qu'en faire",
+      "lookFor": "À rechercher",
+      "ask": "À demander en entretien",
+      "think": "À méditer",
+      "tryIt": "À essayer",
+      "none": "Rien ne ressort nettement ici, et c'est un résultat normal. Cela veut dire que ce test seul ne devrait pas guider vos choix. Votre expérience et ce que vous aimez en disent plus.",
+      "usedIn": "Clarumen tient compte de ces résultats quand il évalue des offres et dans le coaching. Ce n'est qu'un élément parmi d'autres.",
+      "cta": "En parler avec le coach",
+      "low": "{{dim}} (faible)",
+      "msg": "Je voudrais parler de mes résultats au test \"{{test}}\". Ce qui ressort : {{dims}}. Qu'est-ce que cela peut signifier pour ma prochaine étape ?",
+      "msgNone": "Je voudrais parler de mes résultats au test \"{{test}}\". Rien ne ressort nettement. Qu'est-ce que cela peut signifier pour ma prochaine étape ?"
+    }
   },
   "strategyLibrary": {
     "title": "Votre direction",

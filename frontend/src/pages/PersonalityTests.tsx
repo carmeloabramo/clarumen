@@ -24,6 +24,8 @@ import { PageHeader } from '@/components/app/PageHeader'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 import { formatDate } from '@/lib/formatDate'
 import OtherTestResultsCard from '../components/OtherTestResultsCard'
+import TestNextSteps from '../components/TestNextSteps'
+import { bandOf } from '@/lib/testNextSteps'
 
 const STAGGER_EASE = [0.16, 1, 0.3, 1] as const
 const STAGGER_CONTAINER: Variants = {
@@ -663,7 +665,7 @@ function ResultBars({
         const score = scores[dim] ?? 0
         // High = ≥66, low = ≤33, mid otherwise. Each band has its own
         // narrative key explaining what the score MEANS in career terms.
-        const band = score >= 66 ? 'high' : score <= 33 ? 'low' : 'mid'
+        const band = bandOf(score)
         return (
           <div key={dim}>
             <div className="flex justify-between text-sm mb-1">
@@ -701,6 +703,7 @@ export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean 
   const [loading, setLoading] = useState(true)
   const [resetting, setResetting] = useState<string | null>(null)
   const [resetTarget, setResetTarget] = useState<string | null>(null)
+  const [justFinished, setJustFinished] = useState<string | null>(null)
   const reduce = useReducedMotion()
 
   useEffect(() => {
@@ -713,8 +716,15 @@ export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean 
   const handleDone = (result: PersonalityResult) => {
     setResults((prev) => [...prev.filter((r) => r.test_kind !== result.test_kind), result])
     setActiveTest(null)
-    window.scrollTo(0, 0)
+    setJustFinished(result.test_kind)
   }
+
+  // Land on the new result, not at the top of a list of four tests.
+  useEffect(() => {
+    if (!justFinished) return
+    document.getElementById(`test-${justFinished}`)?.scrollIntoView({ block: 'start' })
+    setJustFinished(null)
+  }, [justFinished])
 
   const handleResetConfirmed = async () => {
     const kind = resetTarget
@@ -758,7 +768,7 @@ export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean 
   const content = (
     <>
       <motion.div
-        className="grid gap-4"
+        className="grid grid-cols-1 gap-4"
         {...(reduce ? {} : {
           initial: 'hidden',
           whileInView: 'show',
@@ -769,7 +779,7 @@ export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean 
         {TESTS.map((test) => {
           const result = results.find((r) => r.test_kind === test.kind)
           return (
-            <motion.div key={test.kind} variants={reduce ? undefined : STAGGER_ITEM}>
+            <motion.div key={test.kind} id={`test-${test.kind}`} className="scroll-mt-20" variants={reduce ? undefined : STAGGER_ITEM}>
             <Card className="border-hairline shadow-xs">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-4">
@@ -847,6 +857,7 @@ export function PersonalityTestsBody({ embedded = false }: { embedded?: boolean 
                         </div>
                       </div>
                     )}
+                    <TestNextSteps testKind={test.kind} scores={result.scores} />
                     <p className="text-xs text-muted-foreground mt-3">
                       {t('personalityTests.lastTaken', { date: formatDate(result.taken_at, { dateStyle: 'medium' }) })}
                     </p>
