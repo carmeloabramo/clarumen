@@ -52,9 +52,11 @@ long run:
 - **Fit before effort.** Paste a job ad or a link, and Clarumen scores it
   against the profile and explains the gaps before you spend an evening on a
   cover letter.
-- **No invented claims.** Every line in a tailored CV traces back to
-  something in the profile, and the provenance is shown. The model may
-  rephrase; it may not make things up.
+- **Claims you can check.** The tailoring prompt forbids invented facts.
+  A second, independent pass then checks each experience bullet in the
+  finished CV against the roles and achievements in the profile, and a
+  Sources panel shows what backs each line and flags the ones it can't
+  match.
 - **Tuned, tested prompts.** Each of the 31 tasks has its own prompt, its own
   model pin and its own evals, rather than one general prompt for everything.
 - **A coach with guardrails.** The coach is grounded in ICF competencies,
@@ -106,9 +108,10 @@ function that enforces per-account budgets and logs usage.
 
 I set out to run the whole product cycle myself, with AI tools at every step.
 
-- **Research and strategy.** I wrote user types, market and tier analysis,
-  unit economics and pricing ([`21`](21-market-and-tiers.md),
-  [`31`](31-unit-economics.md), [`14`](14-pricing.md)).
+- **Research and strategy.** I wrote user types, segments and competitor
+  price anchors, a bottom-up cost model per user, and the free and paid tiers
+  that came out of it (the approach is in
+  [`business-model.md`](business-model.md)).
 - **Compliance.** I did a ROPA, a DPIA, an EU AI Act assessment and a DSAR
   procedure, and learned how much of product work is deciding what not to
   store.

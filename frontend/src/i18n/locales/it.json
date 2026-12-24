@@ -2540,7 +2540,7 @@
           "href": "/settings"
         }
       ],
-      "copyright": "© Clarumen 2026",
+      "copyright": "© 2026 Carmelo Abramo",
       "tagline": "Fatto per le settimane silenziose.",
       "contact": "Contatti"
     },
@@ -3250,5 +3250,9 @@
     "passwordSaved": "Password salvata",
     "wrongCurrent": "La password attuale non è corretta.",
     "reauthRequired": "Per sicurezza, esci e accedi di nuovo, poi imposta la password entro un'ora."
+  },
+  "credit": {
+    "builtBy": "Clarumen di {{name}}",
+    "sourceCode": "Codice sorgente (AGPL-3.0)"
   }
 }

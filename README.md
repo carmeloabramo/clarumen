@@ -167,6 +167,7 @@ Browser ── nginx (web) ── FastAPI (api) ── Postgres 16
 | Doc | Read it to… |
 |---|---|
 | [Self-hosting](docs/32-self-hosting.md) | Install, secure, back up and update your instance |
+| [Case study](docs/case-study.md) | Why Clarumen was built, and what building it taught |
 | [Product brief](PRODUCT.md) | Understand the thinking behind the product |
 | [Architecture](docs/01-architecture.md) | See how the system fits together |
 | [Data model](docs/02-data-model.md) | Navigate the schema or write a migration |
@@ -181,7 +182,8 @@ The full index is in [docs/README.md](docs/README.md).
 ## Contributing
 
 Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and
-commit conventions. The repo also ships a `CLAUDE.md` and Claude Code subagents in
+commit conventions, and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems
+privately as described in [SECURITY.md](SECURITY.md). The repo also ships a `CLAUDE.md` and Claude Code subagents in
 `.claude/agents/`, if you work with Claude Code.
 
 ## License
@@ -189,5 +191,12 @@ commit conventions. The repo also ships a `CLAUDE.md` and Claude Code subagents 
 Clarumen is released under the [GNU Affero General Public License v3.0](LICENSE). You can use,
 change and self-host it freely. If you offer a modified version to others over a network, you
 must publish your changes under the same license.
+
+[NOTICE.md](NOTICE.md) adds one term under the license's section 7(b): keep the copyright
+notice and the "Clarumen by Carmelo Abramo" credit, with its link to this repository, visible in
+the app.
+
+**Commercial licences** are available on request if the AGPL doesn't fit your use. Get in touch
+through [my GitHub profile](https://github.com/carmeloabramo).
 
 Built by [Carmelo Abramo](https://github.com/carmeloabramo).

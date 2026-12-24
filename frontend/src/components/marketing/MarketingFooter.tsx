@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CrescentA from '@/components/CrescentA'
+import { AppCredit } from '@/components/AppCredit'
 
 /**
  * The marketing footer, "Bold signature" (2026-09-06): one dark strip shared
@@ -22,6 +23,7 @@ export function MarketingFooter() {
           <p className="mt-3">
             <span className="text-marketing-cream">{t('landing.footer.copyright')}</span> · {t('landing.footer.pitch')}
           </p>
+          <AppCredit className="mt-2 text-marketing-cream/70 [&_a:hover]:text-marketing-cream" />
         </div>
         <nav className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link to="/privacy" className={link}>{t('privacy.title')}</Link>

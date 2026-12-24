@@ -1,5 +1,12 @@
 # Frontend
 
+> **Historical context.** Until January 2027 Clarumen also ran as a hosted
+> service on Render and Cloudflare Pages, with AWS SES for mail and AWS Bedrock,
+> later OpenRouter EU, for the LLM. That setup is retired. Clarumen is now
+> self-hosted only: see [32-self-hosting.md](32-self-hosting.md). Passages
+> below that describe Render, Cloudflare, Bedrock, SES or a production service
+> are kept as a record of how it ran, not as current instructions.
+
 > **Deployment:** the SPA is built and served by **Cloudflare Pages** (project `clarumen`,
 > production branch `main`, root `frontend/`, `npm run build` → `dist`), *not* by the API
 > service. It reaches the API cross-origin at `api.clarumen.com` via `VITE_API_BASE`, which

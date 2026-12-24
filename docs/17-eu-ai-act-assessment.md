@@ -1,5 +1,12 @@
 # EU AI Act Assessment
 
+> **Historical context.** Until January 2027 Clarumen also ran as a hosted
+> service on Render and Cloudflare Pages, with AWS SES for mail and AWS Bedrock,
+> later OpenRouter EU, for the LLM. That setup is retired. Clarumen is now
+> self-hosted only: see [32-self-hosting.md](32-self-hosting.md). Passages
+> below that describe Render, Cloudflare, Bedrock, SES or a production service
+> are kept as a record of how it ran, not as current instructions.
+
 First-pass compliance mapping of Regulation (EU) 2024/1689 (the "AI Act")
 onto Clarumen's actual product behavior, done from the codebase outward. No
 prior mention of the AI Act existed anywhere in this repo before this

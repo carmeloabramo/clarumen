@@ -1,5 +1,12 @@
 # Architecture
 
+> **Historical context.** Until January 2027 Clarumen also ran as a hosted
+> service on Render and Cloudflare Pages, with AWS SES for mail and AWS Bedrock,
+> later OpenRouter EU, for the LLM. That setup is retired. Clarumen is now
+> self-hosted only: see [32-self-hosting.md](32-self-hosting.md). Passages
+> below that describe Render, Cloudflare, Bedrock, SES or a production service
+> are kept as a record of how it ran, not as current instructions.
+
 Clarumen is a managed-cloud web application. **Three Render services** (api, worker, cron)
 plus **Cloudflare Pages** for the SPA, backed by managed Postgres, object storage and three
 external APIs. Cloud mode is switched on purely by environment variables, which is what lets

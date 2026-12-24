@@ -2540,7 +2540,7 @@
           "href": "/settings"
         }
       ],
-      "copyright": "© Clarumen 2026",
+      "copyright": "© 2026 Carmelo Abramo",
       "tagline": "Hecho para las semanas tranquilas.",
       "contact": "Contacto"
     },
@@ -3250,5 +3250,9 @@
     "passwordSaved": "Contraseña guardada",
     "wrongCurrent": "Tu contraseña actual no es correcta.",
     "reauthRequired": "Por seguridad, cierra sesión y vuelve a entrar; luego crea tu contraseña en menos de una hora."
+  },
+  "credit": {
+    "builtBy": "Clarumen, de {{name}}",
+    "sourceCode": "Código fuente (AGPL-3.0)"
   }
 }

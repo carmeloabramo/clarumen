@@ -1,5 +1,12 @@
 # Decisions log
 
+> **Historical context.** Until January 2027 Clarumen also ran as a hosted
+> service on Render and Cloudflare Pages, with AWS SES for mail and AWS Bedrock,
+> later OpenRouter EU, for the LLM. That setup is retired. Clarumen is now
+> self-hosted only: see [32-self-hosting.md](32-self-hosting.md). Passages
+> below that describe Render, Cloudflare, Bedrock, SES or a production service
+> are kept as a record of how it ran, not as current instructions.
+
 Append-only chronological record of architecture and product decisions. Each entry is a lightweight ADR: status, context, decision, consequences. Future Claude Code sessions read this to inherit rationale rather than re-derive it.
 
 **Conventions:**

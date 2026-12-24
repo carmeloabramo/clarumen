@@ -25,6 +25,7 @@ import { useSurfaceView } from '../hooks/useSurfaceView'
 import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { SectionCard } from '@/components/app/SectionCard'
+import { AppCredit } from '@/components/AppCredit'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 
 const STAGGER_EASE = [0.16, 1, 0.3, 1] as const
@@ -235,6 +236,8 @@ export default function Help() {
           {t('help.footer.sendFeedback')}
         </Button>
       </SectionCard>
+
+      <AppCredit className="text-center text-muted-foreground" />
 
       <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </PageContainer>

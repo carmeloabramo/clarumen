@@ -1,5 +1,12 @@
 # Agents
 
+> **Historical context.** Until January 2027 Clarumen also ran as a hosted
+> service on Render and Cloudflare Pages, with AWS SES for mail and AWS Bedrock,
+> later OpenRouter EU, for the LLM. That setup is retired. Clarumen is now
+> self-hosted only: see [32-self-hosting.md](32-self-hosting.md). Passages
+> below that describe Render, Cloudflare, Bedrock, SES or a production service
+> are kept as a record of how it ran, not as current instructions.
+
 All LLM tasks live in `backend/app/agents/`. Each agent is a Python module with one primary function that takes structured inputs, calls Claude, and returns validated output. **In production the transport is OpenRouter's EU endpoint (since 2026-12-07), not the direct Anthropic API** — `LLM_PROVIDER` selects it (`agents/__init__.py`; `bedrock` remains as rollback); the request shape (system blocks, thinking, effort, streaming) is the same for every provider, only the client, base URL and model id differ.
 
 ## Agent inventory

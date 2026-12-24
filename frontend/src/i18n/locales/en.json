@@ -2540,7 +2540,7 @@
           "href": "/settings"
         }
       ],
-      "copyright": "© Clarumen 2026",
+      "copyright": "© 2026 Carmelo Abramo",
       "tagline": "Made for the quiet weeks.",
       "contact": "Contact"
     },
@@ -3250,5 +3250,9 @@
     "passwordSaved": "Password saved",
     "wrongCurrent": "Your current password is wrong.",
     "reauthRequired": "For your security, sign out and in again, then set your password within the hour."
+  },
+  "credit": {
+    "builtBy": "Clarumen by {{name}}",
+    "sourceCode": "Source code (AGPL-3.0)"
   }
 }

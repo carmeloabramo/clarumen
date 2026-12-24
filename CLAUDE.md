@@ -8,11 +8,11 @@ Single source of truth for working in this repo. Picked up automatically by ever
 |---|---|
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, Postgres 16 |
 | Frontend | React 18, Vite 6, TypeScript 5.7 strict, Tailwind 3.4, shadcn/ui, next-themes (light/dark/system), sonner, Radix primitives, lucide-react, TipTap, `@uiw/react-md-editor`, `@dnd-kit` |
-| LLM | Anthropic Claude **via OpenRouter's EU endpoint** (`LLM_PROVIDER=openrouter` since 2026-12-07, #200; base URL `https://eu.openrouter.ai/api`, enforced in code; key `OPENROUTER_LLM_API_KEY`; account set to ZDR only). Logical names map to OpenRouter slugs at call time in `agents/__init__.py`. **Every prompt is pinned** (migration `0272`): **Haiku 5.5** for 14 small-class kinds, **Sonnet 5.5** for the other 17 (incl. `enrich_clean`, `coach_extractor`); **no prompt runs on Opus**. `_default_model()` returns `claude-sonnet-5-5` (`LLM_MODEL` unset on Render). Rollback: `LLM_PROVIDER=bedrock` in `render.yaml` — the Bedrock map serves the 5.5 names as Sonnet 4.6 / Haiku 4.5. Choice and evidence: `docs/13-decisions.md` (2026-12-06/07). |
-| Email | **AWS SES v2** (`eu-central-1`, send-only `SES_*` key) — replaced Resend 2026-09-23; see `backend/app/services/mailer.py` |
-| Hosting | **Render** (Frankfurt): `clarumen-api` web + `clarumen-worker` + `clarumen-cron` + Postgres `clarumen-db`. **Cloudflare Pages** serves the SPA at `clarumen.com`; API at `api.clarumen.com`. Artefacts in **Cloudflare R2** (`clarumen-artifacts`, EU). Email via **AWS SES** (`eu-central-1`). |
-| Deploys | **Everything deploys from `main`** — all four services auto-deploy on commit, so **a push to `main` ships straight to production** (no staging yet). Config in `render.yaml`; secrets in the Render `clarumen-config` env group. **Topology + DNS + gotchas: `docs/07-deployment.md`.** |
-| Hosting (historical) | TrueNAS + Docker Compose — migrated away 2026-08-20. NAS app containers are **stopped and must not be restarted** (writes there diverge from the cloud DB). Restore point: tag `nas-stable` (`afb520b`). |
+| LLM | Anthropic Claude, either **direct** (`LLM_PROVIDER=anthropic`, key `ANTHROPIC_API_KEY`; the self-hosted default) or **via OpenRouter's EU endpoint** (`LLM_PROVIDER=openrouter`, base URL `https://eu.openrouter.ai/api`, enforced in code; key `OPENROUTER_LLM_API_KEY`). Logical names map to OpenRouter slugs at call time in `agents/__init__.py`. **Every prompt is pinned** (migration `0272`): **Haiku 5.5** for 14 small-class kinds, **Sonnet 5.5** for the other 17 (incl. `enrich_clean`, `coach_extractor`); **no prompt runs on Opus**. `_default_model()` returns `claude-sonnet-5-5`. AWS Bedrock was removed in the 2026-12-23 self-hosting cleanup. Choice and evidence: `docs/13-decisions.md` (2026-12-06/07). |
+| Email | Optional. Password sign-in needs no email provider; when the `SES_*` / AWS keys are unset the mailer logs magic links instead of sending. See `backend/app/services/mailer.py` |
+| Hosting | **Self-hosted only.** Docker Compose (`docker-compose.yml`) or the TrueNAS app (`deploy/truenas/clarumen-app.yaml`): api, worker, cron, web (nginx), Postgres, a nightly `pg_dump` backup service and an optional cloudflared tunnel for the MCP connector. Guide: `docs/32-self-hosting.md`. |
+| Deploys | Push to `main` → GitHub Actions (`build-images.yml`) publishes `ghcr.io/carmeloabramo/clarumen-api` and `-web` (`latest`, `sha-…`, and semver on `v*` tags) → the install pulls and restarts. **Nothing auto-deploys anywhere**; `main` no longer ships to a hosted service. |
+| Hosting (historical) | Render + Cloudflare Pages/R2 + AWS SES, 2026-08-20 to January 2027 (auto-deploy frozen 2026-12-24, then retired). `docs/07-deployment.md` is the record. |
 
 ## Where to find things
 
@@ -24,14 +24,12 @@ Single source of truth for working in this repo. Picked up automatically by ever
 | Frontend conventions | `docs/04-frontend.md` |
 | LLM agents | `docs/05-agents.md` |
 | Auth model | `docs/06-auth.md` |
-| Deployment | `docs/07-deployment.md` |
+| Self-hosting (install, backups, updates) | `docs/32-self-hosting.md` |
+| Deployment (hosted era, historical) | `docs/07-deployment.md` |
 | Environment variables | `docs/08-environment.md` |
 | Roadmap (canonical) | `docs/09-roadmap.md` |
 | Coding conventions | `docs/10-conventions.md` |
-| ⛔ Cloud target architecture — **HISTORICAL, do not build from** | `docs/11-cloud-architecture.md` |
-| ⛔ Cloud migration checklist — **HISTORICAL, severity tags are not live** | `docs/12-cloud-migration-checklist.md` |
 | Decision log (ADRs) | `docs/13-decisions.md` |
-| Backup, retention schedule + restore runbook | `docs/20-backup-and-restore.md` (PLAN — not built) |
 
 When you need to know "why is X like this?" — check `docs/13-decisions.md` first.
 
@@ -65,7 +63,7 @@ Conventional commits: `feat(scope): …`, `fix(scope): …`, `docs(scope): …`,
 
 ### Migrations
 
-Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. **Forward-only in production** — but the `downgrade()` is required for local development. (The rule stands; its original statement in `docs/12-cloud-migration-checklist.md` is now historical, so treat this line as the source rather than that one.) Current head: see `docs/02-data-model.md` — single source of truth; this file stopped pinning the number after it drifted five migrations behind (Batch 6). (Note: 0033 is destructive and has no meaningful downgrade — Phase 1.8 tenancy collapse.)
+Files in `backend/alembic/versions/NNNN_short_name.py`, four-digit zero-padded prefix. Every migration writes a `downgrade()`. **Forward-only in production** — but the `downgrade()` is required for local development. Current head: see `docs/02-data-model.md` — single source of truth; this file stopped pinning the number after it drifted five migrations behind (Batch 6). (Note: 0033 is destructive and has no meaningful downgrade — Phase 1.8 tenancy collapse.)
 
 ### Frontend
 
@@ -121,11 +119,11 @@ Tell me when to switch with `/model` — but as a default, follow this routing. 
 - Modify this file (`CLAUDE.md`)
 - Modify subagent definitions in `.claude/agents/`
 - Skip git hooks (`--no-verify`)
-- Run anything that touches the NAS or Cloudflare without explicit confirmation
+- Run anything that touches the NAS, Render or Cloudflare without explicit confirmation
 
 ## Deferred but worth knowing about
 
-- **Cloud migration — DONE 2026-08-20.** Live on Render + Cloudflare Pages/R2 + Resend (mail moved to AWS SES 2026-09-23); LLM moved from Bedrock `eu-central-1` to OpenRouter EU on 2026-12-07 (Bedrock kept as rollback until decommissioned). The target stack changed during execution (Vercel/Fly.io/Supabase → Render/Cloudflare Pages); `docs/11-cloud-architecture.md` and `docs/12-cloud-migration-checklist.md` still describe the **old** target and are historical — and are the source of several phantom items (RLS as a P0, a stale DPA vendor list, KMS framing). Both were defused 2026-08-22; their severity tags are **not** live priorities. Current state + remaining cleanup (CI/CD B8, NAS decommission C6): `docs/cloud-migration-status.md`. Deployment topology: `docs/07-deployment.md`.
-- **Anthropic Agent SDK background jobs**: weekly LLM cost report, nightly prompt audit, on-PR review bot. Not implemented; will come after cloud migration.
+- **Hosted service — retired.** Clarumen ran on Render + Cloudflare from 2026-08-20; the code for it (render.yaml, Bedrock, the EU withdrawal function) was removed in the 2026-12-23 self-hosting cleanup and the remaining services are shut down in January 2027. Anything in `docs/` that describes Render, Cloudflare, Bedrock or SES is a record, not an instruction.
+- **Anthropic Agent SDK background jobs**: weekly LLM cost report, nightly prompt audit, on-PR review bot. Not implemented.
 - **i18n (EN+IT+ES+FR)**: implemented — app UI and marketing site are translated in all four languages, auto-served by browser locale (`i18next-browser-languagedetector`, in `frontend/src/i18n/index.ts`) and pinned to `account.interface_language` after login. UI language stays separate from CV language (LLM translates at tailoring time). Still deferred: SEO localization (per-language URLs, `hreflang`, dynamic `<html lang>`/meta), a public language switcher, and a native-review QA pass of the machine-translated IT/ES/FR copy — see the 2026-06-17 i18n ADR in `docs/13-decisions.md`.
 - **Customer support tooling**: deferred decision (Plain.com / HelpScout / Crisp) — triggered at ~50 users.

@@ -1,11 +1,14 @@
 # Deployment
 
-> **⚠ PRODUCTION IS ON RENDER + CLOUDFLARE SINCE 2026-08-20.** The TrueNAS /
-> docker-compose sections below are **historical** — kept for local development
-> and as a record of how the stack used to run, **not** as a supported deployment
-> target or a path back. The migration was a cutoff, not a fork. The NAS
-> app containers are **stopped and must not be restarted** (any write there
-> diverges from the cloud database and would be silently lost).
+> **Historical context.** Until January 2027 Clarumen also ran as a hosted
+> service on Render and Cloudflare Pages, with AWS SES for mail and AWS Bedrock,
+> later OpenRouter EU, for the LLM. That setup is retired. Clarumen is now
+> self-hosted only. The sections below are kept as a record of how the hosted
+> service ran, not as current instructions.
+
+For a current install, use [32-self-hosting.md](32-self-hosting.md). The TrueNAS app
+file is `deploy/truenas/clarumen-app.yaml`; images are published to GHCR by
+`.github/workflows/build-images.yml`.
 
 ## ▶ Production topology — where everything lives and what deploys it
 
