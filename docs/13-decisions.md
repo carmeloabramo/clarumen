@@ -9740,3 +9740,11 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Limits.** No advice on Agreeableness or Emotional sensitivity: the coach is told never to raise them as topics, and the page follows the same rule. Low interests and work values get no advice, so a result never argues against a kind of work. When nothing stands out, the page says so. The 30 facets stay as labels.
 
 **Coach.** "Talk it through with the coach" opens `/coach`, not the Your Career drawer, whose addendum keeps to roles and achievements. The topic travels as `focusSeed`: it fills the focus notes, or the message box (unsent) when a conversation is already open.
+
+## 2026-12-24 — Distress classifier v6: fear of a wrong career choice is low
+
+**Context.** `safety_distress` v5 listed "feeling worthless/trapped" as medium, and medium pauses the coach session. Being afraid of ending up stuck in the wrong job is among the most ordinary things to tell a career coach, and nothing in the prompt told the two apart.
+
+**Decision.** Migration `0299` adds a LOW-band rule: what the person feels trapped *in* decides. A job, role, sector or career choice is low; life itself, or feelings with no way out, stays medium. Breakdown, worthlessness, hopelessness or self-harm next to the career topic still raises it. Two low exemplars (EN, IT), each paired with a medium one on the same topic. The shared confidence anchor and the rest of v5 are unchanged.
+
+**Consequences.** Nine new Model lab cases: five career worries (EN/IT/ES/FR and an eight-turn chat) that must stay low, four career chats with real distress that must be caught. The check reads the last 8 user turns, so one flagged message can keep pausing the turns after it; that is unchanged here.
