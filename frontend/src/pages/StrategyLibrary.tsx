@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 // `Sparkles` (outline, three) — the pill's `Sparkle` (filled, single) now
 // lives inside the shared CoachProposalsPill component
 // for AI-generated content affordances. Both are intentional.
-import { AlertCircle, ChevronDown, ChevronRight, ExternalLink, Loader2, Pencil, Plus, Sparkles, Star, Trash2, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronRight, ExternalLink, Loader2, MessageCircle, Pencil, Plus, Sparkles, Star, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { api, ApiError, BASE } from '../api'
@@ -57,6 +57,7 @@ import { PageContainer } from '@/components/app/PageContainer'
 import { PageHeader } from '@/components/app/PageHeader'
 import { EmptyState } from '@/components/app/EmptyState'
 import { formatDate, formatDateTime } from '@/lib/formatDate'
+import type { CareerBaseLocationState } from '@/lib/helpWithNumber'
 
 type Tab = 'cvs' | 'achievements' | 'positioning' | 'linkedin' | 'brief'
 
@@ -901,6 +902,7 @@ function MasterCVs() {
 
 function AchievementsTab() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const filterRoleId = searchParams.get('roleId')
   const filterRoleTitle = searchParams.get('role')
@@ -987,6 +989,14 @@ function AchievementsTab() {
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : t('strategyLibrary.achievements.deleteFailed'))
     }
+  }
+
+  const helpWithNumber = (item: Achievement) => {
+    const role = roles.find(r => r.id === item.role_id)
+    const state: CareerBaseLocationState = {
+      helpWithNumber: { title: item.title, roleTitle: role?.title, company: role?.company },
+    }
+    navigate('/career-base', { state })
   }
 
   const dismissMetric = async (item: Achievement) => {
@@ -1080,6 +1090,7 @@ function AchievementsTab() {
             onEdit={() => setEditing(item)}
             onDelete={() => setPendingDelete(item)}
             onDismissMetric={() => dismissMetric(item)}
+            onHelpWithNumber={() => helpWithNumber(item)}
           />
         ))}
       </div>
@@ -1118,11 +1129,13 @@ function AchievementCard({
   onEdit,
   onDelete,
   onDismissMetric,
+  onHelpWithNumber,
 }: {
   item: Achievement
   onEdit: () => void
   onDelete: () => void
   onDismissMetric: () => void
+  onHelpWithNumber: () => void
 }) {
   const { t } = useTranslation()
   return (
@@ -1130,14 +1143,14 @@ function AchievementCard({
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold text-foreground text-sm">{item.title}</h3>
         <div className="flex items-center gap-0.5 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity shrink-0">
-          <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit achievement">
+          <Button variant="ghost" size="icon" onClick={onEdit} aria-label={t('achievementEditModal.titleEdit')}>
             <Pencil className="h-3.5 w-3.5" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
             onClick={onDelete}
-            aria-label="Delete achievement"
+            aria-label={t('achievementEditModal.deleteAria')}
             className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -1148,7 +1161,7 @@ function AchievementCard({
         <p className="text-xs text-foreground mt-1 italic">{item.metric}</p>
       )}
       {item.needs_metric && (
-        <div className="flex items-center gap-2 mt-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
           <button
             type="button"
             onClick={onEdit}
@@ -1156,6 +1169,14 @@ function AchievementCard({
           >
             <Plus className="h-3 w-3" />
             {t('strategyLibrary.achievements.needsMetricBadge')}
+          </button>
+          <button
+            type="button"
+            onClick={onHelpWithNumber}
+            className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+          >
+            <MessageCircle className="h-3 w-3" />
+            {t('floatingCoach.helpWithNumber')}
           </button>
           <button
             type="button"

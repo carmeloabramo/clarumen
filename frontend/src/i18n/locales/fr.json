@@ -1314,8 +1314,11 @@
     "subtitle": "Demandez de l'aide pendant que vous modifiez. Refermez quand vous voulez — cette conversation reprend ici même.",
     "openingHintCareerBase": "Bonjour — je peux vous aider à resserrer la description d'un rôle, faire ressortir les métriques manquantes, ou choisir la bonne réalisation à ajouter. Sur quoi travaillez-vous ?",
     "openingHintCareerBaseFirstImport": "Bienvenue — votre historique de carrière est en place. On le parcourt rôle par rôle pour extraire les métriques, le périmètre et l'impact que les recruteurs lisent vraiment ? Dites-moi par quel rôle commencer.",
-    "openingHintCareerBaseDeeperRole": "Approfondissons {{title}} chez {{company}}. Quelle a été la victoire la plus concrète dans ce rôle — un chiffre, un lancement, un problème résolu ? Je vous aide à en faire une puce plus percutante.",
-    "placeholderCareerBase": "Posez une question sur un rôle que vous modifiez…"
+    "placeholderCareerBase": "Posez une question sur un rôle que vous modifiez…",
+    "helpWithNumber": "Aidez-moi à le trouver",
+    "messageHelpWithNumber": "Aidez-moi à trouver un chiffre pour cette réalisation : \"{{title}}\". Je ne sais pas bien comment la mesurer.",
+    "messageHelpWithNumberRole": "Aidez-moi à trouver un chiffre pour cette réalisation dans mon rôle de {{role}} chez {{company}} : \"{{title}}\". Je ne sais pas bien comment la mesurer.",
+    "messageDeeperRole": "Je voudrais approfondir mon rôle de {{title}} chez {{company}}. Aidez-moi à trouver les résultats les plus concrets."
   },
   "coachChat": {
     "placeholderDefault": "Demander au coach…",
@@ -3254,5 +3257,23 @@
   "credit": {
     "builtBy": "Clarumen, par {{name}}",
     "sourceCode": "Code source (AGPL-3.0)"
+  },
+  "achievementEditModal": {
+    "titleAdd": "Ajouter une réalisation",
+    "titleEdit": "Modifier la réalisation",
+    "deleteAria": "Supprimer la réalisation",
+    "title": "Titre",
+    "titlePlaceholder": "Pilotage de la migration de 40 services vers une nouvelle plateforme",
+    "titleRequired": "Le titre est obligatoire.",
+    "context": "Contexte (facultatif)",
+    "contextPlaceholder": "Quelle était la situation ? Périmètre, équipe, contraintes.",
+    "metric": "Impact ou chiffre (facultatif)",
+    "metricPlaceholder": "Temps de réponse réduit de 60 %, environ 5 heures gagnées par semaine",
+    "skills": "Compétences (séparées par des virgules)",
+    "skillsPlaceholder": "conception de systèmes, leadership",
+    "role": "Rôle (facultatif)",
+    "noRole": "(non lié à un rôle)",
+    "roleOption": "{{title}} chez {{company}}",
+    "saveFailed": "Impossible d'enregistrer la réalisation."
   }
 }

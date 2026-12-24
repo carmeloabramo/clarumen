@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { api, ApiError } from '../api'
 import { Button } from '@/components/ui/button'
@@ -46,6 +47,7 @@ type Props = {
 const NO_ROLE_VALUE = '__none__'
 
 export default function AchievementEditModal({ initial, roles, onClose, onSaved }: Props) {
+  const { t } = useTranslation()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [context, setContext] = useState(initial?.context ?? '')
   const [metric, setMetric] = useState(initial?.metric ?? '')
@@ -58,7 +60,7 @@ export default function AchievementEditModal({ initial, roles, onClose, onSaved 
     e.preventDefault()
     setError(null)
     if (!title.trim()) {
-      setError('Title is required.')
+      setError(t('achievementEditModal.titleRequired'))
       return
     }
     setBusy(true)
@@ -79,7 +81,7 @@ export default function AchievementEditModal({ initial, roles, onClose, onSaved 
         : await api.post<Achievement>('/strategy/achievements/items', payload)
       onSaved(saved)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to save achievement')
+      setError(err instanceof ApiError ? err.message : t('achievementEditModal.saveFailed'))
       setBusy(false)
     }
   }
@@ -88,65 +90,65 @@ export default function AchievementEditModal({ initial, roles, onClose, onSaved 
     <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
       <ResponsiveDialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>{initial ? 'Edit achievement' : 'Add achievement'}</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>{initial ? t('achievementEditModal.titleEdit') : t('achievementEditModal.titleAdd')}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="ach-title">Title</Label>
+            <Label htmlFor="ach-title">{t('achievementEditModal.title')}</Label>
             <Input
               id="ach-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
               maxLength={300}
-              placeholder="Led migration of 40-service monolith to microservices"
+              placeholder={t('achievementEditModal.titlePlaceholder')}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ach-context">Context (optional)</Label>
+            <Label htmlFor="ach-context">{t('achievementEditModal.context')}</Label>
             <Textarea
               id="ach-context"
               value={context}
               onChange={(e) => setContext(e.target.value)}
               rows={3}
               maxLength={2000}
-              placeholder="What was the situation? Scope, team, constraints."
+              placeholder={t('achievementEditModal.contextPlaceholder')}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ach-metric">Impact / metric (optional)</Label>
+            <Label htmlFor="ach-metric">{t('achievementEditModal.metric')}</Label>
             <Input
               id="ach-metric"
               value={metric}
               onChange={(e) => setMetric(e.target.value)}
               maxLength={600}
-              placeholder="Cut p95 latency 60%, saved $180k/yr"
+              placeholder={t('achievementEditModal.metricPlaceholder')}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ach-skills">Skills (comma-separated)</Label>
+              <Label htmlFor="ach-skills">{t('achievementEditModal.skills')}</Label>
               <Input
                 id="ach-skills"
                 value={skillsInput}
                 onChange={(e) => setSkillsInput(e.target.value)}
-                placeholder="systems design, leadership"
+                placeholder={t('achievementEditModal.skillsPlaceholder')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ach-role">Role (optional)</Label>
+              <Label htmlFor="ach-role">{t('achievementEditModal.role')}</Label>
               <Select value={roleId} onValueChange={setRoleId}>
                 <SelectTrigger id="ach-role">
                   <SelectValue placeholder="—" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_ROLE_VALUE}>(not tied to a role)</SelectItem>
+                  <SelectItem value={NO_ROLE_VALUE}>{t('achievementEditModal.noRole')}</SelectItem>
                   {roles.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
-                      {r.title} at {r.company}
+                      {t('achievementEditModal.roleOption', { title: r.title, company: r.company })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -163,10 +165,10 @@ export default function AchievementEditModal({ initial, roles, onClose, onSaved 
 
           <ResponsiveDialogFooter>
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Saving…' : initial ? 'Save changes' : 'Add achievement'}
+              {busy ? t('common.saving') : initial ? t('common.save') : t('achievementEditModal.titleAdd')}
             </Button>
           </ResponsiveDialogFooter>
         </form>

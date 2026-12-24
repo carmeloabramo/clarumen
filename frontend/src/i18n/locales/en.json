@@ -1314,8 +1314,11 @@
     "subtitle": "Ask for help while you edit. Closes anytime — this conversation resumes right here.",
     "openingHintCareerBase": "Hi — I can help you tighten a role description, pull out missing metrics, or pick the right achievement to add. What are you working on?",
     "openingHintCareerBaseFirstImport": "Welcome — your career history is in. Want to walk through it role by role and pull out the metrics, scope, and impact that recruiters actually read for? Tell me which role to start with.",
-    "openingHintCareerBaseDeeperRole": "Let's go deeper on {{title}} at {{company}}. What was the most concrete win in this role — a number, a launch, a problem you solved? I'll help you turn it into a stronger bullet.",
-    "placeholderCareerBase": "Ask about a role you're editing…"
+    "placeholderCareerBase": "Ask about a role you're editing…",
+    "helpWithNumber": "Help me work it out",
+    "messageHelpWithNumber": "Help me find a number for this achievement: \"{{title}}\". I'm not sure how to measure it.",
+    "messageHelpWithNumberRole": "Help me find a number for this achievement from my role as {{role}} at {{company}}: \"{{title}}\". I'm not sure how to measure it.",
+    "messageDeeperRole": "I'd like to go deeper on my role as {{title}} at {{company}}. Help me find the most concrete results from it."
   },
   "coachChat": {
     "placeholderDefault": "Ask the coach…",
@@ -3254,5 +3257,23 @@
   "credit": {
     "builtBy": "Clarumen by {{name}}",
     "sourceCode": "Source code (AGPL-3.0)"
+  },
+  "achievementEditModal": {
+    "titleAdd": "Add achievement",
+    "titleEdit": "Edit achievement",
+    "deleteAria": "Delete achievement",
+    "title": "Title",
+    "titlePlaceholder": "Led migration of 40-service monolith to microservices",
+    "titleRequired": "Title is required.",
+    "context": "Context (optional)",
+    "contextPlaceholder": "What was the situation? Scope, team, constraints.",
+    "metric": "Impact or number (optional)",
+    "metricPlaceholder": "Cut response time by 60%, saved about 5 hours a week",
+    "skills": "Skills (comma-separated)",
+    "skillsPlaceholder": "systems design, leadership",
+    "role": "Role (optional)",
+    "noRole": "(not tied to a role)",
+    "roleOption": "{{title}} at {{company}}",
+    "saveFailed": "Couldn't save the achievement."
   }
 }

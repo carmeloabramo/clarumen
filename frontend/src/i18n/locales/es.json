@@ -1314,8 +1314,11 @@
     "subtitle": "Pide ayuda mientras editas. Ciérralo cuando quieras — esta conversación se retoma aquí mismo.",
     "openingHintCareerBase": "Hola — puedo ayudarte a afinar la descripción de un rol, sacar métricas que falten, o elegir el logro adecuado para añadir. ¿En qué estás trabajando?",
     "openingHintCareerBaseFirstImport": "Bienvenido — tu historial profesional ya está cargado. ¿Quieres que lo repasemos puesto por puesto y saquemos métricas, alcance e impacto que los reclutadores leen de verdad? Dime por cuál empezar.",
-    "openingHintCareerBaseDeeperRole": "Vamos a profundizar en {{title}} en {{company}}. ¿Cuál fue el logro más concreto en este puesto — un número, un lanzamiento, un problema resuelto? Te ayudo a convertirlo en una viñeta más fuerte.",
-    "placeholderCareerBase": "Pregunta sobre un rol que estás editando…"
+    "placeholderCareerBase": "Pregunta sobre un rol que estás editando…",
+    "helpWithNumber": "Ayúdame a encontrarlo",
+    "messageHelpWithNumber": "Ayúdame a encontrar un número para este logro: \"{{title}}\". No sé bien cómo medirlo.",
+    "messageHelpWithNumberRole": "Ayúdame a encontrar un número para este logro de mi puesto de {{role}} en {{company}}: \"{{title}}\". No sé bien cómo medirlo.",
+    "messageDeeperRole": "Quiero profundizar en mi puesto de {{title}} en {{company}}. Ayúdame a encontrar los resultados más concretos."
   },
   "coachChat": {
     "placeholderDefault": "Pregunta al coach…",
@@ -3254,5 +3257,23 @@
   "credit": {
     "builtBy": "Clarumen, de {{name}}",
     "sourceCode": "Código fuente (AGPL-3.0)"
+  },
+  "achievementEditModal": {
+    "titleAdd": "Añadir logro",
+    "titleEdit": "Editar logro",
+    "deleteAria": "Eliminar logro",
+    "title": "Título",
+    "titlePlaceholder": "Lideré la migración de 40 servicios a una nueva plataforma",
+    "titleRequired": "El título es obligatorio.",
+    "context": "Contexto (opcional)",
+    "contextPlaceholder": "¿Cuál era la situación? Alcance, equipo, limitaciones.",
+    "metric": "Impacto o número (opcional)",
+    "metricPlaceholder": "Tiempo de respuesta reducido un 60%, unas 5 horas ahorradas por semana",
+    "skills": "Competencias (separadas por comas)",
+    "skillsPlaceholder": "diseño de sistemas, liderazgo",
+    "role": "Puesto (opcional)",
+    "noRole": "(sin puesto asociado)",
+    "roleOption": "{{title}} en {{company}}",
+    "saveFailed": "No se pudo guardar el logro."
   }
 }

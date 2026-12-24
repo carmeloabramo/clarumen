@@ -21,6 +21,9 @@ type Props = {
   onOpenChange: (open: boolean) => void
   openingHint?: string
   placeholder?: string
+  /** Sent for the user when the drawer opens; see CoachChat. */
+  queuedMessage?: string
+  onQueuedMessageTaken?: () => void
   /** Fires after the drawer closes if the conversation produced new
    * extractor proposals. The host (e.g. CareerBase) refreshes its
    * pending-proposals state and surfaces the review sheet + pill. */
@@ -33,6 +36,8 @@ export default function FloatingCoach({
   onOpenChange,
   openingHint,
   placeholder,
+  queuedMessage,
+  onQueuedMessageTaken,
   onProposalsExtracted,
 }: Props) {
   const { t } = useTranslation()
@@ -119,6 +124,8 @@ export default function FloatingCoach({
               context={context}
               openingHint={openingHint}
               placeholder={placeholder}
+              queuedMessage={queuedMessage}
+              onQueuedMessageTaken={onQueuedMessageTaken}
               onSessionChange={(id, userTurns) => {
                 sessionRef.current = { id, userTurns }
               }}
