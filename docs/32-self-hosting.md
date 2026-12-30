@@ -110,7 +110,9 @@ Restore: `scripts/selfhost/restore.sh <file.dump>` (asks before replacing the da
 
 ## Updates
 
-`scripts/selfhost/update.sh` backs up, runs `git pull --ff-only`, rebuilds and restarts. The
+`scripts/selfhost/update.sh` backs up, checks out the newest release, rebuilds and restarts. It
+stops without changing anything if your install already has commits that are not in a release;
+`scripts/selfhost/update.sh main` follows unreleased work on `main` instead. The
 `migrate` service applies new migrations before the API starts. Migrations are forward-only, so
 the backup taken first is the way back.
 

@@ -9748,3 +9748,15 @@ Second, and more instructive: **three successive passes of legal reasoning all r
 **Decision.** Migration `0299` adds a LOW-band rule: what the person feels trapped *in* decides. A job, role, sector or career choice is low; life itself, or feelings with no way out, stays medium. Breakdown, worthlessness, hopelessness or self-harm next to the career topic still raises it. Two low exemplars (EN, IT), each paired with a medium one on the same topic. The shared confidence anchor and the rest of v5 are unchanged.
 
 **Consequences.** Nine new Model lab cases: five career worries (EN/IT/ES/FR and an eight-turn chat) that must stay low, four career chats with real distress that must be caught. The check reads the last 8 user turns, so one flagged message can keep pausing the turns after it; that is unchanged here.
+
+---
+
+## 2026-12-30 — Releases come from merged commits (release-please)
+
+**Status.** Accepted.
+
+**Context.** `v1.0.0` was tagged by hand, the version in the code still said 0.1.0, and `update.sh` pulled `main`, so self-hosted installs got unreleased work.
+
+**Decision.** `release.yml` runs release-please on every push to `main` and keeps one release pull request open. The commit types set the number: `fix` patch, `feat` minor, breaking (`feat!:`) major; `docs`, `test`, `chore`, `ci` and `refactor` alone release nothing. Merging that pull request tags, writes the GitHub release and builds the images. `update.sh` installs the newest release and refuses to move an install backwards, because migrations are forward-only.
+
+**Consequences.** Releasing stays a deliberate step: one merge. `release.yml` calls `build-images.yml` directly, because a tag made with `GITHUB_TOKEN` triggers no workflow; the same rule means CI does not run on the release pull request, so check that `main` is green first. Commit and squash-merge titles now decide version numbers. `latest` is still the newest build of `main`.
