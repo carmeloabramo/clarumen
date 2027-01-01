@@ -5,5 +5,3 @@ Disallow: /admin
 Disallow: /settings
 Disallow: /billing
 Disallow: /verify
-
-Sitemap: https://clarumen.com/sitemap.xml

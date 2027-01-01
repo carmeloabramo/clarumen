@@ -38,13 +38,16 @@ export type ConnectedApps = {
   scopes: string[]
   tokens: ConnectedToken[]
   oauth_apps: OAuthApp[]
+  mcp_endpoint?: string | null
 }
 
 type Created = ConnectedToken & { token: string }
 
-/** The MCP endpoint sits at the API origin, beside /api. In local dev BASE is
- * relative, so resolve it against the page origin. */
-export function mcpEndpoint(): string {
+/** The MCP endpoint. An install whose connector has its own public address
+ * (API_BASE_URL) sends it; otherwise it sits at the API origin, beside /api,
+ * and BASE may be relative, so resolve it against the page origin. */
+export function mcpEndpoint(configured?: string | null): string {
+  if (configured) return configured
   const apiRoot = BASE.replace(/\/api\/?$/, '')
   return new URL(`${apiRoot}/mcp`, window.location.origin).toString()
 }
@@ -94,7 +97,7 @@ export default function ConnectedAppsPanel({
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState<Created | null>(null)
-  const endpoint = mcpEndpoint()
+  const endpoint = mcpEndpoint(data.mcp_endpoint)
 
   const create = async () => {
     if (!name.trim()) return

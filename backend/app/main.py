@@ -197,8 +197,8 @@ async def security_headers_middleware(request: Request, call_next):
     - nosniff: a JSON/PDF response must never be content-sniffed into
       something executable.
 
-    The frontend bundle is served by Cloudflare Pages (clarumen.com), a
-    separate origin — its CSP is configured there, not here.
+    The frontend bundle is served by nginx (frontend/nginx.conf), not by this
+    app, so these headers do not cover it.
     """
     response = await call_next(request)
     h = response.headers
