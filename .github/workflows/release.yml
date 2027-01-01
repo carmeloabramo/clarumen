@@ -1,0 +1,47 @@
+name: Release
+
+# Keeps one "chore(main): release X.Y.Z" pull request open, built from the commits
+# merged since the last release: fix -> patch, feat -> minor, docs/test/chore alone
+# -> none, breaking (feat!:) -> major.
+# Merging that pull request tags the version, writes the GitHub release and
+# publishes the versioned images. Nothing is released until it is merged.
+#
+# Needs Settings -> Actions -> General -> "Allow GitHub Actions to create and
+# approve pull requests".
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write # labels on the release pull request
+      pull-requests: write
+    outputs:
+      released: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+
+  # Called directly because a tag made with GITHUB_TOKEN does not trigger the
+  # "v*" push event in build-images.yml.
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.released == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-images.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}

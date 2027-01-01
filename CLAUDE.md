@@ -11,7 +11,8 @@ Single source of truth for working in this repo. Picked up automatically by ever
 | LLM | Anthropic Claude, either **direct** (`LLM_PROVIDER=anthropic`, key `ANTHROPIC_API_KEY`; the self-hosted default) or **via OpenRouter's EU endpoint** (`LLM_PROVIDER=openrouter`, base URL `https://eu.openrouter.ai/api`, enforced in code; key `OPENROUTER_LLM_API_KEY`). Logical names map to OpenRouter slugs at call time in `agents/__init__.py`. **Every prompt is pinned** (migration `0272`): **Haiku 5.5** for 14 small-class kinds, **Sonnet 5.5** for the other 17 (incl. `enrich_clean`, `coach_extractor`); **no prompt runs on Opus**. `_default_model()` returns `claude-sonnet-5-5`. AWS Bedrock was removed in the 2026-12-23 self-hosting cleanup. Choice and evidence: `docs/13-decisions.md` (2026-12-06/07). |
 | Email | Optional. Password sign-in needs no email provider; when the `SES_*` / AWS keys are unset the mailer logs magic links instead of sending. See `backend/app/services/mailer.py` |
 | Hosting | **Self-hosted only.** Docker Compose (`docker-compose.yml`): api, worker, cron, web (nginx), Postgres, a nightly `pg_dump` backup service and an optional cloudflared tunnel for the MCP connector. Guide: `docs/32-self-hosting.md`. |
-| Deploys | Push to `main` → GitHub Actions (`build-images.yml`) publishes `ghcr.io/carmeloabramo/clarumen-api` and `-web` (`latest`, `sha-…`, and semver on `v*` tags) → the install pulls and restarts. **Nothing auto-deploys anywhere**; `main` no longer ships to a hosted service. |
+| Deploys | Push to `main` → GitHub Actions (`build-images.yml`) publishes `ghcr.io/carmeloabramo/clarumen-api` and `-web` (`latest` and `sha-…`). **Nothing auto-deploys anywhere**; `main` no longer ships to a hosted service. |
+| Releases | `release.yml` (release-please) keeps one `chore(main): release X.Y.Z` pull request open, built from the commits merged since the last release. Merging it tags the version, writes the GitHub release and publishes the `X.Y.Z` images. Installs pick it up with `scripts/selfhost/update.sh`. Don't tag, edit version numbers or edit `CHANGELOG.md` by hand. Why: `docs/13-decisions.md` (2026-12-30). |
 | Hosting (historical) | Render + Cloudflare Pages/R2 + AWS SES, 2026-08-20 to January 2027 (auto-deploy frozen 2026-12-24, then retired). `docs/07-deployment.md` is the record. |
 
 ## Where to find things
@@ -60,6 +61,8 @@ Resist the urge to spawn a general-purpose Agent for tasks one of the specialist
 ### Commits
 
 Conventional commits: `feat(scope): …`, `fix(scope): …`, `docs(scope): …`, `chore(scope): …`, `refactor(scope): …`. Scope is the file/area touched (e.g. `feat(coach):`, `docs(roadmap):`). Small focused commits over large ones.
+
+**The type sets the next version**, and a squash merge can use the pull request title, so give both the right type: `fix` → patch, `feat` → minor, `feat!` or a `BREAKING CHANGE:` footer → major (an existing install needs a manual step, or loses something). `docs`, `chore`, `refactor`, `test` and `ci` alone release nothing. A title with no type is left out of the version and the changelog.
 
 ### Migrations
 
