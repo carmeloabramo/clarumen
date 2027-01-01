@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/carmeloabramo/clarumen/compare/v1.1.0...v1.1.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **selfhost:** stop pointing installs at clarumen.com ([#8](https://github.com/carmeloabramo/clarumen/issues/8)) ([007e624](https://github.com/carmeloabramo/clarumen/commit/007e624253cbf839b3b865e385a9f5650d1a9b22))
+
 ## [1.1.0](https://github.com/carmeloabramo/clarumen/compare/v1.0.0...v1.1.0) (2027-01-01)
 
 
