@@ -140,7 +140,7 @@ _ON_RENDER = bool(os.environ.get("RENDER_SERVICE_NAME"))
 
 app = FastAPI(
     title="Clarumen API",
-    version="1.1.0",  # x-release-please-version
+    version="1.1.1",  # x-release-please-version
     lifespan=lifespan,
     docs_url=None if _ON_RENDER else "/docs",
     redoc_url=None if _ON_RENDER else "/redoc",
