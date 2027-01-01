@@ -1,6 +1,6 @@
 [project]
 name = "clarumen-backend"
-version = "0.1.0"
+version = "1.1.0"
 description = "Clarumen backend"
 requires-python = ">=3.12"
 # The version ranges below are COMPATIBILITY floors, not what actually gets
