@@ -39,27 +39,26 @@ class Settings(BaseSettings):
     session_secret: str
     data_encryption_key: str
     # Session-cookie Domain attribute. None (default) = host-only cookie,
-    # correct for local dev / the single-host NAS. Set to ".clarumen.com" at
-    # the Cloudflare Pages + Render cutover so the apex frontend
-    # (clarumen.com) and the api subdomain (api.clarumen.com) share the
+    # correct for local dev / the single-host NAS. Set to
+    # ".example.com" when the frontend (example.com) and the API
+    # (api.example.com) run on separate subdomains, so they share the
     # session — same registrable domain, so SameSite=lax cookies ride the
     # cross-subdomain fetch (improvement-report P2; the split fails auth
     # without it). Threaded into every set_cookie AND delete_cookie — a
     # delete with a mismatched Domain silently no-ops.
     cookie_domain: str | None = None
-    # Public base URL of the app. Local default; set BASE_URL=https://clarumen.com
-    # on Render. Used to build absolute links (magic-link emails, etc.).
+    # Public base URL of the app. Local default; set BASE_URL to the
+    # address people open. Used to build absolute links (magic-link emails, etc.).
     base_url: str = "http://localhost:8080"
     # Public base URL of the API itself (OAuth issuer and the /mcp resource).
-    # Set API_BASE_URL=https://api.clarumen.com on Render. Empty = derive it
-    # from the request, which is fine locally and in tests.
+    # Set API_BASE_URL when the connector has its own public address (see
+    # docs/32-self-hosting.md). Empty = derive it from the request, which is
+    # fine locally and in tests.
     api_base_url: str = ""
     # Envelope-from for outbound mail. Must be an SES-verified identity or
-    # sending fails. Default targets the cloud domain; override via MAIL_FROM
-    # if a different verified sender is needed. Was hardcoded to
-    # noreply@example.com (the old NAS sender), then Resend-verified until
-    # 2026-09-26.
-    mail_from: str = "Clarumen <noreply@clarumen.com>"
+    # sending fails. The default is a placeholder no provider will accept, so
+    # an install that sends mail must set MAIL_FROM to an address it owns.
+    mail_from: str = "Clarumen <noreply@example.com>"
 
     # ── Sign-in methods (self-hosting, 2026-12-16) ──────────────────────────
     # A self-hosted install should not need a paid email service to sign in.
@@ -235,7 +234,7 @@ class Settings(BaseSettings):
     url_extract_max_bytes: int = 2_000_000
     # Honest, identifiable UA with a contact path — good-citizen crawling and
     # makes our traffic auditable from the other side.
-    url_extract_user_agent: str = "ClarumenBot/1.0 (+https://clarumen.com/bot)"
+    url_extract_user_agent: str = "ClarumenBot/1.0 (+https://github.com/carmeloabramo/clarumen)"
 
     # Object storage for generated artefacts (services/storage.py). Default is
     # the local filesystem (dev/tests, reusing the old PDF_DIR location); on the

@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.api.auth import _emit_auth_event
 from app.api.deps import current_account
 from app.api.oauth import OAuthAppOut, list_apps
+from app.config import settings
 from app.db import get_db
 from app.models.account import Account
 from app.models.mcp_token import MCPToken
@@ -48,6 +49,9 @@ class ConnectedAppsOut(BaseModel):
     tokens: list[TokenOut]
     #: Apps connected through the consent screen (OAuth, 0293).
     oauth_apps: list[OAuthAppOut] = []
+    #: The connector address when API_BASE_URL is set. None = same origin as the
+    #: web app, which the browser works out itself.
+    mcp_endpoint: str | None = None
 
 
 class TokenCreate(BaseModel):
@@ -71,6 +75,11 @@ def _out(row: MCPToken) -> TokenOut:
     )
 
 
+def _mcp_endpoint() -> str | None:
+    base = settings.api_base_url.rstrip("/")
+    return f"{base}/mcp" if base else None
+
+
 @router.get("", response_model=ConnectedAppsOut)
 def list_connected_apps(
     account: Account = Depends(current_account), db: Session = Depends(get_db)
@@ -80,6 +89,7 @@ def list_connected_apps(
         scopes=list(mcp_auth.SCOPES),
         tokens=[_out(t) for t in mcp_auth.active_tokens(db, account.id)],
         oauth_apps=list_apps(db, account.id),
+        mcp_endpoint=_mcp_endpoint(),
     )
 
 

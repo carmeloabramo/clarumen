@@ -562,7 +562,7 @@
       },
       "connectApps": {
         "title": "Connecter Claude ou ChatGPT",
-        "body": "Si les apps connectées sont activées pour votre compte, votre propre IA peut lire votre profil et vos offres sur Clarumen, ajouter des offres à évaluer, les faire changer d'étape et noter comment elles se sont terminées, et enregistrer des notes, réalisations, postes, certifications et résultats de tests externes. Les préférences qu'elle entend de vous arrivent comme des suggestions à confirmer dans Votre profil. Dans claude.ai, ajoutez un connecteur personnalisé avec l'adresse https://api.clarumen.com/mcp et autorisez-le sur l'écran de Clarumen. Pour Claude Code ou vos propres agents, créez un jeton dans Paramètres, Apps connectées, où vous pouvez aussi déconnecter n'importe quelle app."
+        "body": "Si les apps connectées sont activées pour votre compte, votre propre IA peut lire votre profil et vos offres sur Clarumen, ajouter des offres à évaluer, les faire changer d'étape et noter comment elles se sont terminées, et enregistrer des notes, réalisations, postes, certifications et résultats de tests externes. Les préférences qu'elle entend de vous arrivent comme des suggestions à confirmer dans Votre profil. Dans claude.ai, ajoutez un connecteur personnalisé avec l'adresse indiquée dans Paramètres, Apps connectées, et autorisez-le sur l'écran de Clarumen. Pour Claude Code ou vos propres agents, créez un jeton dans Paramètres, Apps connectées, où vous pouvez aussi déconnecter n'importe quelle app."
       }
     },
     "footer": {
