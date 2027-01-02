@@ -7,13 +7,9 @@
 > below that describe Render, Cloudflare, Bedrock, SES or a production service
 > are kept as a record of how it ran, not as current instructions.
 
-> **Deployment:** the SPA is built and served by **Cloudflare Pages** (project `clarumen`,
-> production branch `main`, root `frontend/`, `npm run build` → `dist`), *not* by the API
-> service. It reaches the API cross-origin at `api.clarumen.com` via `VITE_API_BASE`, which
-> is **baked in at build time** — changing it requires a rebuild, not a redeploy. Pages
-> auto-detects the SPA (no `404.html` in the output) and routes unmatched paths to `/`,
-> which is what makes `/verify?token=…` resolve. See [`07-deployment.md`](./07-deployment.md).
-
+> **How it is served:** the `web` container builds the app and serves it with nginx, which also
+> proxies `/api` to the API on the same origin. `VITE_API_BASE` stays at its default (`/api`);
+> set it at build time only if the API lives on another origin.
 
 React 18 SPA. Built with Vite, typed with TypeScript, styled with Tailwind CSS + shadcn/ui. Entry: `frontend/src/main.tsx`.
 
@@ -116,13 +112,12 @@ frontend/
 │           ├── tabs.tsx
 │           ├── textarea.tsx
 │           └── tooltip.tsx
-├── nginx.conf          # LEGACY — the retired NAS `web` image. Production is
-│                       # Cloudflare Pages, which serves dist/ directly.
+├── nginx.conf          # the `web` container: serves dist/, proxies /api; 8081 = connector only
 ├── index.html
 ├── vite.config.ts         # @ alias → ./src
 ├── tailwind.config.js     # darkMode: 'class', brand sage palette (50→950) + shadcn HSL tokens
 ├── tsconfig.json          # paths: @/* → src/*
-└── Dockerfile          # LEGACY — NAS-era image; no longer built (build-images.yml removed 2026-12-07)
+└── Dockerfile          # builds the `web` image (nginx)
 ```
 
 ## Route tree
