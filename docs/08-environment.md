@@ -7,22 +7,30 @@
 > below that describe Render, Cloudflare, Bedrock, SES or a production service
 > are kept as a record of how it ran, not as current instructions.
 
-Two environments, two mechanisms. **Do not read this file as one list** — production and
-local dev overlap only partially, and several variables that matter in one are meaningless
-in the other.
+Defaults are declared in `backend/app/config.py` (`Settings`); anything not set falls back there.
 
-| | Where values live | Source of truth |
+## Self-hosting
+
+A self-hosted install (`docs/32-self-hosting.md`) reads `.env` through Docker Compose; the
+annotated template is `.env.example`. Variables added for it on 2026-12-16 (migration `0297`):
+
+| Variable | Default | Meaning |
 |---|---|---|
-| **Production** | Render env group **`clarumen-config`**, shared by `clarumen-api` / `-worker` / `-cron` | `render.yaml` (removed) for the non-secrets; the Render dashboard for `sync: false` secrets |
-| **Local dev** | `backend/.env` and `docker-compose.yml` | `.env.example` |
+| `PASSWORD_LOGIN_ENABLED` | `false` | Password sign-in for existing accounts (`python -m app.cli create-admin` / `set-password`) |
+| `MAGIC_LINK_ENABLED` | `true` | `false` refuses `/auth/request` and hides the magic-link form |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty | Both set = "Sign in with Google" for existing accounts. Redirect URI `<BASE_URL>/api/auth/google/callback` |
+| `POSTGRES_PASSWORD` | required | Compose builds `DB_URL` from it |
+| `DATA_ROOT` | `./data` | Host directory for Postgres data and generated files |
+| `CLOUDFLARE_TUNNEL_TOKEN` | empty | Only for `--profile connector` |
 
-Defaults are declared in `backend/app/config.py` (`Settings`). Anything not set falls back
-there — which is why the local/NAS path keeps working unchanged while production flips
-behaviour purely through env.
+`.env.example` turns password sign-in on and magic links off, which suits an install with no
+email provider.
 
 ---
 
-## Production — the Render `clarumen-config` group
+## Record: the former hosted service (Render `clarumen-config` group)
+
+These are the values the hosted service used. A self-hosted install sets its own in `.env`.
 
 **Non-secrets are committed** in `render.yaml`, so they are reviewable in git and cannot
 drift silently.
@@ -144,12 +152,10 @@ deny-domains, max bytes, user agent).
   files and was rotated away. Its two jobs are now `SESSION_SECRET` and
   `DATA_ENCRYPTION_KEY`, both required, both `openssl rand -hex 32`. A leftover
   `APP_SECRET` is ignored.
-- **Production secrets live only in the Render dashboard** and the owner's password
-  manager. They were generated fresh for the cloud — **not** reused from the NAS.
-- Rotation cadence is **not yet documented** — it belongs in the E2 runbooks
-  (`cloud-migration-status.md`). Rotating `SESSION_SECRET` is a planned full re-auth event.
+- Keep a copy of your secrets in a password manager.
+- Rotating `SESSION_SECRET` is a planned full re-auth event.
 
-## Resend configuration
+## Email configuration (only if you turn on magic links)
 
 The credentials alone are not enough — one setting is load-bearing for magic-link security.
 
@@ -160,22 +166,4 @@ The credentials alone are not enough — one setting is load-bearing for magic-l
   `SES_CONFIGURATION_SET` unset, or pointed only at a set with tracking *and* archiving
   disabled. (The same requirement applied to Resend, where it was a dashboard toggle,
   off by default.)
-- The sending domain must match `MAIL_FROM`. `clarumen.com` is verified in SES
-  `eu-central-1` with Easy DKIM, MAIL FROM `mail.clarumen.com` — see `07-deployment.md`
-  for the DNS records.
-
-## Self-hosting
-
-A self-hosted install (`docs/32-self-hosting.md`) reads `.env` through Docker Compose; the
-annotated template is `.env.example`. Variables added for it on 2026-12-16 (migration `0297`):
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PASSWORD_LOGIN_ENABLED` | `false` | Password sign-in for existing accounts (`python -m app.cli create-admin` / `set-password`) |
-| `MAGIC_LINK_ENABLED` | `true` | `false` refuses `/auth/request` and hides the magic-link form |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty | Both set = "Sign in with Google" for existing accounts. Redirect URI `<BASE_URL>/api/auth/google/callback` |
-| `POSTGRES_PASSWORD` | required | Compose builds `DB_URL` from it |
-| `DATA_ROOT` | `./data` | Host directory for Postgres data and generated files |
-| `CLOUDFLARE_TUNNEL_TOKEN` | empty | Only for `--profile connector` |
-
-The defaults leave the hosted setup unchanged.
+- The sending domain must match `MAIL_FROM` and be verified with your provider.

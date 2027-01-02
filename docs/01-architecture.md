@@ -1,22 +1,176 @@
 # Architecture
 
-> **Historical context.** Until January 2027 Clarumen also ran as a hosted
-> service on Render and Cloudflare Pages, with AWS SES for mail and AWS Bedrock,
-> later OpenRouter EU, for the LLM. That setup is retired. Clarumen is now
-> self-hosted only: see [32-self-hosting.md](32-self-hosting.md). Passages
-> below that describe Render, Cloudflare, Bedrock, SES or a production service
-> are kept as a record of how it ran, not as current instructions.
+Clarumen is a self-hosted web application. One Docker Compose file (`docker-compose.yml`)
+runs the web front end, the API, a background worker, a daily maintenance job and Postgres.
+The only outside service it needs is an LLM provider.
+
+To install, secure, back up or update it, see [`32-self-hosting.md`](./32-self-hosting.md).
+It used to run as a hosted service too; that layout is kept as a record
+[at the end of this page](#record-the-former-hosted-setup).
+
+## Topology
+
+```
+Browser
+  │  http(s)://<your address>   (your reverse proxy adds HTTPS)
+  ▼
+┌────────────────────────────────────────────────────────────┐
+│ web       nginx :80: serves the React app, proxies /api    │
+└──────┬─────────────────────────────────────────────────────┘
+       ▼
+┌────────────────────────────────────────────────────────────┐
+│ api       FastAPI :8000: all routes, interactive LLM calls,│
+│           PDF (WeasyPrint) and DOCX (pandoc)               │
+├────────────────────────────────────────────────────────────┤
+│ worker    python -m app.worker: job assessments from the   │
+│           queue (FOR UPDATE SKIP LOCKED), lease reaper     │
+├────────────────────────────────────────────────────────────┤
+│ cron      python -m app.cron, daily at 03:00: retention,   │
+│           coach memory, profile pass, optional backup      │
+└──────┬──────────────────────────────────┬──────────────────┘
+       ▼                                  ▼
+  db: Postgres 16                    /data/files
+  data, job queue, rate limits,      generated PDF and DOCX
+  sessions, analytics events
+```
+
+- **One backend image.** `api`, `worker` and `cron` run the same image
+  (`backend/Dockerfile`) with different commands.
+- **Migrations run first.** A one-shot `migrate` container runs `alembic upgrade head`, and
+  the other backend containers wait for it.
+- **LLM calls go through one function.** `agents/__init__.py::call()` (plus four documented
+  bypass agents) builds a Messages API request, and `LLM_PROVIDER` picks Anthropic directly or
+  OpenRouter's EU endpoint. Each prompt kind is pinned to a model in `prompt_templates`.
+
+## Key design decisions
+
+- **API + worker, queue in Postgres** — FastAPI serves all API routes; interactive LLM calls (tailoring, coach, etc.) stay synchronous in the request (a human is waiting at a browser). Assessments are the exception since Stage 0 (2026-06-06): the API enqueues into the `assessment_queue` table (same transaction as the job write) and a dedicated worker container claims rows via `FOR UPDATE SKIP LOCKED` — durable across restarts, per-account fairness caps, no Redis or broker needed. See the 2026-06-06 Stage 0 ADR in `docs/13-decisions.md`.
+- **No Redis, still** — the job queue lives in Postgres, and so does the shared rate limiter (`rate_limit_counters`, migration `0191`), which replaced per-process in-memory deques once web/worker/cron became separate processes. The session cookie is signed (itsdangerous) but now carries an opaque **session id** resolved against the `auth_sessions` table — so there *is* a server-side session store; it is simply Postgres.
+- **PDF in-process** — WeasyPrint runs inside the API service; DOCX via pandoc. No separate render service. Output goes through `services/storage.py`: the local disk in a self-hosted install (`STORAGE_BACKEND=local`), or any S3-compatible bucket (`s3`).
+- **Single-cookie auth** — one `ja_session` cookie carrying a signed session id. The app and the API share one origin, so the cookie is host-only. *(The original two-cookie account+profile model was collapsed in migration `0033`, Phase 1.8, when profiles were folded into accounts — ADR `decisions/0002` is marked superseded.)* See [`06-auth.md`](./06-auth.md).
+
+See [`decisions/`](./decisions/README.md) for the full rationale behind each major choice.
+
+## Request flows
+
+### Authentication
+
+With the settings in `.env.example`, you sign in with a password. Google sign-in is optional, and
+magic links are off because they need an email provider.
+All three end the same way: an `auth_sessions` row and the `ja_session` cookie.
+
+#### Magic link
+
+Note the two-hop verify: the emailed link points at the **SPA**, not the API, so
+GET-only link scanners (Outlook Safe Links, Mimecast) never reach the backend and
+cannot burn the single-use token.
+
+```
+Browser        Web (SPA)        API                   Mailer        DB
+   │                │                  │                 │           │
+   │ POST /api/auth/request {email}    │                 │           │
+   │───────────────────────────────────►                 │           │
+   │                │   rate-limit (10/hr IP, 3/hr email)│           │
+   │                │   invite gate if invites_required  │           │
+   │                │   find/create account ─────────────────────────►
+   │                │   invalidate prior unused tokens ──────────────►
+   │                │   store SHA-256(token), TTL 15 min ────────────►
+   │                │   email link → {BASE_URL}/verify?token=…       │
+   │                │                  │────────────────►│           │
+   │ 200 {"ok":true}  (always — anti-enumeration)        │           │
+   ◄───────────────────────────────────│                 │           │
+   │                │                  │                 │           │
+   │ click link → GET {BASE_URL}/verify?token=…                      │
+   │───────────────►│  (static SPA route; API not touched)           │
+   │                │                  │                 │           │
+   │                │ POST /api/auth/verify {token}      │           │
+   │                │─────────────────►│  (POST-only; GET ⇒ 405)     │
+   │                │                  │ validate + mark used ───────►
+   │                │                  │ INSERT auth_sessions ───────►
+   │                │  200 {ok, account_id, is_new_account}          │
+   │                │◄─────────────────│ Set-Cookie: ja_session      │
+   │                │                  │ (signed session id)         │
+   │  route: is_new_account ? /onboarding : /home                    │
+   ◄────────────────│                  │                 │           │
+```
+
+### Job assessment (queue-based since Stage 0, 2026-06-06)
+
+```
+Browser → POST /api/jobs  (or /api/jobs/{id}/assess to re-run)
+  api:
+    1. Write/refresh the job row (assessment_status='pending')
+    2. Enqueue into assessment_queue — SAME transaction as the job write
+    3. Return immediately; frontend polls GET /api/jobs/{id} (4s)
+       · poll response carries queue_position while pending
+
+  worker (separate container, continuous loop):
+    1. Claim a pending row: FOR UPDATE SKIP LOCKED, in-statement caps
+       (account 2 / global 4), priority desc → FIFO; take a lease
+    2. Load career base (3 master CVs + achievements + positioning
+       + personality)
+    3. Build the request (same shape for every provider):
+         - system block (career base) → cached across calls for same profile
+         - user block (job text + assessment prompt template)
+    4. Call the model, validate JSON against Pydantic schema
+       (429s: retry-after / full-jitter backoff, max 3)
+    5. Persist assessment_json, fit_score, tier + finalize the queue
+       row — one transaction
+  (lease reaper re-queues rows from dead workers; terminal-fails at
+   max attempts)
+```
+
+### CV PDF rendering
+
+```
+Browser → POST /api/jobs/{id}/render-pdf  {template_key}
+  api:
+    1. Load tailored_cv_md from job record
+    2. Convert Markdown → HTML (markdown-it equivalent in Python)
+    3. Apply template CSS (executive_bold [default], plex_ledger, or slate_accent)
+    4. WeasyPrint: HTML+CSS → PDF bytes
+    5. put_object() to storage under key {account_id}/{job_id}.pdf
+       (local disk by default, S3-compatible optional — services/storage.py)
+    6. Persist the KEY on the job row and return it
+       · serving: GET /jobs/{id}/cv.pdf streams the bytes
+         (with S3 storage: a 307 to a presigned URL)
+         see api/artifacts.py::serve_artifact
+```
+
+## Networking
+
+- `web` is the only container with a published port (`WEB_PORT`, default 8080). Put your
+  reverse proxy in front of it for HTTPS.
+- nginx serves the app and proxies `/api` to the API on the same origin.
+- The optional Claude connector uses a second nginx port (8081) that serves only the MCP and
+  OAuth endpoints. A Cloudflare Tunnel (`--profile connector`) can publish it without exposing
+  the rest of the app.
+
+`COOKIE_SECURE` is derived from the incoming request, so HTTPS gets `Secure` automatically.
+See [`06-auth.md`](./06-auth.md).
+
+## External dependencies at runtime
+
+| Service | Used for | Required | Notes |
+|---|---|---|---|
+| **LLM provider** | All AI tasks | Yes | Anthropic directly (`LLM_PROVIDER=anthropic`, the default) or OpenRouter's EU endpoint (`openrouter`) |
+| **Google sign-in** | Signing in to existing accounts | No | Off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set |
+| **Cloudflare Tunnel** | Publishing the Claude connector | No | Only with `--profile connector` |
+| **S3-compatible bucket** | Encrypted off-site database backup | No | The `BACKUP_*` settings |
+
+## Record: the former hosted setup
+
+> Clarumen also used to run as a hosted service on Render and Cloudflare. That service no longer
+> exists. Everything below describes how it was built, in the words used at the time.
 
 Clarumen is a managed-cloud web application. **Three Render services** (api, worker, cron)
 plus **Cloudflare Pages** for the SPA, backed by managed Postgres, object storage and three
 external APIs. Cloud mode is switched on purely by environment variables, which is what lets
-the same image also run the local docker-compose stack — but that stack is the **development
-environment**, not a deployment target and not a fallback. The 2026-08-20 migration was a
-cutoff, not a fork: there is no self-hosted edition and no supported path back.
+the same image also run the local docker-compose stack.
 
 Deployment specifics (what deploys what, DNS, rollback): [`07-deployment.md`](./07-deployment.md).
 
-## Topology
+### Topology
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -57,7 +211,7 @@ All three Render services run the **same image** (`backend/Dockerfile`), differi
 command. There is no `web` container and no one-shot `migrate` container — the SPA is
 served by Pages, and migrations run as the API's `preDeployCommand`.
 
-## System architecture and data residency
+### System architecture and data residency
 
 Updated 2026-12-07. Solid arrows carry user data; dashed arrows carry metadata or optional traffic.
 Everything inside the "Europe" box stores or processes personal data in the EU/EEA (OpenRouter's
@@ -121,97 +275,7 @@ What the diagram encodes:
 - **LLM calls go through one function.** `agents/__init__.py::call()` (plus four documented bypass agents) builds a Messages API request; `LLM_PROVIDER` picks the transport. Each prompt kind is pinned to Haiku 5.5 or Sonnet 5.5 in `prompt_templates` (migration `0272`); OpenRouter picks the European endpoint.
 - **The US boundary is metadata only.** OpenRouter stores per-request metadata and account records in the US; we send no user, session or account identifiers. Stripe receives billing data only once billing is switched on.
 
-## Key design decisions
-
-- **API + worker, queue in Postgres** — FastAPI serves all API routes; interactive LLM calls (tailoring, coach, etc.) stay synchronous in the request (a human is waiting at a browser). Assessments are the exception since Stage 0 (2026-06-06): the API enqueues into the `assessment_queue` table (same transaction as the job write) and a dedicated worker container claims rows via `FOR UPDATE SKIP LOCKED` — durable across restarts, per-account fairness caps, no Redis or broker needed. See the 2026-06-06 Stage 0 ADR in `docs/13-decisions.md`.
-- **No Redis, still** — the job queue lives in Postgres, and so does the shared rate limiter (`rate_limit_counters`, migration `0191`), which replaced per-process in-memory deques once web/worker/cron became separate processes. The session cookie is signed (itsdangerous) but now carries an opaque **session id** resolved against the `auth_sessions` table — so there *is* a server-side session store; it is simply Postgres.
-- **PDF in-process** — WeasyPrint runs inside the API service; DOCX via pandoc. No separate render service. Output goes to object storage as bytes, never to local disk (Render's filesystem is ephemeral).
-- **Single-cookie auth** — one `ja_session` cookie carrying a signed session id, `Domain=.clarumen.com` so it spans the SPA and API origins. *(The original two-cookie account+profile model was collapsed in migration `0033`, Phase 1.8, when profiles were folded into accounts — ADR `decisions/0002` is marked superseded.)* See [`06-auth.md`](./06-auth.md).
-
-See [`decisions/`](./decisions/README.md) for the full rationale behind each major choice.
-
-## Request flows
-
-### Authentication (magic link)
-
-Note the two-hop verify: the emailed link points at the **SPA**, not the API, so
-GET-only link scanners (Outlook Safe Links, Mimecast) never reach the backend and
-cannot burn the single-use token.
-
-```
-Browser        Pages (SPA)      api.clarumen.com      Resend        DB
-   │                │                  │                 │           │
-   │ POST /api/auth/request {email}    │                 │           │
-   │───────────────────────────────────►                 │           │
-   │                │   rate-limit (10/hr IP, 3/hr email)│           │
-   │                │   invite gate if invites_required  │           │
-   │                │   find/create account ─────────────────────────►
-   │                │   invalidate prior unused tokens ──────────────►
-   │                │   store SHA-256(token), TTL 15 min ────────────►
-   │                │   email link → {BASE_URL}/verify?token=…       │
-   │                │                  │────────────────►│           │
-   │ 200 {"ok":true}  (always — anti-enumeration)        │           │
-   ◄───────────────────────────────────│                 │           │
-   │                │                  │                 │           │
-   │ click link → GET https://clarumen.com/verify?token=…            │
-   │───────────────►│  (static SPA route; API not touched)           │
-   │                │                  │                 │           │
-   │                │ POST /api/auth/verify {token}      │           │
-   │                │─────────────────►│  (POST-only; GET ⇒ 405)     │
-   │                │                  │ validate + mark used ───────►
-   │                │                  │ INSERT auth_sessions ───────►
-   │                │  200 {ok, account_id, is_new_account}          │
-   │                │◄─────────────────│ Set-Cookie: ja_session      │
-   │                │                  │ (signed session id,         │
-   │                │                  │  Domain=.clarumen.com)      │
-   │  route: is_new_account ? /onboarding : /home                    │
-   ◄────────────────│                  │                 │           │
-```
-
-### Job assessment (queue-based since Stage 0, 2026-06-06)
-
-```
-Browser → POST /api/jobs  (or /api/jobs/{id}/assess to re-run)
-  api:
-    1. Write/refresh the job row (assessment_status='pending')
-    2. Enqueue into assessment_queue — SAME transaction as the job write
-    3. Return immediately; frontend polls GET /api/jobs/{id} (4s)
-       · poll response carries queue_position while pending
-
-  worker (separate container, continuous loop):
-    1. Claim a pending row: FOR UPDATE SKIP LOCKED, in-statement caps
-       (account 2 / global 4), priority desc → FIFO; take a lease
-    2. Load career base (3 master CVs + achievements + positioning
-       + personality)
-    3. Build the request (OpenRouter EU in prod; same shape for every provider):
-         - system block (career base) → cached across calls for same profile
-         - user block (job text + assessment prompt template)
-    4. Call the model, validate JSON against Pydantic schema
-       (429s: retry-after / full-jitter backoff, max 3)
-    5. Persist assessment_json, fit_score, tier + finalize the queue
-       row — one transaction
-  (lease reaper re-queues rows from dead workers; terminal-fails at
-   max attempts)
-```
-
-### CV PDF rendering
-
-```
-Browser → POST /api/jobs/{id}/render-pdf  {template_key}
-  api:
-    1. Load tailored_cv_md from job record
-    2. Convert Markdown → HTML (markdown-it equivalent in Python)
-    3. Apply template CSS (executive_bold [default], plex_ledger, or slate_accent)
-    4. WeasyPrint: HTML+CSS → PDF bytes
-    5. put_object() to storage under key {account_id}/{job_id}.pdf
-       (R2 in prod, local filesystem in dev — services/storage.py)
-    6. Persist the KEY on the job row and return it
-       · serving: GET /jobs/{id}/cv.pdf → 307 to a presigned R2 URL
-         (local dev streams the bytes instead)
-         see api/artifacts.py::serve_artifact
-```
-
-## Networking
+### Networking
 
 ```
 Internet
@@ -230,10 +294,7 @@ Two origins, one registrable domain — which is what makes the auth cookie work
 sent from the SPA origin. CORS must name the origin explicitly (`*` is invalid with
 credentials) and echo `Access-Control-Allow-Credentials: true`.
 
-`COOKIE_SECURE` is derived from the incoming request, so HTTPS gets `Secure` automatically.
-See [`06-auth.md`](./06-auth.md).
-
-## External dependencies at runtime
+### External dependencies at runtime
 
 | Service | Used for | Required | Notes |
 |---|---|---|---|

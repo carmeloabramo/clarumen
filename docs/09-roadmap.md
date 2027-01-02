@@ -7,8 +7,8 @@
 > below that describe Render, Cloudflare, Bedrock, SES or a production service
 > are kept as a record of how it ran, not as current instructions.
 
-> **This file is a chronological shipping log.** For *what is still open*, read the section
-> immediately below — it is the only forward-looking view. Reviewed 2026-08-21.
+> **This file is a chronological shipping log.** The first section is the plan for the hosted
+> service as it stood in August 2026. It is kept as a record and is not a list of open work.
 >
 > **⚠ Known hole:** entries jump **June 17 → August 19, 2026**. Substantial work shipped in
 > that window (role_fit coach, coaching-first redesign, LinkedIn v5, coach_system v12/v13,
@@ -17,7 +17,7 @@
 > `CLAUDE.md` calls this file canonical; for that period it is not. Backfill from `docs/13`
 > when convenient.
 
-## ▶ CURRENT STATE & WHAT'S NEXT (reviewed 2026-08-25)
+## Record: state and plans for the hosted service (August 2026)
 
 ### ⚠ PUBLIC LAUNCH IS THE ORGANIZING EVENT — registered 2026-08-25
 
